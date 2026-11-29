@@ -3,13 +3,13 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import type { User } from "@prisma/client";
+import type { SessionUser } from "@/lib/session";
 import { useLang } from "@/components/LangProvider";
 import { Globe, LogOut } from "lucide-react";
 import { useUnreadDmCount, formatUnreadBadge } from "@/lib/useUnreadDmCount";
 
 interface SidebarProps {
-  user: User;
+  user: SessionUser;
   coupleWeddingId?: string | null;
 }
 

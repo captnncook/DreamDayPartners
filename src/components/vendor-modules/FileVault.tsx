@@ -39,7 +39,7 @@ const CATEGORIES = [
 const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(CATEGORIES.map(c => [c.key, c.label]));
 
 
-export default function FileVault({ documents: initial, weddingId, isPlanner, isVendor }: Props) {
+export default function FileVault({ documents: initial, weddingId, wvId, isPlanner, isVendor }: Props) {
   const [docs, setDocs] = useState<Doc[]>(initial);
   const [uploading, setUploading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("offerte");
@@ -54,6 +54,7 @@ export default function FileVault({ documents: initial, weddingId, isPlanner, is
 
     const formData = new FormData();
     formData.append("file", file);
+    formData.append("vendorBookingId", wvId);
     formData.append("weddingId", weddingId);
     formData.append("category", selectedCategory);
     formData.append("name", file.name);
@@ -129,7 +130,7 @@ export default function FileVault({ documents: initial, weddingId, isPlanner, is
               </div>
               <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexShrink: 0 }}>
                 <a
-                  href={`/api/documents/${doc.id}/download`}
+                  href={`/api/weddings/${weddingId}/files/${doc.id}?download=1`}
                   style={{ fontSize: "var(--text-base)", color: "var(--primary)", textDecoration: "none", fontWeight: 600 }}
                 >
                   ↓

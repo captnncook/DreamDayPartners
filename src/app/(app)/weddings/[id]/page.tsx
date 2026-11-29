@@ -1,5 +1,6 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { activeVendorBooking, weddingAccessWhere } from "@/lib/wedding-access";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import VendorDashboardInline from "@/components/VendorDashboardInline";
@@ -25,21 +26,14 @@ export default async function WeddingDetailPage({ params }: { params: Promise<{ 
   const { lang, t } = await getServerLang();
   const tw = t.wedding;
 
-  // Role-based access filter
-  const accessWhere =
-    user.role === "admin"
-      ? { id }
-      : user.role === "vendor"
-      ? { id, vendors: { some: { vendor: { userId: user.id }, portalAccess: true } } }
-      : { id, teamMembers: { some: { userId: user.id } } };
+  const accessWhere = { id, ...weddingAccessWhere(user, "portal") };
 
   let wedding;
   try {
     wedding = await prisma.wedding.findFirst({
       where: accessWhere,
       include: {
-        owner: true,
-        teamMembers: { include: { user: true } },
+        teamMembers: { include: { user: { select: { id: true, name: true, role: true } } } },
         vendors: {
           include: {
             vendor: {
@@ -87,7 +81,8 @@ export default async function WeddingDetailPage({ params }: { params: Promise<{ 
   let ownVendorId: string | null = null;
   let ownVendorCategory: string | null = null;
   if (user.role === "vendor") {
-    const ownVendor = await prisma.vendor.findFirst({ where: { userId: user.id }, select: { id: true, category: true } });
+    const booking = await prisma.weddingVendor.findFirst({ where: { weddingId: id, ...activeVendorBooking(user.id) }, select: { vendor: { select: { id: true, category: true } } } });
+    const ownVendor = booking?.vendor;
     ownVendorId = ownVendor?.id ?? null;
     ownVendorCategory = ownVendor?.category ?? null;
   }

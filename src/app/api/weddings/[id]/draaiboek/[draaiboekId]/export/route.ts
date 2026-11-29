@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { weddingAccessWhere, timelineVisibilityWhere } from "@/lib/wedding-access";
 import { getSession } from "@/lib/session";
 import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import { DraaiboekPdf, getLogoDataUri } from "./DraaiboekPdf";
@@ -15,28 +16,18 @@ async function GETImpl(
 
   const { id, draaiboekId } = await params;
 
-  const accessWhere =
-    user.role === "admin"
-      ? { id }
-      : user.role === "vendor"
-      ? { id, vendors: { some: { vendor: { userId: user.id }, portalAccess: true } } }
-      : { id, teamMembers: { some: { userId: user.id } } };
+  const accessWhere = { id: id, ...weddingAccessWhere(user, "portal") };
 
   const wedding = await prisma.wedding.findFirst({ where: accessWhere, select: { id: true, title: true, date: true, endDate: true, venue: true } });
   if (!wedding) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
 
   const draaiboek = await prisma.draaiboek.findFirst({
     where: { id: draaiboekId, weddingId: id },
-    include: { items: { include: { vendor: true }, orderBy: { sortOrder: "asc" } } },
+    include: { items: { where: await timelineVisibilityWhere(user, id), include: { vendor: true }, orderBy: { sortOrder: "asc" } } },
   });
   if (!draaiboek) return NextResponse.json({ error: "Draaiboek niet gevonden" }, { status: 404 });
 
-  let items = draaiboek.items;
-  if (user.role === "vendor") {
-    const vendor = await prisma.vendor.findFirst({ where: { userId: user.id } });
-    items = items.filter((item) => !vendor || item.isPublic || item.vendorId === vendor.id || item.visibleVendorIds.includes(vendor.id));
-  }
-  items = [...items].sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const items = [...draaiboek.items].sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   const logoDataUri = await getLogoDataUri();
 

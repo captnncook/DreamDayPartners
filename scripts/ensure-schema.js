@@ -1,5 +1,7 @@
 // Ensure all required DB columns exist before app starts
 const { Pool } = require("pg");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
 
 const STATEMENTS = [
   `ALTER TABLE "guests" ADD COLUMN IF NOT EXISTS "isChild" BOOLEAN NOT NULL DEFAULT false`,
@@ -385,9 +387,18 @@ async function main() {
     }
   }
 
-  await pool.end();
+  try {
+    for (const migration of ["20261129000000_server_sessions", "20261129010000_google_oidc"]) {
+      await pool.query(readFileSync(join(__dirname, "../prisma/migrations", migration, "migration.sql"), "utf8"));
+    }
+  } finally {
+    await pool.end();
+  }
   console.log(`✅ Schema check done: ${ok} OK, ${failed} warnings`);
   console.log("✅ Duplicates cleaned");
 }
 
-main();
+main().catch((err) => {
+  console.error("Required schema setup failed:", err.message);
+  process.exitCode = 1;
+});

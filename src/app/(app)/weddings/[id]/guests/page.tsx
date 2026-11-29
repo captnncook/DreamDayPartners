@@ -31,6 +31,8 @@ export default function GuestsPage() {
     confirmed: tg.rsvp.confirmed, declined: tg.rsvp.declined, invited: tg.rsvp.invited, no_response: tg.rsvp.no_response,
   };
   const SIDE_LABELS: Record<string, string> = { bride: tg.sidePartner1, groom: tg.sidePartner2, both: tg.sideBoth };
+  const [canWrite, setCanWrite] = useState(false);
+  const [canExport, setCanExport] = useState(false);
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -41,12 +43,15 @@ export default function GuestsPage() {
   const [csvImporting, setCsvImporting] = useState(false);
   const [rsvpToken, setRsvpToken] = useState<string | null>(null);
   const [rsvpCopied, setRsvpCopied] = useState(false);
+  const [copiedGuest, setCopiedGuest] = useState<string | null>(null);
   const csvRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/weddings/${id}/guests`);
     const data = await res.json();
     setGuests(data.guests ?? []);
+    setCanWrite(data.canWrite === true);
+    setCanExport(data.canExport === true);
     setRsvpToken(data.rsvpToken ?? null);
     setLoading(false);
   }, [id]);
@@ -55,6 +60,14 @@ export default function GuestsPage() {
     if (!rsvpToken) return;
     const url = `${window.location.origin}/rsvp/${rsvpToken}`;
     navigator.clipboard.writeText(url).then(() => { setRsvpCopied(true); setTimeout(() => setRsvpCopied(false), 2000); });
+  }
+
+  async function copyGuestLink(guestId: string) {
+    const response = await fetch(`/api/weddings/${id}/guests/${guestId}/rsvp-link`);
+    if (!response.ok) return;
+    const { path } = await response.json();
+    await navigator.clipboard.writeText(new URL(path, window.location.origin).href);
+    setCopiedGuest(guestId);
   }
 
   useEffect(() => { load(); }, [load]);
@@ -75,6 +88,7 @@ export default function GuestsPage() {
       }
       return;
     }
+    if (!res.ok) return;
     setForm(EMPTY_GUEST_FORM);
     setShowForm(false);
     load();
@@ -213,13 +227,15 @@ export default function GuestsPage() {
         <div className="flex items-center justify-between mt-4 flex-wrap gap-3">
           <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tg.listTitle}</h1>
           <div className="flex gap-2">
+            {canExport && <a className="ddp-btn-secondary" href={`/api/weddings/${id}/guests/export`}>CSV</a>}
+            {canWrite && <>
             <input ref={csvRef} type="file" accept=".csv" onChange={handleCsvImport} className="hidden" id="csv-import" />
             <label htmlFor="csv-import" className="ddp-btn-secondary cursor-pointer flex items-center gap-1">
               <Upload className="w-3.5 h-3.5" />{csvImporting ? tg.csvImporting : tg.csvImport}
             </label>
             <button onClick={toggleForm} className="ddp-btn-primary">
               {showForm ? tg.cancel : tg.addGuestBtn}
-            </button>
+            </button></>}
           </div>
         </div>
       </div>
@@ -351,7 +367,7 @@ export default function GuestsPage() {
                 </td>
                 <td className="px-4 py-3 text-xs">{SIDE_LABELS[guest.side] ?? guest.side}</td>
                 <td className="px-4 py-3">
-                  <select value={guest.rsvpStatus} onChange={(e) => updateRsvp(guest, e.target.value)}
+                  <select disabled={!canWrite} value={guest.rsvpStatus} onChange={(e) => updateRsvp(guest, e.target.value)}
                     className="border rounded-md px-2 py-1 text-xs" style={{ borderColor: "var(--border)" }}>
                     {Object.entries(RSVP_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
@@ -359,7 +375,10 @@ export default function GuestsPage() {
                 <td className="px-4 py-3 text-xs" style={{ color: "var(--muted)" }}>{guest.dietary ?? ""}</td>
                 <td className="px-4 py-3 text-xs" style={{ color: guest.allergies ? "var(--gold-deep)" : "var(--muted)", fontWeight: guest.allergies ? 700 : 400 }}>{guest.allergies ?? ""}</td>
                 <td className="px-4 py-3">
-                  <button onClick={() => deleteGuest(guest.id)} className="text-xs hover:opacity-70" style={{ color: "var(--muted)" }}><X className="w-3.5 h-3.5" /></button>
+                  {canWrite && <button type="button" className="mr-2 text-xs" onClick={() => copyGuestLink(guest.id)}>
+                    {copiedGuest === guest.id ? tg.linkCopied : "RSVP-link"}
+                  </button>}
+                  {canWrite && <button onClick={() => deleteGuest(guest.id)} className="text-xs hover:opacity-70" style={{ color: "var(--muted)" }}><X className="w-3.5 h-3.5" /></button>}
                 </td>
               </tr>
             ))}

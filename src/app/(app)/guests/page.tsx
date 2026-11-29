@@ -1,5 +1,6 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { guestWeddingWhere } from "@/lib/wedding-guests";
 import { redirect } from "next/navigation";
 import GuestsOverviewClient from "./GuestsOverviewClient";
 
@@ -7,12 +8,9 @@ export default async function AllGuestsPage() {
   const user = await getSession();
   if (!user) redirect("/login");
 
-  const myWeddings = await prisma.weddingTeamMember.findMany({ where: { userId: user.id } });
-  const weddingIds = myWeddings.map((m) => m.weddingId);
-
   const weddings = await prisma.wedding.findMany({
-    where: { id: { in: weddingIds } },
-    include: { guests: { orderBy: { name: "asc" } } },
+    where: guestWeddingWhere(user, "read"),
+    include: { guests: { select: { rsvpStatus: true } } },
     orderBy: { date: "asc" },
   });
 

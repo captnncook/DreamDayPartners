@@ -44,6 +44,9 @@ export default function InstellingenPage() {
   const [notifs, setNotifs] = useState(NOTIF_DEFAULTS);
 
   useEffect(() => {
+    const google = new URLSearchParams(window.location.search).get("google");
+    if (google === "linked") setToast("Google-account gekoppeld.");
+    if (google === "failed") setToast("Google-account kon niet worden gekoppeld.");
     fetch("/api/me").then(r => r.json()).then(d => {
       setUser(d.user);
       setNameDraft(d.user?.name ?? "");
@@ -143,6 +146,15 @@ export default function InstellingenPage() {
             {saving ? ts.saving : ts.saveName}
           </button>
         </form>
+        {user && user.role !== "admin" && (
+          <form className="mt-4 space-y-2" method="post" action="/api/auth/google?link=1">
+            <label className="block text-sm">
+              Wachtwoord om Google te koppelen
+              <input name="password" type="password" required autoComplete="current-password" className="ddp-input mt-1 w-full" />
+            </label>
+            <button type="submit" className="ddp-btn-secondary">Google-account koppelen</button>
+          </form>
+        )}
       </div>
 
       {user?.role === "vendor" && <VendorDashboardModulesSection />}

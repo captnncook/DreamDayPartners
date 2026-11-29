@@ -13,7 +13,22 @@ Before enabling either flag:
 - Verify that production credentials are inaccessible to the demo service.
 - Set DEMO_MODE=true and DEMO_ISOLATION_CONFIRMED=true only after completing the above checks.
 
-Acceptance checks: passwordless login is rejected in production and for non-demo identities;
-demo role selector is absent in production; demo accounts work in the isolated service;
-no production records, storage, email or live Stripe payments are accessible.
-This configuration is not a substitute for the remaining session and authorization fixes.
+Run `npm run db:seed` manually against the isolated database. In that environment only, set
+`DEMO_ACCOUNT_PASSWORDS` to a JSON object mapping the chosen fixture emails to unique demo passwords
+(16 to 72 bytes). Supply passwords through the environment's secret store. Seeding fills missing
+passwords and leaves existing passwords alone. Demo admins also need a separate authenticator secret.
+
+Use the standard login form in both environments. Verify that passwordless attempts fail even when both
+demo flags are enabled and that the demo cannot reach production data, storage, email or live Stripe payments.
+
+## Session rollout
+
+Migration `20261129000000_server_sessions` adds the `sessions` and `admin_mfa_state` tables. The startup
+schema check applies the same SQL. Verify this on the isolated demo database first.
+
+All users must sign in again after rollout, including demo users. Serve production builds over HTTPS on both the production and demo hostnames.
+
+The demo seed explicitly adds the demo administrator to its sample wedding and grants portal access
+to the sample vendor bookings. Re-run the seed only on the isolated demo when preparing a fresh
+test environment. For existing demo data that must be kept, add the tester to the relevant wedding
+or grant portal access to their intended booking in that environment.

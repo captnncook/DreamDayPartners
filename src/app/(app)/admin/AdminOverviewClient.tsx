@@ -5,7 +5,6 @@ import { MessageSquare } from "lucide-react";
 import { useLang } from "@/components/LangProvider";
 import BulkVendorImport from "./BulkVendorImport";
 import GeocodeVendors from "./GeocodeVendors";
-import DangerReset from "./DangerReset";
 import AdminNotes from "@/components/AdminNotes";
 
 type WeddingRow = {
@@ -54,7 +53,6 @@ export default function AdminOverviewClient({
         <BulkVendorImport />
       </div>
       <GeocodeVendors />
-      <DangerReset />
 
       <div>
         <h2 className="dash-section-title mb-1">{ta.weddings}</h2>

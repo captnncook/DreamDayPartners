@@ -6,39 +6,40 @@ import { geocodeCity } from "@/lib/geocode";
 
 export async function completePendingRegistrationViaOAuth(
   verifiedToken: string,
-  oauthEmail: string,
+  identity: { email: string; subject: string },
   appUrl: string
 ): Promise<{ ok: true; redirect: string } | { ok: false; error: string }> {
   const rows = await prisma.$queryRawUnsafe<Array<{
-    id: string; email: string; type: string; data: string; verified: boolean;
+    id: string; email: string; type: string; data: string; verified: boolean; codeExpiresAt: Date;
   }>>(
     `SELECT * FROM "pending_registrations" WHERE "verifiedToken" = $1`,
     verifiedToken
   );
 
   const pending = rows[0];
-  if (!pending || !pending.verified) return { ok: false, error: "Verificatietoken verlopen. Start opnieuw." };
-  if (pending.email !== oauthEmail.toLowerCase()) {
-    return { ok: false, error: "Het e-mailadres van je Google/Apple account komt niet overeen met het verificatie-emailadres." };
+  if (!pending || !pending.verified || pending.codeExpiresAt <= new Date()) return { ok: false, error: "Verificatietoken verlopen. Start opnieuw." };
+  if (pending.email.toLowerCase() !== identity.email) {
+    return { ok: false, error: "Het e-mailadres van je Google-account komt niet overeen met het verificatie-emailadres." };
   }
 
-  const existing = await prisma.user.findUnique({ where: { email: pending.email } });
-  if (existing) {
-    await setSession(existing.id);
-    await prisma.$executeRawUnsafe(`DELETE FROM "pending_registrations" WHERE "verifiedToken" = $1`, verifiedToken);
-    return { ok: true, redirect: `${appUrl}/dashboard` };
-  }
+  const existing = await prisma.user.findFirst({
+    where: { OR: [{ email: pending.email }, { googleSubject: identity.subject }] }, select: { id: true },
+  });
+  if (existing) return { ok: false, error: "Dit account bestaat al. Log in en koppel Google via Instellingen." };
+  if (!["couple", "vendor"].includes(pending.type)) return { ok: false, error: "Ongeldig registratietype" };
 
   const data = JSON.parse(pending.data);
 
-  await prisma.$executeRawUnsafe(`DELETE FROM "pending_registrations" WHERE "verifiedToken" = $1`, verifiedToken);
+  const consumed = await prisma.$executeRaw`DELETE FROM "pending_registrations" WHERE "verifiedToken" = ${verifiedToken}
+    AND verified = true AND "codeExpiresAt" > (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')`;
+  if (!consumed) return { ok: false, error: "Verificatietoken verlopen. Start opnieuw." };
 
   if (pending.type === "couple") {
     const { partner1, partner2, date, endDate, venue, venueVendorId, budget } = data;
     const coupleName = partner1 && partner2 ? `${partner1} & ${partner2}` : partner1 || "Bruidspaar";
 
     const user = await prisma.user.create({
-      data: { email: pending.email, name: coupleName, role: "couple", isPremium: false },
+      data: { email: pending.email, googleSubject: identity.subject, name: coupleName, role: "couple", isPremium: false },
     });
     await setSession(user.id);
 
@@ -48,7 +49,7 @@ export async function completePendingRegistrationViaOAuth(
       where: { OR: [{ coupleEmail1: pending.email }, { coupleEmail2: pending.email }] },
     });
     if (existingWedding) {
-      await prisma.wedding.update({ where: { id: existingWedding.id }, data: { ownerId: user.id } });
+      await prisma.wedding.updateMany({ where: { id: existingWedding.id, owner: { role: "vendor" } }, data: { ownerId: user.id } });
       await prisma.weddingTeamMember.upsert({
         where: { weddingId_userId: { weddingId: existingWedding.id, userId: user.id } },
         update: {},
@@ -114,7 +115,7 @@ export async function completePendingRegistrationViaOAuth(
     const { businessName, category, contactPerson, phone, website, city } = data;
 
     const user = await prisma.user.create({
-      data: { email: pending.email, name: contactPerson || businessName, role: "vendor", vendorType: category, isPremium: false },
+      data: { email: pending.email, googleSubject: identity.subject, name: contactPerson || businessName, role: "vendor", vendorType: category, isPremium: false },
     });
     await setSession(user.id);
 

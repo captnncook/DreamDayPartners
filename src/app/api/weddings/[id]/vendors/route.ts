@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
-import { getOwnVendorId } from "@/lib/vendorAuth";
+import { canAccessWedding } from "@/lib/wedding-access";
 import { getDownloadUrl } from "@/lib/r2";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
@@ -11,18 +11,10 @@ async function GETHandler(_req: NextRequest, { params }: { params: Promise<{ id:
 
   const { id } = await params;
 
-  // Vendors mogen alleen het team zien van een bruiloft waar ze zelf ook
-  // aan gekoppeld zijn (discovery + contact met collega-leveranciers) —
-  // geen toegang tot bruiloften waar ze niets mee te maken hebben.
-  if (user.role === "vendor") {
-    const ownVendorId = await getOwnVendorId(user.id);
-    if (!ownVendorId) return NextResponse.json({ vendors: [] });
-    const ownBooking = await prisma.weddingVendor.findFirst({ where: { weddingId: id, vendorId: ownVendorId } });
-    if (!ownBooking) return NextResponse.json({ vendors: [] });
-  }
+  if (!(await canAccessWedding(user, id, "portal"))) return NextResponse.json({ error: "Niet gevonden" }, { status: 404 });
 
   const vendors = await prisma.weddingVendor.findMany({
-    where: { weddingId: id },
+    where: { weddingId: id, ...(user.role === "vendor" ? { portalAccess: true } : {}) },
     include: { vendor: true },
     orderBy: { createdAt: "asc" },
   });
@@ -32,6 +24,10 @@ async function GETHandler(_req: NextRequest, { params }: { params: Promise<{ id:
     vendors.map(async (wv) => {
       const photoKey = wv.vendor.emblemPhoto ?? wv.vendor.coverPhoto ?? null;
       const photoUrl = photoKey ? await getDownloadUrl(photoKey, 3600).catch(() => null) : null;
+      if (user.role === "vendor" && wv.vendor.userId !== user.id) {
+        const { id, name, category, contactPerson, email, phone, userId } = wv.vendor;
+        return { id: wv.id, status: wv.status, portalAccess: wv.portalAccess, vendor: { id, name, category, contactPerson, email, phone, userId, photoUrl } };
+      }
       return { ...wv, vendor: { ...wv.vendor, photoUrl } };
     })
   );
@@ -45,16 +41,11 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
 
   const { id } = await params;
 
-  // Iedereen van het team van deze bruiloft mag een leverancier koppelen —
-  // dit sloot voorheen het bruidspaar zelf (rol "couple") uit, terwijl dat
-  // juist de meest voorkomende gebruiker van deze knop is.
-  const accessWhere =
-    user.role === "admin" ? { id } : { id, teamMembers: { some: { userId: user.id } } };
-  const wedding = await prisma.wedding.findFirst({ where: accessWhere, select: { id: true } });
-  if (!wedding) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
+  if (!(await canAccessWedding(user, id, "team"))) return NextResponse.json({ error: "Niet gevonden" }, { status: 404 });
 
   const { vendorId, notes, specificDate } = await req.json();
 
+  if (typeof vendorId !== "string" || !vendorId) return NextResponse.json({ error: "Leverancier vereist" }, { status: 400 });
   const existing = await prisma.weddingVendor.findFirst({ where: { weddingId: id, vendorId } });
   if (existing) return NextResponse.json({ error: "Al gekoppeld" }, { status: 409 });
 

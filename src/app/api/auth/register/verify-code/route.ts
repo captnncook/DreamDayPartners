@@ -7,13 +7,13 @@ async function POSTImpl(req: NextRequest) {
   const body = await req.json();
   const { pendingId, code } = body as { pendingId: string; code: string };
 
-  if (!pendingId || !code) {
+  if (typeof pendingId !== "string" || typeof code !== "string" || !pendingId || !/^\d{6}$/.test(code.trim())) {
     return NextResponse.json({ error: "Ongeldige aanvraag" }, { status: 400 });
   }
 
   const rows = await prisma.$queryRawUnsafe<Array<{
     id: string; email: string; type: string; data: string;
-    code: string; codeExpiresAt: Date; verified: boolean; verifiedToken: string | null;
+    code: string; codeExpiresAt: Date; attempts: number;
   }>>(
     `SELECT * FROM "pending_registrations" WHERE id = $1`,
     pendingId
@@ -26,29 +26,24 @@ async function POSTImpl(req: NextRequest) {
     // niet meteen alarmerend als "kapot", vandaar de zachtere tekst.
     return NextResponse.json({ error: "Deze aanmelding is al verwerkt of verlopen. Probeer in te loggen, of start hieronder opnieuw." }, { status: 404 });
   }
-  if (pending.verified) {
-    // Geen echte fout: als je (bv. door dubbelklikken of terugnavigeren)
-    // dezelfde al-geverifieerde code nogmaals indient, kun je gewoon door
-    // naar de volgende stap — geef daarom het bestaande token terug i.p.v.
-    // een foutmelding die de gebruiker vast laat lopen.
-    return NextResponse.json({ verifiedToken: pending.verifiedToken, alreadyVerified: true });
-  }
   if (new Date() > new Date(pending.codeExpiresAt)) {
     return NextResponse.json({ error: "De code is verlopen. Vraag een nieuwe aan." }, { status: 410 });
   }
+  if (pending.attempts >= 6) return NextResponse.json({ error: "Te veel pogingen. Vraag een nieuwe code aan." }, { status: 429 });
   if (pending.code !== code.trim()) {
+    await prisma.$executeRaw`UPDATE "pending_registrations" SET attempts = attempts + 1 WHERE id = ${pendingId} AND attempts < 6`;
     return NextResponse.json({ error: "Onjuiste code. Probeer het opnieuw." }, { status: 422 });
   }
 
   const verifiedToken = randomBytes(32).toString("base64url");
 
-  await prisma.$executeRawUnsafe(
-    `UPDATE "pending_registrations" SET verified = true, "verifiedToken" = $1 WHERE id = $2`,
-    verifiedToken,
-    pendingId
-  );
-
-  return NextResponse.json({ verifiedToken });
+  const [result] = await prisma.$queryRaw<{ verifiedToken: string }[]>`
+    UPDATE "pending_registrations" SET verified=true, "verifiedToken"=COALESCE("verifiedToken", ${verifiedToken})
+    WHERE id=${pendingId} AND code=${code.trim()} AND attempts < 6 AND "codeExpiresAt" > (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
+    RETURNING "verifiedToken"
+  `;
+  if (!result?.verifiedToken) return NextResponse.json({ error: "Verificatie verlopen" }, { status: 410 });
+  return NextResponse.json({ verifiedToken: result.verifiedToken });
 }
 
 export const POST = withErrorLogging(POSTImpl);

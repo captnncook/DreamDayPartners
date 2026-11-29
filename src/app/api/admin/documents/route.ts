@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { getDownloadUrl, formatFileSize } from "@/lib/r2";
+import { formatFileSize } from "@/lib/r2";
+import { documentReadWhere } from "@/lib/wedding-documents";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 async function GETImpl(req: NextRequest) {
@@ -13,10 +14,10 @@ async function GETImpl(req: NextRequest) {
   const category = searchParams.get("category") ?? "";
 
   const documents = await prisma.document.findMany({
-    where: {
+    where: { AND: [documentReadWhere(user), {
       ...(category ? { category } : {}),
       ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { wedding: { title: { contains: q, mode: "insensitive" } } }] } : {}),
-    },
+    }] },
     include: {
       wedding: { select: { id: true, title: true, weddingCode: true } },
       uploader: { select: { id: true, name: true } },
@@ -25,8 +26,7 @@ async function GETImpl(req: NextRequest) {
     take: 200,
   });
 
-  const withUrls = await Promise.all(
-    documents.map(async (d) => ({
+  const withUrls = documents.map((d) => ({
       id: d.id,
       name: d.name,
       category: d.category,
@@ -36,9 +36,8 @@ async function GETImpl(req: NextRequest) {
       createdAt: d.createdAt.toISOString(),
       wedding: d.wedding,
       uploaderName: d.uploader.name,
-      url: await getDownloadUrl(d.fileKey).catch(() => null),
-    }))
-  );
+      url: `/api/weddings/${d.wedding.id}/files/${d.id}?download=1`,
+    }));
 
   return NextResponse.json({ documents: withUrls });
 }

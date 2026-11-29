@@ -23,6 +23,8 @@ export default function RsvpPage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [personal, setPersonal] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [email, setEmail] = useState("");
   const [rsvpStatus, setRsvpStatus] = useState("confirmed");
@@ -33,7 +35,7 @@ export default function RsvpPage() {
   useEffect(() => {
     fetch(`/api/rsvp/${token}`)
       .then(r => r.json())
-      .then(d => { if (d.wedding) setWedding(d.wedding); else setNotFound(true); })
+      .then(d => { if (d.wedding) { setWedding(d.wedding); setPersonal(d.personal === true); } else setNotFound(true); })
       .finally(() => setLoading(false));
   }, [token]);
 
@@ -51,7 +53,8 @@ export default function RsvpPage() {
     e.preventDefault();
     if (!email.trim() || !guests[0]?.name.trim()) return;
     setSaving(true);
-    await fetch(`/api/rsvp/${token}`, {
+    setSubmitFailed(false);
+    const reply = await fetch(`/api/rsvp/${token}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -62,9 +65,10 @@ export default function RsvpPage() {
         // zien wie precies heeft afgezegd zonder het e-mailadres op te zoeken.
         guests: rsvpStatus === "confirmed" ? guests.filter(g => g.name.trim()) : [guests[0]].filter(g => g.name.trim()),
       }),
-    });
+    }).catch(() => null);
     setSaving(false);
-    setSubmitted(true);
+    if (reply?.ok) setSubmitted(true);
+    else setSubmitFailed(true);
   }
 
   const weddingDate = wedding ? new Intl.DateTimeFormat(lang === "nl" ? "nl-NL" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(wedding.date)) : "";
@@ -203,7 +207,7 @@ export default function RsvpPage() {
                       </div>
                     </div>
                   ))}
-                  <button type="button" onClick={addGuest}
+                  <button hidden={personal} type="button" onClick={addGuest}
                     className="inline-flex items-center gap-1.5"
                     style={{ background: "none", border: "none", cursor: "pointer", color: "var(--gold-deep)", fontSize: "var(--text-base)", fontWeight: 600, padding: "0.25rem 0" }}>
                     <Plus className="w-3.5 h-3.5" /> {t.addGuest}
@@ -211,6 +215,7 @@ export default function RsvpPage() {
                 </div>
               )}
 
+              {submitFailed && <p role="alert">{lang === "nl" ? "Je reactie kon niet worden opgeslagen." : "Your response could not be saved."}</p>}
               <button type="submit" disabled={saving} className="ddp-btn-gold"
                 style={{ width: "100%", background: "var(--gold)", color: "var(--ink)", border: "none", borderRadius: "var(--radius-full)", padding: "0.875rem", fontSize: "var(--text-xl)", fontWeight: 700, cursor: saving ? "wait" : "pointer" }}>
                 {saving ? t.submitting : t.submit}

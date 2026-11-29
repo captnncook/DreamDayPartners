@@ -1,18 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/session";
+import { selfUserSelect, type SelfUser } from "@/lib/public-user";
+import { getSession, isSessionRequestAllowed } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { logAdminEvent } from "@/lib/adminEvent";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
+function respondWithUser(user: SelfUser) {
+  return NextResponse.json({ user }, {
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
 async function GETImpl() {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
-  return NextResponse.json({ user });
+  return respondWithUser(user);
 }
 
 async function PATCHImpl(req: NextRequest) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
+  if (!isSessionRequestAllowed(req)) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
   const body = await req.json();
 
   const data: Record<string, unknown> = {};
@@ -32,13 +40,17 @@ async function PATCHImpl(req: NextRequest) {
   if (body.emailWeddingUpdate !== undefined) data.emailWeddingUpdate = !!body.emailWeddingUpdate;
   if (body.emailWeeklyDigest !== undefined) data.emailWeeklyDigest = !!body.emailWeeklyDigest;
 
-  const updated = await prisma.user.update({ where: { id: user.id }, data });
+  const updated = await prisma.user.update({
+    where: { id: user.id },
+    data,
+    select: selfUserSelect,
+  });
 
   if (body.email !== undefined && user.email !== updated.email) {
     await logAdminEvent("email_change", `Beheerder wijzigde eigen e-mailadres: ${user.email} → ${updated.email}`, updated.email);
   }
 
-  return NextResponse.json({ user: updated });
+  return respondWithUser(updated);
 }
 
 export const GET = withErrorLogging(GETImpl);

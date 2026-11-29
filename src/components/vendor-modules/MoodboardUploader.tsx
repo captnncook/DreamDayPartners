@@ -39,11 +39,12 @@ interface Props {
   isVendor: boolean;
   isPlanner?: boolean;
   weddingId: string;
+  wvId: string;
   editorName?: string;
   editorIsVendor?: boolean;
 }
 
-export default function MoodboardUploader({ intakeData, onUpdate, isVendor, isPlanner, weddingId, editorName, editorIsVendor }: Props) {
+export default function MoodboardUploader({ intakeData, onUpdate, isVendor, isPlanner, weddingId, wvId, editorName, editorIsVendor }: Props) {
   const canEdit = isVendor || isPlanner;
   const moodboardUrl = intakeData?.moodboardUrl as string | undefined;
   const moodboardNotes = intakeData?.moodboardNotes as string | undefined;
@@ -70,6 +71,7 @@ export default function MoodboardUploader({ intakeData, onUpdate, isVendor, isPl
     setUploading(true);
     const formData = new FormData();
     formData.append("file", file);
+    formData.append("vendorBookingId", wvId);
     formData.append("weddingId", weddingId);
     formData.append("category", "moodboard-photo");
     try {

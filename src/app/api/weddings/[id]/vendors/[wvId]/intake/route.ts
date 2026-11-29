@@ -12,7 +12,7 @@ async function PATCHHandler(req: NextRequest, { params }: Params) {
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id: weddingId, wvId } = await params;
-  const auth = await authorizeWeddingVendor(user, wvId, weddingId);
+  const auth = await authorizeWeddingVendor(user, wvId, weddingId, "collaborate");
   if (!auth.ok) return auth.response;
 
   const body = await req.json();

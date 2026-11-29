@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
+import { weddingAccessWhere } from "@/lib/wedding-access";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 // POST /api/catalogus/[id]/dream-team  body: { weddingId, message? }
@@ -18,7 +19,7 @@ async function POSTImpl(req: NextRequest, { params }: { params: Promise<{ id: st
   const wedding = await prisma.wedding.findFirst({
     where: {
       id: weddingId,
-      OR: [{ ownerId: user.id }, { teamMembers: { some: { userId: user.id } } }],
+      ...weddingAccessWhere(user, "team"),
     },
   });
   if (!wedding) return NextResponse.json({ error: "Geen toegang tot deze bruiloft" }, { status: 403 });
@@ -75,7 +76,7 @@ async function DELETEImpl(req: NextRequest, { params }: { params: Promise<{ id: 
   const wedding = await prisma.wedding.findFirst({
     where: {
       id: weddingId,
-      OR: [{ ownerId: user.id }, { teamMembers: { some: { userId: user.id } } }],
+      ...weddingAccessWhere(user, "team"),
     },
   });
   if (!wedding) return NextResponse.json({ error: "Geen toegang tot deze bruiloft" }, { status: 403 });

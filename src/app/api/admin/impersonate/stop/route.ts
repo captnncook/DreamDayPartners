@@ -1,17 +1,15 @@
 import { NextResponse } from "next/server";
-import { getRealSession, getImpersonationStatus, stopImpersonation } from "@/lib/session";
+import { isSessionRequestAllowed, stopImpersonation } from "@/lib/session";
 import { logAdminEvent } from "@/lib/adminEvent";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
-async function POSTImpl() {
-  const admin = await getRealSession();
-  if (!admin || admin.role !== "admin") return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
-
-  const status = await getImpersonationStatus();
-  await stopImpersonation();
-
-  if (status.active && status.target) {
-    await logAdminEvent("impersonate_stop", `${admin.name} (admin) stopte met meekijken als ${status.target.name}`, status.target.email);
+async function POSTImpl(req: Request) {
+  if (!isSessionRequestAllowed(req)) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
+  const result = await stopImpersonation();
+  if (!result) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
+  const { admin, target } = result;
+  if (target) {
+    await logAdminEvent("impersonate_stop", `${admin.name} (admin) stopte met meekijken als ${target.name}`, target.email);
   }
 
   return NextResponse.json({ ok: true });

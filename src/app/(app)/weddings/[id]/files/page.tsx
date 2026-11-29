@@ -122,7 +122,8 @@ export default function FilesPage() {
 
   async function handleDelete(doc: Document) {
     if (!confirm(tf.confirmDelete.replace("{name}", doc.name))) return;
-    await fetch(`/api/weddings/${id}/files/${doc.id}`, { method: "DELETE" });
+    const response = await fetch(`/api/weddings/${id}/files/${doc.id}`, { method: "DELETE" });
+    if (!response.ok) return;
     setDocuments((prev) => prev.filter((d) => d.id !== doc.id));
   }
 

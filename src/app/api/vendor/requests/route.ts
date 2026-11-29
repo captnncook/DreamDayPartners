@@ -9,12 +9,16 @@ async function GETImpl() {
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
   if (user.role !== "vendor") return NextResponse.json({ requests: [] });
 
+  const notices = await prisma.notification.findMany({
+    where: { userId: user.id, type: "vendor_invite", relatedType: "weddingVendor" }, select: { relatedId: true },
+  });
   const requests = await prisma.weddingVendor.findMany({
     where: {
+      id: { in: notices.flatMap(({ relatedId }) => relatedId ? [relatedId] : []) },
       status: "invited",
       vendor: { userId: user.id },
     },
-    include: { wedding: true, vendor: true },
+    include: { wedding: { select: { id: true, title: true, date: true, endDate: true } }, vendor: { select: { id: true, name: true, category: true } } },
     orderBy: { createdAt: "desc" },
   });
 

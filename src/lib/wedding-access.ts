@@ -1,0 +1,60 @@
+import type { Prisma } from "@prisma/client";
+import { prisma } from "./prisma";
+
+export type WeddingActor = { id: string; role: string };
+type WeddingPermission = "team" | "portal" | "manage" | "invite" | "couple";
+
+const teamRoles = ["admin", "planner", "team_member", "couple"];
+const managerRoles = ["admin", "planner", "team_member"];
+const invitationRoles = ["admin", "planner", "couple"];
+
+export function activeVendorBooking(userId: string): Prisma.WeddingVendorWhereInput {
+  return { portalAccess: true, vendor: { userId } };
+}
+
+export function weddingAccessWhere(user: WeddingActor, permission: WeddingPermission): Prisma.WeddingWhereInput {
+  if (user.role === "vendor" && permission === "portal") {
+    return { vendors: { some: activeVendorBooking(user.id) } };
+  }
+  const roles = permission === "manage" ? managerRoles
+    : permission === "invite" ? invitationRoles
+    : permission === "couple" ? ["couple"]
+    : teamRoles;
+  if (!roles.includes(user.role)) return { id: { in: [] } };
+  return { OR: [{ ownerId: user.id }, { teamMembers: { some: { userId: user.id, role: { in: roles } } } }] };
+}
+
+export async function canAccessWedding(user: WeddingActor, weddingId: string, permission: WeddingPermission) {
+  return Boolean(await prisma.wedding.findFirst({
+    where: { AND: [{ id: weddingId }, weddingAccessWhere(user, permission)] },
+    select: { id: true },
+  }));
+}
+
+export function bookingAccessWhere(user: WeddingActor, manage = false): Prisma.WeddingVendorWhereInput {
+  if (user.role === "vendor" && !manage) return activeVendorBooking(user.id);
+  return { wedding: weddingAccessWhere(user, manage ? "manage" : "team") };
+}
+
+export async function weddingThreadWhere(user: WeddingActor, weddingId: string): Promise<Prisma.MessageThreadWhereInput> {
+  if (user.role !== "vendor") return { weddingId, wedding: weddingAccessWhere(user, "team") };
+  const bookings = await prisma.weddingVendor.findMany({
+    where: { weddingId, ...activeVendorBooking(user.id) },
+    select: { vendorId: true },
+  });
+  return { weddingId, type: "vendor", vendorId: { in: bookings.map(({ vendorId }) => vendorId) } };
+}
+
+export async function timelineVisibilityWhere(user: WeddingActor, weddingId: string): Promise<Prisma.DraaiboekItemWhereInput> {
+  if (user.role !== "vendor") return {};
+  const bookings = await prisma.weddingVendor.findMany({ where: { weddingId, ...activeVendorBooking(user.id) }, select: { vendorId: true } });
+  const ids = bookings.map(({ vendorId }) => vendorId);
+  return ids.length ? { OR: [{ isPublic: true }, { vendorId: { in: ids } }, { visibleVendorIds: { hasSome: ids } }] } : { id: { in: [] } };
+}
+
+export async function isWeddingAssignee(assignee: unknown, weddingId: string) {
+  if (assignee === undefined || assignee === null || assignee === "") return true;
+  if (typeof assignee !== "string") return false;
+  const user = await prisma.user.findUnique({ where: { id: assignee }, select: { id: true, role: true } });
+  return user !== null && canAccessWedding(user, weddingId, "portal");
+}

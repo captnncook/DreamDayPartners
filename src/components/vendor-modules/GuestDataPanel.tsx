@@ -1,5 +1,6 @@
 "use client";
 
+import type { GuestSummary } from "@/lib/wedding-guests";
 import { Download } from "lucide-react";
 
 interface Guest {
@@ -15,23 +16,19 @@ interface Props {
   guests: Guest[];
   weddingId: string;
   totalGuests: number;
+  guestSummary?: GuestSummary | null;
   isPlanner?: boolean;
 }
 
-function exportGuestsCsv(guests: Guest[]) {
-  const header = "Naam,Status,Kant,Dieetwens,Allergie";
-  const rows = guests.map(g =>
-    `"${g.name}","${g.rsvpStatus}","${g.side}","${g.dietary ?? ""}","${g.allergies ?? ""}"`
+export default function GuestDataPanel({ guests, weddingId, isPlanner, guestSummary }: Props) {
+  if (guestSummary) return (
+    <div className="ddp-card">
+      <h3 className="font-semibold mb-3">Gastenaantallen</h3>
+      <p>{guestSummary.confirmed} bevestigd · {guestSummary.total} totaal</p>
+      {guestSummary.dietaryCount > 0 && <p>{guestSummary.dietaryCount} bevestigde gasten met dieetwensen.</p>}
+      {guestSummary.allergyCount > 0 && <p>{guestSummary.allergyCount} bevestigde gasten met allergieën. Stem de details af met de organisator.</p>}
+    </div>
   );
-  const csv = [header, ...rows].join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url; a.download = "gastenlijst.csv"; a.click();
-  URL.revokeObjectURL(url);
-}
-
-export default function GuestDataPanel({ guests, weddingId, isPlanner }: Props) {
   const total = guests.length;
   const confirmed = guests.filter(g => g.rsvpStatus === "confirmed");
   const withDietary = guests.filter(g => g.dietary && g.dietary.trim());
@@ -52,14 +49,14 @@ export default function GuestDataPanel({ guests, weddingId, isPlanner }: Props) 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-6)" }}>
         <h3 className="text-sm font-semibold" style={{ color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Gastgegevens</h3>
         <div style={{ display: "flex", gap: "var(--space-5)", alignItems: "center" }}>
-          {guests.length > 0 && (
-            <button
-              onClick={() => exportGuestsCsv(guests)}
+          {isPlanner && guests.length > 0 && (
+            <a
+              href={`/api/weddings/${weddingId}/guests/export`}
               title="Exporteer als CSV"
               style={{ display: "flex", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--text-sm)", color: "var(--primary)", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}
             >
               <Download className="w-3.5 h-3.5" /> CSV
-            </button>
+            </a>
           )}
           {isPlanner && (
             <a href={`/weddings/${weddingId}/guests`} style={{ fontSize: "var(--text-base)", color: "var(--primary)", textDecoration: "none" }}>Alle gasten →</a>
