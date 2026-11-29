@@ -96,7 +96,7 @@ async function POSTImpl(req: NextRequest, { params }: Params) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const others = await prisma.directConversationParticipant.findMany({
     where: { conversationId: id, NOT: { userId: user.id } },
-    include: { user: true },
+    include: { user: { select: { email: true, emailNewMessage: true } } },
   });
   for (const p of others) {
     if (p.user.emailNewMessage && p.user.email) {

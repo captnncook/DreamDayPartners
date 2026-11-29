@@ -20,14 +20,14 @@ async function POSTImpl(req: NextRequest) {
   }
 
   const rows = await prisma.$queryRawUnsafe<Array<{
-    id: string; email: string; type: string; data: string; verified: boolean;
+    id: string; email: string; type: string; data: string; verified: boolean; codeExpiresAt: Date;
   }>>(
     `SELECT * FROM "pending_registrations" WHERE "verifiedToken" = $1`,
     verifiedToken
   );
 
   const pending = rows[0];
-  if (!pending || !pending.verified) {
+  if (!pending || !pending.verified || pending.codeExpiresAt <= new Date()) {
     return NextResponse.json({ error: "Ongeldig of verlopen token. Start opnieuw." }, { status: 401 });
   }
 
@@ -40,10 +40,9 @@ async function POSTImpl(req: NextRequest) {
   const passwordHash = await hash(password, 12);
 
   // Clean up used token
-  await prisma.$executeRawUnsafe(
-    `DELETE FROM "pending_registrations" WHERE "verifiedToken" = $1`,
-    verifiedToken
-  );
+  const consumed = await prisma.$executeRaw`DELETE FROM "pending_registrations" WHERE "verifiedToken" = ${verifiedToken}
+    AND verified = true AND "codeExpiresAt" > (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')`;
+  if (!consumed) return NextResponse.json({ error: "Ongeldig of verlopen token. Start opnieuw." }, { status: 401 });
 
   if (pending.type === "couple") {
     const { partner1, partner2, date, endDate, venue, venueVendorId, budget, guestCount } = data;
@@ -64,7 +63,7 @@ async function POSTImpl(req: NextRequest) {
       where: { OR: [{ coupleEmail1: pending.email }, { coupleEmail2: pending.email }] },
     });
     if (existingWedding) {
-      await prisma.wedding.update({ where: { id: existingWedding.id }, data: { ownerId: user.id } });
+      await prisma.wedding.updateMany({ where: { id: existingWedding.id, owner: { role: "vendor" } }, data: { ownerId: user.id } });
       await prisma.weddingTeamMember.upsert({
         where: { weddingId_userId: { weddingId: existingWedding.id, userId: user.id } },
         update: {},

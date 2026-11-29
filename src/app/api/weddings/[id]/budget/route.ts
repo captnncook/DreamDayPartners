@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
+import { canAccessWedding } from "@/lib/wedding-access";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 async function GETImpl(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -8,6 +9,7 @@ async function GETImpl(_req: NextRequest, { params }: { params: Promise<{ id: st
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id } = await params;
+  if (!(await canAccessWedding(user, id, "team"))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
   const budget = await prisma.budget.findUnique({
     where: { weddingId: id },
     include: { items: { include: { vendor: true }, orderBy: { category: "asc" } } },
@@ -21,6 +23,7 @@ async function PUTImpl(req: NextRequest, { params }: { params: Promise<{ id: str
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id } = await params;
+  if (!(await canAccessWedding(user, id, "team"))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
   const { totalAmount } = await req.json();
 
   const budget = await prisma.budget.update({
@@ -37,6 +40,7 @@ async function POSTImpl(req: NextRequest, { params }: { params: Promise<{ id: st
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id } = await params;
+  if (!(await canAccessWedding(user, id, "team"))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
   const body = await req.json();
 
   const budget = await prisma.budget.findUnique({ where: { weddingId: id } });

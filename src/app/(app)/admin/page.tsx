@@ -12,7 +12,7 @@ export default async function AdminPage() {
   ]);
 
   const weddings = await prisma.wedding.findMany({
-    include: { owner: true, _count: { select: { guests: true, vendors: true } } },
+    include: { owner: { select: { name: true } }, _count: { select: { guests: true, vendors: true } } },
     orderBy: { date: "asc" },
   });
 

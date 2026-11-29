@@ -2,25 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
+import { canAccessWedding } from "@/lib/wedding-access";
 import { sendMail, teamInviteEmail } from "@/lib/mail";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
-
-// Een teamlid uitnodigen (bijv. een meeregelende ouder) mag alleen door
-// iemand die zelf al volledige toegang tot deze bruiloft heeft — niet door
-// een leverancier (die heeft hier sowieso geen zicht op via deze route).
-async function assertCanInvite(userId: string, weddingId: string) {
-  const membership = await prisma.weddingTeamMember.findUnique({
-    where: { weddingId_userId: { weddingId, userId } },
-  });
-  return !!membership && ["couple", "planner", "admin"].includes(membership.role);
-}
 
 async function GETHandler(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id } = await params;
-  if (!(await assertCanInvite(user.id, id))) return NextResponse.json({ invites: [] });
+  if (!(await canAccessWedding(user, id, "invite"))) return NextResponse.json({ invites: [] });
 
   const invites = await prisma.weddingTeamInvite.findMany({
     where: { weddingId: id },
@@ -35,7 +26,7 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id } = await params;
-  if (!(await assertCanInvite(user.id, id))) {
+  if (!(await canAccessWedding(user, id, "invite"))) {
     return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
   }
 
@@ -78,7 +69,7 @@ async function DELETEHandler(req: NextRequest, { params }: { params: Promise<{ i
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id } = await params;
-  if (!(await assertCanInvite(user.id, id))) {
+  if (!(await canAccessWedding(user, id, "invite"))) {
     return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
   }
 

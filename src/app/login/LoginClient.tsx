@@ -4,70 +4,21 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { DEMO_USERS, type DemoRole } from "@/lib/demo-users";
 import { APPLE_LOGIN_ENABLED } from "@/lib/featureFlags";
 import { useLang } from "@/components/LangProvider";
-import { Heart, Settings, Users, Leaf, Music, Utensils, Camera, Video, Scissors, Mic2, Cake, MapPin, Car, CalendarCheck, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 
-const ROLE_META: { value: DemoRole; Icon: React.ElementType; description: string }[] = [
-  { value: "admin",               Icon: Settings,      description: "Platform beheerder" },
-  { value: "planner",             Icon: Heart,         description: "Sophie van der Berg" },
-  { value: "couple",              Icon: Users,         description: "Emma de Vries" },
-  { value: "bloemist",            Icon: Leaf,          description: "Roos Janssen" },
-  { value: "dj",                  Icon: Music,         description: "DJ Marco" },
-  { value: "catering",            Icon: Utensils,      description: "Tasty Events" },
-  { value: "fotograaf",           Icon: Camera,        description: "Lara Vermeer" },
-  { value: "videograaf",          Icon: Video,         description: "Tom de Wit" },
-  { value: "haarstylist",         Icon: Scissors,      description: "Noa Pieters" },
-  { value: "liveband",            Icon: Mic2,          description: "Daan Kroon" },
-  { value: "bakker",              Icon: Cake,          description: "Sanne Bakker" },
-  { value: "trouwlocatie",        Icon: MapPin,        description: "Kasteel de Haar" },
-  { value: "vervoer",             Icon: Car,           description: "Henk Visser" },
-  { value: "weddingplanner_vendor", Icon: CalendarCheck, description: "Isa Mulder" },
-];
-
-export default function LoginClient({ demoEnabled }: { demoEnabled: boolean }) {
+export default function LoginClient({ requireAdminLogin, requireGoogleLink }: { requireAdminLogin: boolean; requireGoogleLink: boolean }) {
   const { t, toggle } = useLang();
   const lo = t.login;
-  const ROLE_OPTIONS = ROLE_META.map((r) => ({ ...r, label: lo.roles[r.value as keyof typeof lo.roles] }));
-  const [selectedRole, setSelectedRole] = useState<DemoRole>("planner");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
   const [emailLogin, setEmailLogin] = useState("");
   const [passwordLogin, setPasswordLogin] = useState("");
+  const [adminCode, setAdminCode] = useState("");
+  const [adminCodeRequired, setAdminCodeRequired] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [realLoading, setRealLoading] = useState(false);
   const [realError, setRealError] = useState("");
   const router = useRouter();
-
-  async function handleLogin(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-
-    const demoUser = DEMO_USERS[selectedRole];
-
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: demoUser.email }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        setError(data.error ?? lo.errorGeneric);
-        return;
-      }
-
-      router.push("/dashboard");
-      router.refresh();
-    } catch {
-      setError(lo.errorConnection);
-    } finally {
-      setLoading(false);
-    }
-  }
 
   async function handleRealLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -77,9 +28,10 @@ export default function LoginClient({ demoEnabled }: { demoEnabled: boolean }) {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: emailLogin, password: passwordLogin }),
+        body: JSON.stringify({ email: emailLogin, password: passwordLogin, adminCode }),
       });
       const data = await res.json();
+      if (data.adminCodeRequired) { setAdminCodeRequired(true); return; }
       if (!res.ok) { setRealError(data.error ?? lo.errorGeneric); return; }
       router.push("/dashboard");
       router.refresh();
@@ -89,8 +41,6 @@ export default function LoginClient({ demoEnabled }: { demoEnabled: boolean }) {
       setRealLoading(false);
     }
   }
-
-  const selected = ROLE_OPTIONS.find((r) => r.value === selectedRole)!;
 
   return (
     <div
@@ -174,82 +124,6 @@ export default function LoginClient({ demoEnabled }: { demoEnabled: boolean }) {
           <div className="flex-1" style={{ height: "1px", background: "var(--ink-line)" }} />
         </div>
 
-        {/* Demo login card */}
-        {demoEnabled && <div style={{ background: "var(--surface)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-lg)", padding: "1.75rem" }}>
-          <h1 className="font-serif text-xl font-bold mb-1">{lo.heading}</h1>
-          <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
-            {lo.sub}
-          </p>
-
-          <form onSubmit={handleLogin} className="space-y-4">
-
-            {/* Role select */}
-            <div>
-              <label className="block text-sm font-medium mb-2" style={{ color: "var(--foreground)" }}>
-                {lo.loginAsLabel}
-              </label>
-              <div className="relative">
-                <select
-                  value={selectedRole}
-                  onChange={(e) => setSelectedRole(e.target.value as DemoRole)}
-                  className="ddp-select appearance-none pr-10 cursor-pointer font-medium"
-                  style={{ padding: "0.7rem 0.875rem" }}
-                >
-                  {ROLE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-                <div className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" style={{ color: "var(--muted)" }}>
-                  ▾
-                </div>
-              </div>
-            </div>
-
-            {/* Role preview — geen kaart-in-kaart, dunne scheidingslijn */}
-            <div className="flex items-center gap-3 py-3" style={{ borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)" }}>
-              <div
-                className="font-serif w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
-                style={{ background: "var(--gold)", color: "var(--ink)", fontWeight: 700, fontSize: "var(--text-lg)" }}
-              >
-                {selected.label.charAt(0)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="font-semibold text-sm">{selected.label}</div>
-                <div className="text-xs" style={{ color: "var(--muted)" }}>{selected.description}</div>
-              </div>
-              <span className="text-xs flex-shrink-0" style={{ color: "var(--muted-light)" }}>
-                {DEMO_USERS[selectedRole].email}
-              </span>
-            </div>
-
-            {/* Role description */}
-            <div className="text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
-              {selectedRole === "admin"   && <p>{lo.roleDescAdmin}</p>}
-              {selectedRole === "planner" && <p>{lo.roleDescPlanner}</p>}
-              {selectedRole === "couple"  && <p>{lo.roleDescCouple}</p>}
-              {!["admin","planner","couple"].includes(selectedRole) && (
-                <p>{lo.roleDescVendor} <span style={{ color: "var(--gold-deep)", fontWeight: 700, textTransform: "uppercase", fontSize: "var(--text-xs)", letterSpacing: "0.05em" }}>{lo.premiumBadge}</span></p>
-              )}
-            </div>
-
-            {error && (
-              <div className="text-sm p-3 rounded-lg" style={{ background: "var(--danger-bg)", color: "var(--danger)" }}>
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="ddp-btn-primary w-full py-3 text-base mt-2"
-            >
-              {loading ? lo.loadingBtn : `${lo.loginAsBtn} ${selected.label}`}
-            </button>
-          </form>
-        </div>}
-
         {/* Email + wachtwoord inloggen */}
         <div style={{ background: "var(--surface)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-md)", padding: "1.75rem" }} className="mt-4">
           <h2 className="font-semibold text-sm mb-3">{lo.emailPasswordHeading}</h2>
@@ -258,7 +132,8 @@ export default function LoginClient({ demoEnabled }: { demoEnabled: boolean }) {
               type="email"
               required
               value={emailLogin}
-              onChange={e => setEmailLogin(e.target.value)}
+              autoComplete="username"
+              onChange={e => { setEmailLogin(e.target.value); setAdminCodeRequired(false); setAdminCode(""); }}
               placeholder={lo.emailPlaceholder}
               className="ddp-input w-full"
             />
@@ -267,7 +142,8 @@ export default function LoginClient({ demoEnabled }: { demoEnabled: boolean }) {
                 type={showPassword ? "text" : "password"}
                 required
                 value={passwordLogin}
-                onChange={e => setPasswordLogin(e.target.value)}
+                autoComplete="current-password"
+                onChange={e => { setPasswordLogin(e.target.value); setAdminCodeRequired(false); setAdminCode(""); }}
                 placeholder={lo.passwordPlaceholder}
                 className="ddp-input w-full pr-10"
               />
@@ -280,9 +156,26 @@ export default function LoginClient({ demoEnabled }: { demoEnabled: boolean }) {
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            {realError && (
+            {adminCodeRequired && (
+              <label className="block text-sm font-medium">
+                {lo.adminCodeLabel}
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  value={adminCode}
+                  onChange={event => setAdminCode(event.target.value)}
+                  className="ddp-input mt-1 w-full"
+                />
+              </label>
+            )}
+            {(realError || requireAdminLogin || requireGoogleLink) && (
               <div className="text-sm p-2.5 rounded-lg" style={{ background: "var(--danger-bg)", color: "var(--danger)" }}>
-                {realError}
+                {realError || (requireAdminLogin ? lo.adminOAuthMessage : lo.googleLinkMessage)}
               </div>
             )}
             <button type="submit" disabled={realLoading} className="ddp-btn-primary w-full py-2.5 text-sm">
@@ -310,9 +203,6 @@ export default function LoginClient({ demoEnabled }: { demoEnabled: boolean }) {
           </Link>
         </div>
 
-        {demoEnabled && <p className="text-center text-xs mt-5" style={{ color: "var(--ink-muted)" }}>
-          {lo.demoNotice}
-        </p>}
       </div>
     </div>
   );

@@ -20,8 +20,8 @@ async function POSTImpl(_req: NextRequest, { params }: Params) {
 
   const { weddingId } = await params;
 
-  const link = await prisma.weddingVendor.findUnique({
-    where: { weddingId_vendorId: { weddingId, vendorId } },
+  const link = await prisma.weddingVendor.findFirst({
+    where: { weddingId, vendorId, portalAccess: true },
     select: { id: true },
   });
   if (!link) return NextResponse.json({ error: "Geen toegang tot deze bruiloft" }, { status: 403 });

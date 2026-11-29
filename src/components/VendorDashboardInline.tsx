@@ -20,6 +20,7 @@ export default function VendorDashboardInline({ weddingId, wvId, vendorName, ven
     tasks: Parameters<typeof DashboardEngine>[0]["tasks"];
     guests: Parameters<typeof DashboardEngine>[0]["guests"];
     totalGuests: number;
+    guestSummary: Parameters<typeof DashboardEngine>[0]["guestSummary"];
     vendorIsPremium: boolean;
     vendorDisabledModules: string[];
     vendorExtraModules: string[];
@@ -48,6 +49,7 @@ export default function VendorDashboardInline({ weddingId, wvId, vendorName, ven
           tasks: b.tasks ?? [],
           guests: json.guests ?? [],
           totalGuests: json.totalGuests ?? 0,
+          guestSummary: json.guestSummary ?? null,
           vendorIsPremium: b.vendor?.isPremium ?? false,
           vendorDisabledModules: b.vendor?.disabledModules ?? [],
           vendorExtraModules: b.vendor?.extraModules ?? [],
@@ -82,6 +84,7 @@ export default function VendorDashboardInline({ weddingId, wvId, vendorName, ven
             tasks={data.tasks}
             guests={data.guests}
             totalGuests={data.totalGuests}
+            guestSummary={data.guestSummary}
             userRole={userRole}
             userId={userId}
             vendorUserId={vendorUserId}

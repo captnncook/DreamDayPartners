@@ -1,33 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
-import { authorizeWeddingVendor, getOwnVendorId } from "@/lib/vendorAuth";
+import { authorizeWeddingVendor } from "@/lib/vendorAuth";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 type Params = { params: Promise<{ id: string; wvId: string; itemId: string }> };
-
-async function resolveItem(itemId: string) {
-  return prisma.draaiboekItem.findUnique({ where: { id: itemId }, select: { id: true, vendorId: true } });
-}
 
 async function PATCHHandler(req: NextRequest, { params }: Params) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id: weddingId, wvId, itemId } = await params;
-  const auth = await authorizeWeddingVendor(user, wvId, weddingId);
+  const auth = await authorizeWeddingVendor(user, wvId, weddingId, "collaborate");
   if (!auth.ok) return auth.response;
 
-  if (user.role === "vendor") {
-    const [item, ownVendorId] = await Promise.all([resolveItem(itemId), getOwnVendorId(user.id)]);
-    if (!item || item.vendorId !== ownVendorId) {
-      return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
-    }
-  }
+  const scope = { id: itemId, vendorId: auth.wv.vendorId, draaiboek: { weddingId } };
+  if (!(await prisma.draaiboekItem.findFirst({ where: scope, select: { id: true } }))) return NextResponse.json({ error: "Niet gevonden" }, { status: 404 });
 
   const body = await req.json();
   const item = await prisma.draaiboekItem.update({
-    where: { id: itemId },
+    where: scope,
     data: {
       ...(body.startTime !== undefined && { startTime: body.startTime }),
       ...(body.duration !== undefined && { duration: body.duration }),
@@ -44,17 +36,13 @@ async function DELETEHandler(_req: NextRequest, { params }: Params) {
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id: weddingId, wvId, itemId } = await params;
-  const auth = await authorizeWeddingVendor(user, wvId, weddingId);
+  const auth = await authorizeWeddingVendor(user, wvId, weddingId, "collaborate");
   if (!auth.ok) return auth.response;
 
-  if (user.role === "vendor") {
-    const [item, ownVendorId] = await Promise.all([resolveItem(itemId), getOwnVendorId(user.id)]);
-    if (!item || item.vendorId !== ownVendorId) {
-      return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
-    }
-  }
+  const scope = { id: itemId, vendorId: auth.wv.vendorId, draaiboek: { weddingId } };
+  if (!(await prisma.draaiboekItem.findFirst({ where: scope, select: { id: true } }))) return NextResponse.json({ error: "Niet gevonden" }, { status: 404 });
 
-  await prisma.draaiboekItem.delete({ where: { id: itemId } });
+  await prisma.draaiboekItem.delete({ where: scope });
   return NextResponse.json({ ok: true });
 }
 

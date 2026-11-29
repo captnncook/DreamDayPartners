@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
+import { weddingAccessWhere } from "@/lib/wedding-access";
 import { getDownloadUrl } from "@/lib/r2";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
@@ -9,7 +10,7 @@ async function GETHandler() {
   if (!user || user.role !== "couple") return NextResponse.json({ team: [] });
 
   const wedding = await prisma.wedding.findFirst({
-    where: { teamMembers: { some: { userId: user.id } } },
+    where: weddingAccessWhere(user, "team"),
     include: {
       vendors: {
         include: {

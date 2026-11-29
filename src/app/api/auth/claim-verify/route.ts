@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { setSession } from "@/lib/session";
+import { isSessionRequestAllowed, setSession } from "@/lib/session";
 import { sendMail, claimWelcomeEmail } from "@/lib/mail";
 import { logAdminEvent } from "@/lib/adminEvent";
 import bcrypt from "bcryptjs";
@@ -29,6 +29,7 @@ async function GETImpl(req: NextRequest) {
 }
 
 async function POSTImpl(req: NextRequest) {
+  if (!isSessionRequestAllowed(req)) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
   const { token, password } = await req.json();
   if (!token) return NextResponse.json({ error: "Token verplicht" }, { status: 400 });
 
@@ -44,33 +45,36 @@ async function POSTImpl(req: NextRequest) {
   }
   const { request } = result;
 
-  if (!password || password.length < 8) {
+  if (typeof password !== "string" || password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
     return NextResponse.json({ error: "Wachtwoord moet minimaal 8 tekens zijn" }, { status: 400 });
   }
 
-  let user = await prisma.user.findUnique({ where: { email: request.email } });
+  const email = request.email.trim().toLowerCase();
   const passwordHash = await bcrypt.hash(password, 12);
 
-  if (user) {
-    user = await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
-  } else {
-    user = await prisma.user.create({
-      data: {
-        email: request.email,
-        name: request.vendor.contactPerson || request.vendor.name,
-        role: "vendor",
-        vendorType: request.vendor.category,
-        passwordHash,
-      },
+  const user = await prisma.$transaction(async (tx) => {
+    const existing = await tx.user.findUnique({ where: { email } });
+    if (existing && existing.role !== "vendor") return null;
+    const consumed = await tx.vendorClaimRequest.updateMany({
+      where: { id: request.id, status: "approved", token, tokenExpiresAt: { gt: new Date() }, attempts: { lt: MAX_ATTEMPTS } },
+      data: { status: "completed", token: null, completedAt: new Date() },
     });
+    if (!consumed.count) return null;
+    const account = existing
+      ? await tx.user.update({ where: { id: existing.id, role: "vendor" }, data: { passwordHash } })
+      : await tx.user.create({ data: {
+          email, name: request.vendor.contactPerson || request.vendor.name,
+          role: "vendor", vendorType: request.vendor.category, passwordHash,
+        } });
+    if (existing) {
+      await tx.session.deleteMany({ where: { OR: [{ userId: account.id }, { impersonatedUserId: account.id }] } });
+    }
+    await tx.vendor.update({ where: { id: request.vendorId }, data: { userId: account.id, email } });
+    return account;
+  });
+  if (!user || !(await setSession(user.id, { expectedPasswordHash: passwordHash }))) {
+    return NextResponse.json({ error: "De activatielink is ongeldig of al gebruikt." }, { status: 409 });
   }
-
-  await prisma.$transaction([
-    prisma.vendor.update({ where: { id: request.vendorId }, data: { userId: user.id, email: request.email } }),
-    prisma.vendorClaimRequest.update({ where: { id: request.id }, data: { status: "completed", token: null, completedAt: new Date() } }),
-  ]);
-
-  await setSession(user.id);
 
   const welcome = claimWelcomeEmail(request.vendor.name);
   await sendMail({ to: request.email, subject: welcome.subject, html: welcome.html });

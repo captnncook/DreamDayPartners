@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import DashboardClient from "./DashboardClient";
 import { FREE_WEDDING_LIMIT } from "@/lib/pricing";
+import { weddingAccessWhere } from "@/lib/wedding-access";
 import { getServerLang } from "@/lib/server-lang";
 
 function daysUntil(date: Date) {
@@ -24,15 +25,15 @@ export default async function DashboardPage() {
     weddings = [];
   } else if (user.role === "vendor") {
     weddings = await prisma.wedding.findMany({
-      where: { vendors: { some: { vendor: { userId: user.id }, portalAccess: true } } },
-      include: { owner: true, teamMembers: { include: { user: true } } },
+      where: weddingAccessWhere(user, "portal"),
+      include: { owner: { select: { id: true, name: true, role: true } }, teamMembers: { include: { user: { select: { id: true, name: true, role: true } } } } },
       orderBy: { date: "asc" },
       take: 50,
     });
   } else {
     weddings = await prisma.wedding.findMany({
-      where: { teamMembers: { some: { userId: user.id } } },
-      include: { owner: true, teamMembers: { include: { user: true } } },
+      where: weddingAccessWhere(user, "team"),
+      include: { owner: { select: { id: true, name: true, role: true } }, teamMembers: { include: { user: { select: { id: true, name: true, role: true } } } } },
       orderBy: { date: "asc" },
     });
   }
@@ -43,7 +44,7 @@ export default async function DashboardPage() {
   const myTasks = user.role !== "vendor" ? await prisma.task.findMany({
     where: user.role === "couple"
       ? { weddingId: { in: coupleWeddingIds }, status: { not: "done" } }
-      : { assignedTo: user.id, status: { not: "done" } },
+      : { assignedTo: user.id, status: { not: "done" }, wedding: weddingAccessWhere(user, "team") },
     include: { wedding: true },
     orderBy: { dueDate: "asc" },
     take: 5,
@@ -57,8 +58,11 @@ export default async function DashboardPage() {
   }) : [];
 
   // Openstaande Dream Team-uitnodigingen voor leveranciers.
+  const teamInviteNotices = user.role === "vendor" ? await prisma.notification.findMany({
+    where: { userId: user.id, type: "vendor_invite", relatedType: "weddingVendor" }, select: { relatedId: true },
+  }) : [];
   const vendorRequests = user.role === "vendor" ? await prisma.weddingVendor.findMany({
-    where: { status: "invited", vendor: { userId: user.id } },
+    where: { id: { in: teamInviteNotices.flatMap(({ relatedId }) => relatedId ? [relatedId] : []) }, status: "invited", vendor: { userId: user.id } },
     include: { wedding: true },
     orderBy: { createdAt: "desc" },
   }) : [];

@@ -7,6 +7,7 @@ import TimelinePlanner from "./TimelinePlanner";
 import LogisticsPanel from "./LogisticsPanel";
 import FileVault from "./FileVault";
 import ChecklistDeadlines from "./ChecklistDeadlines";
+import type { GuestSummary } from "@/lib/wedding-guests";
 import GuestDataPanel from "./GuestDataPanel";
 import MoodboardUploader from "./MoodboardUploader";
 import ApprovalButton from "./ApprovalButton";
@@ -50,6 +51,7 @@ interface Props {
   tasks: Array<{ id: string; title: string; status: string; dueDate?: string | null; priority: string }>;
   guests: Array<{ id: string; name: string; dietary?: string | null; allergies?: string | null; rsvpStatus: string; side: string }>;
   totalGuests: number;
+  guestSummary?: GuestSummary | null;
   userRole: string;
   userId: string;
   userName?: string;
@@ -63,7 +65,7 @@ interface Props {
 
 export default function DashboardEngine({
   weddingId, wvId, vendorId, vendorType, vendorName, initialBooking,
-  documents, timelineBlocks, tasks, guests, totalGuests, userRole, userId, userName, vendorUserId,
+  documents, timelineBlocks, tasks, guests, totalGuests, guestSummary, userRole, userId, userName, vendorUserId,
   vendorIsPremium, vendorDisabledModules, vendorExtraModules, venueInfo, logisticsDefaults,
 }: Props) {
   const config = getVendorTypeConfig(vendorType);
@@ -159,7 +161,7 @@ export default function DashboardEngine({
       )}
 
       {modules.includes("couvertCalculator") && (
-        <CouvertCalculator guests={guests} intakeData={intakeData} />
+        <CouvertCalculator guestSummary={guestSummary} guests={guests} intakeData={intakeData} />
       )}
 
       {modules.includes("shotlistBuilder") && (
@@ -256,15 +258,15 @@ export default function DashboardEngine({
       )}
 
       {modules.includes("moodboardUploader") && (
-        <MoodboardUploader intakeData={intakeData} onUpdate={patchIntake} isVendor={isVendor} isPlanner={isPlanner} weddingId={weddingId} editorName={userName} editorIsVendor={isVendor} />
+        <MoodboardUploader wvId={wvId} intakeData={intakeData} onUpdate={patchIntake} isVendor={isVendor} isPlanner={isPlanner} weddingId={weddingId} editorName={userName} editorIsVendor={isVendor} />
       )}
 
       {modules.includes("portieCalculator") && (
-        <PortieCalculator guests={guests} totalGuests={totalGuests} intakeData={intakeData} />
+        <PortieCalculator guestSummary={guestSummary} guests={guests} totalGuests={totalGuests} intakeData={intakeData} />
       )}
 
       {modules.includes("guestDataPanel") && config.readsGuestData && (
-        <GuestDataPanel guests={guests} weddingId={weddingId} totalGuests={totalGuests} isPlanner={isPlanner} />
+        <GuestDataPanel guestSummary={guestSummary} guests={guests} weddingId={weddingId} totalGuests={totalGuests} isPlanner={isPlanner} />
       )}
 
       {modules.includes("checklistDeadlines") && (

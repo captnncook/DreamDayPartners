@@ -11,23 +11,19 @@ async function GETHandler(_req: NextRequest, { params }: Params) {
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id: weddingId, wvId } = await params;
-  const auth = await authorizeWeddingVendor(user, wvId, weddingId);
+  const auth = await authorizeWeddingVendor(user, wvId, weddingId, "read");
   if (!auth.ok) return auth.response;
 
-  const wv = await prisma.weddingVendor.findUnique({
-    where: { id: wvId },
-    select: { vendorId: true, weddingId: true },
-  });
-  if (!wv) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const { wv } = auth;
 
   const items = await prisma.draaiboekItem.findMany({
-    where: { vendorId: wv.vendorId, draaiboek: { weddingId: wv.weddingId } },
+    where: { vendorId: wv.vendorId, draaiboek: { weddingId: weddingId } },
     include: { draaiboek: { select: { id: true, title: true, version: true } } },
     orderBy: { startTime: "asc" },
   });
 
   const draaiboeken = await prisma.draaiboek.findMany({
-    where: { weddingId: wv.weddingId },
+    where: { weddingId: weddingId },
     orderBy: { createdAt: "asc" },
     select: { id: true, title: true, version: true },
   });
@@ -40,14 +36,10 @@ async function POSTHandler(req: NextRequest, { params }: Params) {
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id: weddingId, wvId } = await params;
-  const auth = await authorizeWeddingVendor(user, wvId, weddingId);
+  const auth = await authorizeWeddingVendor(user, wvId, weddingId, "collaborate");
   if (!auth.ok) return auth.response;
 
-  const wv = await prisma.weddingVendor.findUnique({
-    where: { id: wvId },
-    select: { vendorId: true, weddingId: true },
-  });
-  if (!wv) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const { wv } = auth;
 
   const body = await req.json();
   const { startTime, duration, title, notes } = body;
@@ -57,12 +49,12 @@ async function POSTHandler(req: NextRequest, { params }: Params) {
 
   // Find or create the main draaiboek for this wedding
   let draaiboek = await prisma.draaiboek.findFirst({
-    where: { weddingId: wv.weddingId },
+    where: { weddingId: weddingId },
     orderBy: { createdAt: "asc" },
   });
   if (!draaiboek) {
     draaiboek = await prisma.draaiboek.create({
-      data: { weddingId: wv.weddingId, title: "Draaiboek", version: "1.0" },
+      data: { weddingId: weddingId, title: "Draaiboek", version: "1.0" },
     });
   }
 

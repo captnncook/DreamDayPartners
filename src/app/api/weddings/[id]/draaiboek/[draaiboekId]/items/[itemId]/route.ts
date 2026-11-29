@@ -1,49 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { activeVendorBooking, weddingAccessWhere } from "@/lib/wedding-access";
 import { getSession } from "@/lib/session";
-import { getOwnVendorId } from "@/lib/vendorAuth";
+import type { Prisma } from "@prisma/client";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
-type Params = { params: Promise<{ itemId: string }> };
+type Params = { params: Promise<{ id: string; draaiboekId: string; itemId: string }> };
 
-// Bewerken mag door: admin, teamleden van déze bruiloft (planner,
-// team_member én bruidspaar), of de leverancier aan wie het item is
-// gekoppeld. Membership wordt echt gecontroleerd, niet alleen de rol.
-async function canEditItem(userId: string, role: string, itemId: string): Promise<boolean> {
-  const item = await prisma.draaiboekItem.findUnique({
-    where: { id: itemId },
-    select: { vendorId: true, visibleVendorIds: true, draaiboek: { select: { weddingId: true } } },
-  });
-  if (!item) return false;
-
-  if (role === "admin") return true;
-
-  if (["planner", "team_member", "couple"].includes(role)) {
-    const member = await prisma.weddingTeamMember.findFirst({
-      where: { weddingId: item.draaiboek.weddingId, userId },
-      select: { id: true },
-    });
-    return !!member;
-  }
-
-  if (role === "vendor") {
-    const ownVendorId = await getOwnVendorId(userId);
-    if (!ownVendorId) return false;
-    return item.vendorId === ownVendorId || item.visibleVendorIds.includes(ownVendorId);
-  }
-
-  return false;
+async function itemScope(user: { id: string; role: string }, weddingId: string, draaiboekId: string, itemId: string): Promise<Prisma.DraaiboekItemWhereUniqueInput> {
+  const bookings = user.role === "vendor" ? await prisma.weddingVendor.findMany({
+    where: { weddingId, ...activeVendorBooking(user.id) }, select: { vendorId: true },
+  }) : null;
+  return {
+    id: itemId,
+    draaiboekId,
+    draaiboek: { weddingId, wedding: weddingAccessWhere(user, user.role === "vendor" ? "portal" : "team") },
+    ...(bookings ? { vendorId: { in: bookings.map(({ vendorId }) => vendorId) } } : {}),
+  };
 }
 
 async function DELETEImpl(_req: NextRequest, { params }: Params) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
-  const { itemId } = await params;
-  if (!(await canEditItem(user.id, user.role, itemId))) {
+  const { id, draaiboekId, itemId } = await params;
+  const scope = await itemScope(user, id, draaiboekId, itemId);
+  if (!(await prisma.draaiboekItem.findFirst({ where: scope, select: { id: true } }))) {
     return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
   }
-  await prisma.draaiboekItem.delete({ where: { id: itemId } });
+  await prisma.draaiboekItem.delete({ where: scope });
   return NextResponse.json({ ok: true });
 }
 
@@ -51,15 +36,20 @@ async function PATCHImpl(req: NextRequest, { params }: Params) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
-  const { itemId } = await params;
-  if (!(await canEditItem(user.id, user.role, itemId))) {
+  const { id, draaiboekId, itemId } = await params;
+  const scope = await itemScope(user, id, draaiboekId, itemId);
+  if (!(await prisma.draaiboekItem.findFirst({ where: scope, select: { id: true } }))) {
     return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
   }
   const body = await req.json();
-  const vendorIds: string[] | undefined = Array.isArray(body.vendorIds) ? body.vendorIds.filter(Boolean) : undefined;
+  const requestedVendors: unknown[] | undefined = user.role !== "vendor" && Array.isArray(body.vendorIds) ? body.vendorIds : undefined;
+  const vendorIds = requestedVendors === undefined ? undefined : (await prisma.weddingVendor.findMany({
+    where: { weddingId: id, vendorId: { in: requestedVendors.filter((value): value is string => typeof value === "string") } },
+    select: { vendorId: true },
+  })).map(({ vendorId }) => vendorId);
 
   const item = await prisma.draaiboekItem.update({
-    where: { id: itemId },
+    where: scope,
     data: {
       ...(body.startTime !== undefined && { startTime: body.startTime }),
       ...(body.duration !== undefined && { duration: body.duration }),
@@ -68,7 +58,7 @@ async function PATCHImpl(req: NextRequest, { params }: Params) {
       ...(body.location !== undefined && { location: body.location }),
       ...(body.notes !== undefined && { notes: body.notes }),
       ...(vendorIds !== undefined && { vendorId: vendorIds[0] ?? null, visibleVendorIds: vendorIds }),
-      ...(body.isPublic !== undefined && { isPublic: body.isPublic }),
+      ...(user.role !== "vendor" && body.isPublic !== undefined && { isPublic: body.isPublic }),
     },
     include: { vendor: { select: { id: true, name: true, category: true } } },
   });

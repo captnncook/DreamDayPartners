@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
+import { canAccessWedding } from "@/lib/wedding-access";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 async function GETImpl(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -35,9 +36,9 @@ async function POSTImpl(req: NextRequest, { params }: { params: Promise<{ id: st
     return NextResponse.json({ error: "Bruiloft en alle beoordelingen zijn verplicht" }, { status: 400 });
   }
 
-  // verify user is part of this wedding
-  const member = await prisma.weddingTeamMember.findFirst({ where: { weddingId, userId: user.id } });
-  if (!member) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
+  if (!(await canAccessWedding(user, weddingId, "team")) || !(await prisma.weddingVendor.findFirst({
+    where: { weddingId, vendorId: id, portalAccess: true }, select: { id: true },
+  }))) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
 
   const data = {
     ratingQuality: ratings.ratingQuality!,

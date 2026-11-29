@@ -2,37 +2,25 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { generateWeddingCode, generateRsvpSlug } from "@/lib/wedding-id";
-import { canGrantVendorPortalAccess } from "@/lib/vendorAuth";
+import { weddingAccessWhere } from "@/lib/wedding-access";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 async function GETHandler() {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
-  let weddings;
-
-  if (user.role === "admin") {
-    weddings = await prisma.wedding.findMany({
-      include: { owner: true, teamMembers: { include: { user: true } } },
-      orderBy: { date: "asc" },
-    });
-  } else if (user.role === "vendor") {
-    weddings = await prisma.wedding.findMany({
-      where: {
-        vendors: { some: { vendor: { userId: user.id }, portalAccess: true } },
-      },
-      include: { owner: true, teamMembers: { include: { user: true } } },
-      orderBy: { date: "asc" },
-    });
-  } else {
-    weddings = await prisma.wedding.findMany({
-      where: {
-        teamMembers: { some: { userId: user.id } },
-      },
-      include: { owner: true, teamMembers: { include: { user: true } } },
-      orderBy: { date: "asc" },
-    });
-  }
+  const weddings = await prisma.wedding.findMany({
+    where: weddingAccessWhere(user, "portal"),
+    select: {
+      id: true, title: true, date: true, endDate: true, venue: true, status: true,
+      ...(user.role !== "vendor" ? {
+        weddingCode: true, ownerId: true, coupleEmail1: true, coupleEmail2: true, notes: true,
+        owner: { select: { id: true, name: true, role: true } },
+        teamMembers: { include: { user: { select: { id: true, name: true, role: true } } } },
+      } : {}),
+    },
+    orderBy: { date: "asc" },
+  });
 
   return NextResponse.json({ weddings });
 }
@@ -41,6 +29,7 @@ async function POSTHandler(req: NextRequest) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
+  if (!["admin", "planner", "couple"].includes(user.role)) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
   const body = await req.json();
   const { title, date, endDate, venue, coupleEmail1, coupleEmail2, notes } = body;
 
@@ -58,17 +47,14 @@ async function POSTHandler(req: NextRequest) {
   const dayEnd = new Date(date);
   dayEnd.setUTCHours(23, 59, 59, 999);
 
-  const vendorPlaceholder = await prisma.wedding.findFirst({
+  const actorEmail = user.email.toLowerCase();
+  const vendorPlaceholder = user.role === "couple" && [e1, e2].includes(actorEmail) ? await prisma.wedding.findFirst({
     where: {
       date: { gte: dayStart, lte: dayEnd },
-      OR: [
-        { coupleEmail1: e1 }, { coupleEmail2: e1 },
-        { coupleEmail1: e2 }, { coupleEmail2: e2 },
-      ],
-      // Only match vendor-created placeholders (owner is a vendor user)
+      OR: [{ coupleEmail1: actorEmail }, { coupleEmail2: actorEmail }],
       owner: { role: "vendor" },
     },
-  });
+  }) : null;
 
   let wedding;
 
@@ -79,7 +65,7 @@ async function POSTHandler(req: NextRequest) {
     if (coupleUser?.role === "couple") ownerId = coupleUser.id;
 
     wedding = await prisma.wedding.update({
-      where: { id: vendorPlaceholder.id },
+      where: { id: vendorPlaceholder.id, ownerId: vendorPlaceholder.ownerId },
       data: { title, venue, coupleEmail1: e1, coupleEmail2: e2, ownerId, weddingCode, notes: notes ?? vendorPlaceholder.notes },
     });
 
@@ -87,7 +73,7 @@ async function POSTHandler(req: NextRequest) {
     await prisma.weddingTeamMember.upsert({
       where: { weddingId_userId: { weddingId: wedding.id, userId: user.id } },
       update: {},
-      create: { weddingId: wedding.id, userId: user.id, role: user.role === "couple" ? "couple" : "planner" },
+      create: { weddingId: wedding.id, userId: user.id, role: user.role },
     });
     if (coupleUser && coupleUser.id !== user.id) {
       await prisma.weddingTeamMember.upsert({
@@ -113,7 +99,7 @@ async function POSTHandler(req: NextRequest) {
     });
 
     await prisma.weddingTeamMember.create({
-      data: { weddingId: wedding.id, userId: user.id, role: user.role === "couple" ? "couple" : "planner" },
+      data: { weddingId: wedding.id, userId: user.id, role: user.role },
     });
     if (coupleUser && coupleUser.id !== user.id) {
       await prisma.weddingTeamMember.create({
@@ -128,27 +114,16 @@ async function POSTHandler(req: NextRequest) {
     });
   }
 
-  // Update any unlinked vendor invites that match this couple + date
-  const unlinkedInvites = await prisma.vendorWeddingInvite.findMany({
-    where: {
-      weddingDate: { gte: dayStart, lte: dayEnd },
-      OR: [
-        { email1: e1 }, { email2: e1 },
-        { email1: e2 }, { email2: e2 },
-      ],
-      NOT: { weddingId: wedding.id },
-    },
-  });
+  // Update vendor invitations only for the verified couple account.
+  const unlinkedInvites = user.role === "couple" && [e1, e2].includes(actorEmail) ? await prisma.vendorWeddingInvite.findMany({
+    where: { weddingId: null, weddingDate: { gte: dayStart, lte: dayEnd }, OR: [{ email1: actorEmail }, { email2: actorEmail }] },
+  }) : [];
 
   for (const invite of unlinkedInvites) {
-    // Als de leverancier zijn limiet al heeft bereikt, koppelen we de bruiloft
-    // wel (zodat matching later klopt) maar zonder dashboardtoegang te geven —
-    // de bruiloft van het bruidspaar mag hier nooit door mislukken.
-    const canGrant = await canGrantVendorPortalAccess(invite.vendorId);
     await prisma.weddingVendor.upsert({
       where: { weddingId_vendorId: { weddingId: wedding.id, vendorId: invite.vendorId } },
-      update: canGrant ? { portalAccess: true } : {},
-      create: { weddingId: wedding.id, vendorId: invite.vendorId, status: "lead", portalAccess: canGrant },
+      update: {},
+      create: { weddingId: wedding.id, vendorId: invite.vendorId, status: "requested", portalAccess: false },
     });
     await prisma.vendorWeddingInvite.update({ where: { id: invite.id }, data: { weddingId: wedding.id } });
   }

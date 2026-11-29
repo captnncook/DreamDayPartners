@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import type { User } from "@prisma/client";
+import type { SessionUser } from "@/lib/session";
 import {
   LogOut, X, Globe, MessageCircle, Home, CalendarClock, Users, CheckSquare,
   MoreHorizontal, User as UserIcon, Inbox, CalendarRange, ShieldCheck,
@@ -25,7 +25,7 @@ type BottomTab = { key: string; href: string; label: string; icon: React.Element
 // volledige menu-overlay. Bruidspaar en staff (planner/teamlid/leverancier)
 // delen dezelfde 4+1-structuur; alleen de doelpagina's van "Mijn
 // bruiloften" en "Profiel" verschillen tussen leverancier en planner.
-function getBottomTabs(user: User): BottomTab[] {
+function getBottomTabs(user: SessionUser): BottomTab[] {
   if (user.role === "couple") {
     return [
       { key: "dashboard", href: "/dashboard", label: "Dashboard", icon: Home },
@@ -52,7 +52,7 @@ function getBottomTabs(user: User): BottomTab[] {
   ];
 }
 
-export default function MobileNav({ user }: { user: User }) {
+export default function MobileNav({ user }: { user: SessionUser }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();

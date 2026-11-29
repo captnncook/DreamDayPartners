@@ -34,6 +34,16 @@ Dit document loop je van boven naar beneden door. Elke rol heeft één doorlopen
 ### Instellingen en account
 - [ ] Wijzig je naam, zet 2 meldingsvoorkeuren uit, log uit, log weer in: staan ze nog goed?
 - [ ] "Wachtwoord vergeten"-flow: e-mail ontvangen → reset → inloggen met nieuw wachtwoord
+- [ ] Log in op twee apparaten. Log op één apparaat uit en controleer dat alleen die sessie vervalt. Reset daarna het wachtwoord en controleer dat alle oude sessies vervallen en de link niet opnieuw werkt.
+- [ ] Controleer op HTTPS de sessiecookie: Secure, HttpOnly, SameSite=Lax, pad `/` en geen Domain. Oude ID-cookies en verlopen sessies geven geen toegang.
+- [ ] Test meekijken als niet-adminaccount. Starten vereist een adminsessie, een admin als doel is geblokkeerd en starten en stoppen vervangen de sessiecookie. Na 30 minuten moet de beheerder opnieuw inloggen.
+- [ ] Test dat wachtwoordloze login ook met beide isolatievlaggen aan geweigerd wordt. Een demoaccount met een eigen wachtwoord kan in de geïsoleerde demo gewoon inloggen.
+- [ ] Test beheerderslogin met wachtwoord en authenticator. Controleer dat verkeerde of hergebruikte codes geen sessie geven en dat Google en wachtwoordreset geen beheerderssessie openen.
+- [ ] Test met twee afzonderlijke bruiloften. Teamleden zien en wijzigen alleen hun eigen project. Een leverancier ziet alleen zijn eigen actieve boeking en verliest toegang zodra de portal wordt uitgezet.
+- [ ] Test bestanden met zichtbaarheid team, bruidspaar, leverancier en privé. Niet-geregistreerde bestanden worden geweigerd. Downloadlinks verlopen na 60 seconden. Controleer beide verwijderroutes en dat een geweigerde verwijderactie het bestand intact laat.
+- [ ] Test Google met anonieme en ingelogde browser, ongeldige state, geweigerde toestemming en een nog niet gekoppeld bestaand account. Koppel daarna via Instellingen en meld opnieuw aan. Controleer dat het andere Google-account nooit dezelfde koppeling kan overnemen.
+- [ ] Test gastenrechten apart voor lezen, aanpassen en CSV. Leveranciers ontvangen alleen benodigde totaalcijfers. De gedeelde RSVP-link kan geen bestaande gast wijzigen; gebruik voor wijziging de persoonlijke link van die gast.
+- [ ] Apple-login en de oude database-resetroute zijn ook via directe verzoeken geblokkeerd.
 
 ---
 

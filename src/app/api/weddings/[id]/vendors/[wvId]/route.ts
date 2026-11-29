@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
-import { authorizeWeddingVendor } from "@/lib/vendorAuth";
+import { authorizeWeddingVendor, canGrantVendorPortalAccess } from "@/lib/vendorAuth";
 import { syncIntakeTasks } from "@/lib/intakeTasks";
+import { bookingGuestData } from "@/lib/wedding-guests";
+import { documentReadWhere } from "@/lib/wedding-documents";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 type Params = { params: Promise<{ id: string; wvId: string }> };
@@ -13,7 +15,7 @@ async function GETHandler(_req: NextRequest, { params }: Params) {
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id: weddingId, wvId } = await params;
-  const auth = await authorizeWeddingVendor(user, wvId, weddingId);
+  const auth = await authorizeWeddingVendor(user, wvId, weddingId, "read");
   if (!auth.ok) return auth.response;
 
   const wv = await prisma.weddingVendor.findUnique({
@@ -21,7 +23,7 @@ async function GETHandler(_req: NextRequest, { params }: Params) {
     include: {
       vendor: true,
       deliverables: { orderBy: { createdAt: "asc" } },
-      documents: { orderBy: { createdAt: "desc" } },
+      documents: { where: documentReadWhere(user), orderBy: { createdAt: "desc" } },
       draaiboekItems: { orderBy: { startTime: "asc" } },
       tasks: { orderBy: { dueDate: "asc" } },
     },
@@ -43,14 +45,7 @@ async function GETHandler(_req: NextRequest, { params }: Params) {
     ...publicItems.filter(i => !vendorItemIds.has(i.id)),
   ].sort((a, b) => a.startTime.localeCompare(b.startTime));
 
-  // Gastenaantal: VendorDashboardInline (de inline weergave op de
-  // bruiloftspagina) haalt alles via deze route op, dus zonder dit hier mee
-  // te sturen blijft de couvert-calculator/gastgegevens-paneel altijd op 0
-  // staan voor de leverancier, ook als het bruidspaar al gasten heeft.
-  const guests = await prisma.guest.findMany({
-    where: { weddingId },
-    select: { id: true, name: true, dietary: true, allergies: true, rsvpStatus: true, side: true },
-  });
+  const guestData = await bookingGuestData(user, weddingId, wvId);
 
   // Venue-gegevens (water/koeling/toegangstijd/weerplan) eenmalig invullen
   // vanuit de gekoppelde trouwlocatie, zodat andere leveranciers dit niet
@@ -85,8 +80,7 @@ async function GETHandler(_req: NextRequest, { params }: Params) {
 
   return NextResponse.json({
     booking: { ...wv, draaiboekItems: mergedItems },
-    guests,
-    totalGuests: guests.length,
+    ...guestData,
   });
 }
 
@@ -95,13 +89,24 @@ async function PATCHHandler(req: NextRequest, { params }: Params) {
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id: weddingId, wvId } = await params;
-  const auth = await authorizeWeddingVendor(user, wvId, weddingId);
+  const auth = await authorizeWeddingVendor(user, wvId, weddingId, "collaborate");
   if (!auth.ok) return auth.response;
 
   const body = await req.json();
 
   // Status wijzigen blijft aan het team van de bruiloft voorbehouden.
-  if (body.status !== undefined && !["admin", "planner", "team_member"].includes(user.role)) {
+  if (body.status !== undefined) {
+    const management = await authorizeWeddingVendor(user, wvId, weddingId, "manage");
+    if (!management.ok) return management.response;
+  }
+  if (body.portalAccess !== undefined && (user.role === "vendor" || typeof body.portalAccess !== "boolean")) {
+    return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
+  }
+
+  if (body.portalAccess === true && !auth.wv.portalAccess && !(await canGrantVendorPortalAccess(auth.wv.vendorId))) {
+    return NextResponse.json({ error: "De leverancier heeft het maximum aantal bruiloften bereikt." }, { status: 403 });
+  }
+  if (user.role === "vendor" && body.specificDate !== undefined) {
     return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
   }
 
@@ -125,10 +130,8 @@ async function PATCHHandler(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
   }
 
-  // Paid toggles are allowed for all authenticated users (vendor marks own invoice paid)
-
   const updated = await prisma.weddingVendor.update({
-    where: { id: wvId },
+    where: { id: wvId, weddingId, ...(user.role === "vendor" ? { portalAccess: true, vendor: { userId: user.id } } : {}) },
     data: {
       ...(body.status !== undefined && { status: body.status }),
       ...(body.portalAccess !== undefined && { portalAccess: body.portalAccess }),
@@ -161,7 +164,7 @@ async function DELETEHandler(_req: NextRequest, { params }: Params) {
   }
 
   const { id: weddingId, wvId } = await params;
-  const auth = await authorizeWeddingVendor(user, wvId, weddingId);
+  const auth = await authorizeWeddingVendor(user, wvId, weddingId, "manage");
   if (!auth.ok) return auth.response;
 
   await prisma.weddingVendor.delete({ where: { id: wvId } });

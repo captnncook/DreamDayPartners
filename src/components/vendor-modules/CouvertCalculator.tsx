@@ -1,5 +1,6 @@
 "use client";
 
+import type { GuestSummary } from "@/lib/wedding-guests";
 import { Calculator } from "lucide-react";
 
 interface Guest {
@@ -13,13 +14,15 @@ interface Guest {
 
 interface Props {
   guests: Guest[];
+  guestSummary?: GuestSummary | null;
   intakeData: Record<string, unknown>;
 }
 
-export default function CouvertCalculator({ guests, intakeData }: Props) {
+export default function CouvertCalculator({ guests, intakeData, guestSummary }: Props) {
   const confirmed = guests.filter(g => g.rsvpStatus === "confirmed");
   const pending = guests.filter(g => g.rsvpStatus === "pending" || g.rsvpStatus === "invited");
-  const total = guests.length;
+  const total = guestSummary?.total ?? guests.length;
+  const confirmedCount = guestSummary?.confirmed ?? confirmed.length;
 
   // Price per person from menu builder if available
   const menuSections = intakeData.menuSections as Array<{ courses: Array<{ pricePerPerson?: number }> }> | undefined;
@@ -48,8 +51,8 @@ export default function CouvertCalculator({ guests, intakeData }: Props) {
 
       <div style={{ display: "flex", gap: "var(--space-8)", marginBottom: "var(--space-6)", flexWrap: "wrap" }}>
         {[
-          { label: "Bevestigd", value: confirmed.length },
-          { label: "In afwachting", value: pending.length },
+          { label: "Bevestigd", value: confirmedCount },
+          { label: "In afwachting", value: guestSummary?.pending ?? pending.length },
           { label: "Totaal uitgenodigd", value: total },
         ].map(({ label, value }) => (
           <div key={label}>
@@ -59,11 +62,11 @@ export default function CouvertCalculator({ guests, intakeData }: Props) {
         ))}
       </div>
 
-      {totalMenuPpp != null && confirmed.length > 0 && (
+      {totalMenuPpp != null && confirmedCount > 0 && (
         <div style={{ padding: "0.75rem 0", marginBottom: "var(--space-6)", borderTop: "1px solid var(--border)" }}>
           <div style={{ fontSize: "var(--text-base)", color: "var(--muted)", marginBottom: "var(--space-1)" }}>Geschatte totaalprijs (op basis van menu)</div>
-          <div style={{ fontSize: "var(--text-3xl)", fontWeight: 700, color: "var(--foreground)" }}>{euro(totalMenuPpp * confirmed.length)}</div>
-          <div style={{ fontSize: "var(--text-sm)", color: "var(--muted)", marginTop: "2px" }}>{euro(totalMenuPpp)} p.p. × {confirmed.length} bevestigde gasten</div>
+          <div style={{ fontSize: "var(--text-3xl)", fontWeight: 700, color: "var(--foreground)" }}>{euro(totalMenuPpp * confirmedCount)}</div>
+          <div style={{ fontSize: "var(--text-sm)", color: "var(--muted)", marginTop: "2px" }}>{euro(totalMenuPpp)} p.p. × {confirmedCount} bevestigde gasten</div>
         </div>
       )}
 
@@ -97,7 +100,7 @@ export default function CouvertCalculator({ guests, intakeData }: Props) {
         </div>
       )}
 
-      {confirmed.length === 0 && (
+      {confirmedCount === 0 && (
         <p style={{ fontSize: "var(--text-md)", color: "var(--muted)", fontStyle: "italic" }}>Nog geen bevestigde gasten. De calculator wordt automatisch bijgewerkt.</p>
       )}
     </div>

@@ -4,119 +4,76 @@ import { sendMail, rsvpConfirmationEmail } from "@/lib/mail";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 import { logActivitySignal, getClientIp } from "@/lib/activitySignal";
 
-async function GETImpl(_req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
-  const wedding = await prisma.wedding.findUnique({
+const weddingSelect = { id: true, title: true, date: true, venue: true } as const;
+const headers = { "Cache-Control": "private, no-store" };
+
+async function inviteContext(token: string) {
+  const guest = await prisma.guest.findUnique({
     where: { rsvpToken: token },
-    select: { id: true, title: true, date: true, venue: true },
+    select: { id: true, email: true, wedding: { select: weddingSelect } },
   });
-  if (!wedding) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json({ wedding });
+  if (guest) return { guest, wedding: guest.wedding };
+  const wedding = await prisma.wedding.findUnique({ where: { rsvpToken: token }, select: weddingSelect });
+  return { guest: null, wedding };
 }
 
-type GuestInput = { name: string; isChild: boolean; dietary: string; allergies?: string };
+async function GETImpl(_req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const { guest, wedding } = await inviteContext(token);
+  if (!wedding) return NextResponse.json({ error: "Niet gevonden" }, { status: 404, headers });
+  return NextResponse.json({ wedding, personal: !!guest }, { headers });
+}
 
-function levenshtein(a: string, b: string): number {
-  if (a === b) return 0;
-  if (!a.length) return b.length;
-  if (!b.length) return a.length;
-  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const curr = [i];
-    for (let j = 1; j <= b.length; j++) {
-      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    }
-    prev = curr;
-  }
-  return prev[b.length];
+function optionalText(value: unknown, max: number) {
+  return typeof value === "string" ? value.trim().slice(0, max) || null : null;
 }
 
 async function POSTImpl(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const body = await req.json();
-  const { email, rsvpStatus, guests } = body as { email?: string; rsvpStatus: string; guests: GuestInput[] };
+  const body = await req.json().catch(() => null);
+  const email = optionalText(body?.email, 254)?.toLowerCase();
+  const status = body?.rsvpStatus;
+  const inputs: unknown[] = Array.isArray(body?.guests) ? body.guests : [];
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !["confirmed", "declined"].includes(status) ||
+      !inputs.length || inputs.length > 20) return NextResponse.json({ error: "Ongeldige reactie" }, { status: 400, headers });
 
-  if (!email || !email.trim()) {
-    return NextResponse.json({ error: "E-mailadres is verplicht." }, { status: 400 });
-  }
-
-  const wedding = await prisma.wedding.findUnique({ where: { rsvpToken: token }, select: { id: true, title: true, date: true, venue: true } });
-  if (!wedding) return NextResponse.json({ error: "Not found" }, { status: 404 });
-
-  const guestList: GuestInput[] = Array.isArray(guests) && guests.length > 0
-    ? guests
-    : [{ name: "Gast", isChild: false, dietary: "", allergies: "" }];
-
-  // Naam-matching alleen (case/whitespace/diakrieten-ongevoelig) is te
-  // broos tegen kleine schrijfvarianten — normaliseren voorkomt dat "Marieke
-  // de Vries" en "Marieke  de  Vríes" als twee verschillende gasten worden
-  // gezien en dus dubbel in de lijst belanden.
-  function normalize(name: string) {
-    return name.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
-  }
-
-  // Bestaande gasten van deze bruiloft ophalen om te matchen op naam/e-mail
-  // i.p.v. blind nieuwe rijen aan te maken — anders ontstaat er een
-  // duplicaat zodra iemand die al op de gastenlijst staat zelf RSVP't.
-  const existingGuests = await prisma.guest.findMany({ where: { weddingId: wedding.id } });
-  function findMatch(name: string, isFirst: boolean) {
-    const normalized = normalize(name);
-    // E-mail is nu verplicht voor de indiener zelf, dus een match op e-mail
-    // (ongeacht naamspelling) is de sterkste garantie tegen duplicaten.
-    if (isFirst) {
-      const byEmail = existingGuests.find((g) => g.email && g.email.toLowerCase() === email!.toLowerCase());
-      if (byEmail) return byEmail;
-    }
-    const exact = existingGuests.find((g) => normalize(g.name) === normalized);
-    if (exact) return exact;
-    // Alleen voor de indiener zelf: bij een transliteratie-/typfoutvariant
-    // (bv. "Yuki Tanaka" ingetypt op de RSVP terwijl de gastenlijst al "Yui
-    // Tanaka" bevat) is een enkele, ondubbelzinnige bijna-match nog steeds
-    // beter dan een harde duplicaat-rij. Alleen toepassen als er precies één
-    // kandidaat binnen bereik ligt, om nooit twee verschillende gasten samen
-    // te voegen.
-    if (isFirst && normalized.length >= 4) {
-      const close = existingGuests.filter((g) => {
-        const cand = normalize(g.name);
-        const maxDist = normalized.length > 8 ? 2 : 1;
-        return levenshtein(normalized, cand) <= maxDist;
-      });
-      if (close.length === 1) return close[0];
-    }
-    return undefined;
-  }
-
-  // Sequentieel (niet Promise.all) zodat matches binnen dezelfde aanvraag
-  // elkaar niet kunnen dubbel claimen bij twee gasten met dezelfde naam.
-  const created = [];
-  for (let i = 0; i < guestList.length; i++) {
-    const g = guestList[i];
-    const name = g.name?.trim() || "Gast";
-    const match = findMatch(name, i === 0);
-    const data = {
+  const guestList = inputs.flatMap((input) => {
+    if (!input || typeof input !== "object" || !("name" in input)) return [];
+    const name = optionalText(input.name, 160);
+    if (!name) return [];
+    return [{
       name,
-      email: i === 0 ? (email || null) : null,
-      rsvpStatus: rsvpStatus ?? "confirmed",
-      dietary: g.dietary?.trim() || null,
-      allergies: g.allergies?.trim() || null,
-      isChild: Boolean(g.isChild),
-    };
-    if (match) {
-      created.push(await prisma.guest.update({ where: { id: match.id }, data }));
-      existingGuests.splice(existingGuests.indexOf(match), 1);
-    } else {
-      created.push(await prisma.guest.create({ data: { ...data, weddingId: wedding.id } }));
+      dietary: optionalText("dietary" in input ? input.dietary : null, 1000),
+      allergies: optionalText("allergies" in input ? input.allergies : null, 1000),
+      isChild: "isChild" in input && input.isChild === true,
+    }];
+  });
+  if (guestList.length !== inputs.length) return NextResponse.json({ error: "Naam verplicht" }, { status: 400, headers });
+
+  const { guest, wedding } = await inviteContext(token);
+  if (!wedding) return NextResponse.json({ error: "Niet gevonden" }, { status: 404, headers });
+  if (guest) {
+    if (guestList.length !== 1 || (guest.email && guest.email.toLowerCase() !== email)) {
+      return NextResponse.json({ error: "Ongeldige reactie voor deze uitnodiging" }, { status: 400, headers });
     }
+    const { dietary, allergies, isChild } = guestList[0];
+    const result = await prisma.guest.updateMany({
+      where: { id: guest.id, rsvpToken: token, weddingId: wedding.id },
+      data: { rsvpStatus: status, dietary, allergies, isChild },
+    });
+    if (!result.count) return NextResponse.json({ error: "Niet gevonden" }, { status: 404, headers });
+  } else {
+    await prisma.guest.createMany({
+      data: guestList.map((entry, index) => ({
+        ...entry, weddingId: wedding.id, rsvpStatus: status, email: index === 0 ? email : null,
+      })),
+    });
   }
 
-  if (email) {
-    const tpl = rsvpConfirmationEmail(wedding.title, new Date(wedding.date), wedding.venue, rsvpStatus === "confirmed", guestList.map((g) => g.name));
-    await sendMail({ to: email, subject: tpl.subject, html: tpl.html, role: "couple" });
-  }
-
+  const tpl = rsvpConfirmationEmail(wedding.title, wedding.date, wedding.venue, status === "confirmed", guestList.map(({ name }) => name));
+  await sendMail({ to: email, subject: tpl.subject, html: tpl.html, role: "couple" });
   await logActivitySignal("rsvp", getClientIp(req), email);
-
-  return NextResponse.json({ guests: created });
+  return NextResponse.json({ ok: true }, { headers });
 }
 
 export const GET = withErrorLogging(GETImpl);

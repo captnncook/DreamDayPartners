@@ -62,6 +62,7 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
 
     const formData = new FormData();
     formData.append("file", file);
+    formData.append("vendorBookingId", wvId);
     formData.append("weddingId", weddingId);
     formData.append("category", "vendor-photo");
 

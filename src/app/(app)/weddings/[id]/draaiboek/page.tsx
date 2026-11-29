@@ -1,5 +1,7 @@
 import { getSession } from "@/lib/session";
+import { toPublicUser } from "@/lib/public-user";
 import { prisma } from "@/lib/prisma";
+import { activeVendorBooking, weddingAccessWhere, timelineVisibilityWhere } from "@/lib/wedding-access";
 import { redirect, notFound } from "next/navigation";
 import DraaiboekClient from "./DraaiboekClient";
 
@@ -9,12 +11,7 @@ export default async function DraaiboekPage({ params }: { params: Promise<{ id: 
 
   const { id } = await params;
 
-  const accessWhere =
-    user.role === "admin"
-      ? { id }
-      : user.role === "vendor"
-      ? { id, vendors: { some: { vendor: { userId: user.id }, portalAccess: true } } }
-      : { id, teamMembers: { some: { userId: user.id } } };
+  const accessWhere = { id: id, ...weddingAccessWhere(user, "portal") };
 
   const wedding = await prisma.wedding.findFirst({
     where: accessWhere,
@@ -26,6 +23,7 @@ export default async function DraaiboekPage({ params }: { params: Promise<{ id: 
     where: { weddingId: id },
     include: {
       items: {
+        where: await timelineVisibilityWhere(user, id),
         include: { vendor: true },
         orderBy: { sortOrder: "asc" },
       },
@@ -33,27 +31,18 @@ export default async function DraaiboekPage({ params }: { params: Promise<{ id: 
     orderBy: { createdAt: "desc" },
   });
 
-  let filteredDraaiboeken = draaiboeken;
-  let ownVendorId: string | null = null;
-  if (user.role === "vendor") {
-    const vendor = await prisma.vendor.findFirst({ where: { userId: user.id } });
-    ownVendorId = vendor?.id ?? null;
-    filteredDraaiboeken = draaiboeken.map((d) => ({
-      ...d,
-      items: d.items.filter((item) =>
-        !vendor || item.vendorId === vendor.id || (item as { isPublic?: boolean }).isPublic
-      ),
-    }));
-  }
+  const ownBooking = user.role === "vendor" ? await prisma.weddingVendor.findFirst({
+    where: { weddingId: id, ...activeVendorBooking(user.id) }, select: { vendorId: true },
+  }) : null;
 
   const teamMembers = await prisma.weddingTeamMember.findMany({
     where: { weddingId: id },
-    include: { user: true },
+    include: { user: { select: { id: true, name: true, role: true } } },
   });
 
   const vendors = await prisma.weddingVendor.findMany({
-    where: { weddingId: id },
-    include: { vendor: true },
+    where: { weddingId: id, ...(user.role === "vendor" ? activeVendorBooking(user.id) : {}) },
+    include: { vendor: { select: { id: true, name: true, category: true } } },
   });
 
   return (
@@ -62,11 +51,11 @@ export default async function DraaiboekPage({ params }: { params: Promise<{ id: 
       weddingTitle={wedding.title}
       weddingDate={wedding.date.toISOString()}
       weddingEndDate={wedding.endDate ? wedding.endDate.toISOString() : null}
-      draaiboeken={JSON.parse(JSON.stringify(filteredDraaiboeken))}
+      draaiboeken={JSON.parse(JSON.stringify(draaiboeken))}
       teamMembers={JSON.parse(JSON.stringify(teamMembers))}
       vendors={JSON.parse(JSON.stringify(vendors))}
-      currentUser={JSON.parse(JSON.stringify(user))}
-      ownVendorId={ownVendorId}
+      currentUser={toPublicUser(user)}
+      ownVendorId={ownBooking?.vendorId ?? null}
     />
   );
 }

@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendMail, verificationCodeEmail } from "@/lib/mail";
-import { randomBytes } from "crypto";
+import { randomBytes, randomInt } from "crypto";
 
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 import { logActivitySignal, getClientIp } from "@/lib/activitySignal";
 function generateCode(): string {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(randomInt(100000, 1000000));
 }
 
 async function POSTImpl(req: NextRequest) {

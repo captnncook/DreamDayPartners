@@ -1,5 +1,6 @@
 "use client";
 
+import type { GuestSummary } from "@/lib/wedding-guests";
 import { Cake } from "lucide-react";
 
 interface Guest {
@@ -13,6 +14,7 @@ interface Guest {
 
 interface Props {
   guests: Guest[];
+  guestSummary?: GuestSummary | null;
   totalGuests: number;
   intakeData: Record<string, unknown>;
 }
@@ -24,8 +26,8 @@ const LAYERS: { tiers: number; label: string; min: number; max: number }[] = [
   { tiers: 5, label: "5 lagen", min: 130, max: 200 },
 ];
 
-export default function PortieCalculator({ guests, totalGuests, intakeData }: Props) {
-  const confirmed = guests.filter(g => g.rsvpStatus === "confirmed").length;
+export default function PortieCalculator({ guests, totalGuests, intakeData, guestSummary }: Props) {
+  const confirmed = guestSummary?.confirmed ?? guests.filter(g => g.rsvpStatus === "confirmed").length;
   const baseCount = confirmed > 0 ? confirmed : totalGuests;
   const extra = Number(intakeData.portiesExtra ?? 0);
   const needed = baseCount + extra;

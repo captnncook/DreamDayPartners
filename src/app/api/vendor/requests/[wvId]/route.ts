@@ -27,6 +27,12 @@ async function POSTImpl(req: NextRequest, { params }: Params) {
   });
   if (!booking) return NextResponse.json({ error: "Uitnodiging niet gevonden" }, { status: 404 });
 
+  const teamInvite = await prisma.notification.findFirst({
+    where: { userId: user.id, weddingId: booking.weddingId, type: "vendor_invite", relatedType: "weddingVendor", relatedId: booking.id },
+    select: { id: true },
+  });
+  if (!teamInvite) return NextResponse.json({ error: "Uitnodiging niet gevonden" }, { status: 404 });
+
   if (booking.status !== "invited") {
     return NextResponse.json({ error: "Deze uitnodiging is al verwerkt" }, { status: 409 });
   }
@@ -38,7 +44,7 @@ async function POSTImpl(req: NextRequest, { params }: Params) {
   }
 
   const updated = await prisma.weddingVendor.update({
-    where: { id: wvId },
+    where: { id: wvId, status: "invited", vendor: { userId: user.id } },
     data: {
       status: accepted ? "booked" : "declined",
       portalAccess: accepted,

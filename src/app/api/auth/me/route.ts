@@ -7,7 +7,9 @@ async function GETImpl() {
   if (!user) {
     return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
   }
-  return NextResponse.json({ user });
+  return NextResponse.json({ user }, {
+    headers: { "Cache-Control": "no-store" },
+  });
 }
 
 export const GET = withErrorLogging(GETImpl);

@@ -2,12 +2,29 @@ import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
+import { hash } from "bcryptjs";
+import { isDemoMode } from "../src/lib/demo-mode";
+import { DEMO_USERS } from "../src/lib/demo-users";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
+  if (!isDemoMode()) throw new Error("Fixture seeding requires a confirmed, isolated demo database.");
+  const configured: unknown = JSON.parse(process.env.DEMO_ACCOUNT_PASSWORDS || "{}");
+  const demoEmails = new Set([...Object.values(DEMO_USERS).map(({ email }) => email), "thomas@example.nl"]);
+  if (!configured || typeof configured !== "object" || Array.isArray(configured)) {
+    throw new Error("DEMO_ACCOUNT_PASSWORDS must be a JSON object.");
+  }
+  const demoPasswords = new Map<string, string>();
+  for (const [email, password] of Object.entries(configured)) {
+    if (!demoEmails.has(email) || typeof password !== "string" ||
+        Buffer.byteLength(password, "utf8") < 16 || Buffer.byteLength(password, "utf8") > 72) {
+      throw new Error("Use known demo identities and passwords of 16 to 72 bytes.");
+    }
+    demoPasswords.set(email, password);
+  }
   // Demo users
   const admin = await prisma.user.upsert({
     where: { email: "admin@dreamday.nl" },
@@ -117,7 +134,7 @@ async function main() {
   });
 
   // Team members
-  for (const [userId, role] of [[planner.id, "planner"], [couple1.id, "couple"], [couple2.id, "couple"]]) {
+  for (const [userId, role] of [[admin.id, "admin"], [planner.id, "planner"], [couple1.id, "couple"], [couple2.id, "couple"]]) {
     await prisma.weddingTeamMember.upsert({
       where: { weddingId_userId: { weddingId: wedding.id, userId } },
       update: {},
@@ -287,6 +304,13 @@ async function main() {
   console.log("✅ Seed data aangemaakt!");
   console.log(`   Wedding: ${wedding.weddingCode} - ${wedding.title}`);
   console.log(`   Gebruikers: ${[admin, planner, couple1, couple2, bloemist, dj, catering].map((u) => u.name).join(", ")}`);
+
+  for (const [email, password] of demoPasswords) {
+    await prisma.user.updateMany({ where: { email, passwordHash: null }, data: { passwordHash: await hash(password, 12) } });
+  }
 }
 
-main().catch(console.error).finally(() => prisma.$disconnect());
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+}).finally(() => prisma.$disconnect());

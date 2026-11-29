@@ -11,7 +11,7 @@ async function GETHandler(_req: NextRequest, { params }: Params) {
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id: weddingId, wvId } = await params;
-  const auth = await authorizeWeddingVendor(user, wvId, weddingId);
+  const auth = await authorizeWeddingVendor(user, wvId, weddingId, "read");
   if (!auth.ok) return auth.response;
 
   const deliverables = await prisma.deliverable.findMany({
@@ -31,7 +31,7 @@ async function POSTHandler(req: NextRequest, { params }: Params) {
   }
 
   const { id: weddingId, wvId } = await params;
-  const auth = await authorizeWeddingVendor(user, wvId, weddingId);
+  const auth = await authorizeWeddingVendor(user, wvId, weddingId, "manage");
   if (!auth.ok) return auth.response;
 
   const body = await req.json();

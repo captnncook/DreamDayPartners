@@ -1,95 +1,163 @@
+import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { selfUserSelect, type SelfUser } from "./public-user";
+import { isAdminMfaCurrent, verifyAdminMfa } from "./admin-mfa";
 import { prisma } from "./prisma";
-import type { User } from "@prisma/client";
 
-const SESSION_COOKIE = "ddp_session";
-const IMPERSONATE_COOKIE = "ddp_impersonate";
+const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
+const IMPERSONATION_TTL = 30 * 60 * 1000;
+const secure = process.env.NODE_ENV === "production";
+const sessionCookie = secure ? "__Host-ddp_session" : "ddp_session_v2";
+const proofCookie = secure ? "__Host-ddp_support" : "ddp_support_v2";
+const cookieOptions = { httpOnly: true, secure, path: "/", sameSite: "lax" as const };
+export type SessionUser = SelfUser;
 
-// Als een admin "meekijkt" als een andere gebruiker (support-modus), blijft
-// de eigen sessie-cookie ongewijzigd staan (dat is nog steeds de echte
-// ingelogde admin) en komt er alleen een tweede cookie bij met het
-// doel-account. getSession() geeft dan het doel-account terug — maar alleen
-// als de echte ingelogde gebruiker daadwerkelijk admin is, zodat het
-// meekijk-cookie zelf nooit als een soort tweede wachtwoord kan dienen.
-export async function getSession(): Promise<User | null> {
-  const cookieStore = await cookies();
-  const userId = cookieStore.get(SESSION_COOKIE)?.value;
-  if (!userId) return null;
-
-  try {
-    const impersonateId = cookieStore.get(IMPERSONATE_COOKIE)?.value;
-    if (impersonateId) {
-      const admin = await prisma.user.findUnique({ where: { id: userId } });
-      if (admin?.role === "admin") {
-        const target = await prisma.user.findUnique({ where: { id: impersonateId } });
-        if (target) return target;
-      }
-    }
-    return await prisma.user.findUnique({ where: { id: userId } });
-  } catch {
-    return null;
-  }
+export function isSessionRequestAllowed(req: Request) {
+  const origin = req.headers.get("origin");
+  return origin === null || origin === new URL(process.env.NEXT_PUBLIC_APP_URL || req.url).origin;
 }
 
-// Geeft altijd de echt ingelogde gebruiker terug, ook tijdens meekijk-modus
-// — nodig voor de meekijk-banner zelf en om te bepalen wie er mag stoppen.
-export async function getRealSession(): Promise<User | null> {
-  const cookieStore = await cookies();
-  const userId = cookieStore.get(SESSION_COOKIE)?.value;
-  if (!userId) return null;
-  try {
-    return await prisma.user.findUnique({ where: { id: userId } });
-  } catch {
-    return null;
-  }
+function hashToken(token: string) {
+  return createHash("sha256").update(token).digest("hex");
 }
 
-export async function getImpersonationStatus(): Promise<{ active: boolean; target?: User; admin?: User }> {
-  const cookieStore = await cookies();
-  const impersonateId = cookieStore.get(IMPERSONATE_COOKIE)?.value;
-  if (!impersonateId) return { active: false };
-
-  const adminId = cookieStore.get(SESSION_COOKIE)?.value;
-  if (!adminId) return { active: false };
-
-  try {
-    const admin = await prisma.user.findUnique({ where: { id: adminId } });
-    if (admin?.role !== "admin") return { active: false };
-    const target = await prisma.user.findUnique({ where: { id: impersonateId } });
-    if (!target) return { active: false };
-    return { active: true, target, admin };
-  } catch {
-    return { active: false };
-  }
+function currentHash(cookieStore: Awaited<ReturnType<typeof cookies>>) {
+  const token = cookieStore.get(sessionCookie)?.value;
+  return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? hashToken(token) : undefined;
 }
 
-export async function setSession(userId: string): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, userId, {
-    httpOnly: true,
-    path: "/",
-    maxAge: 60 * 60 * 24 * 7,
-    sameSite: "lax",
+async function loadSession() {
+  const tokenHash = currentHash(await cookies());
+  if (!tokenHash) return null;
+  const session = await prisma.session.findUnique({
+    where: { tokenHash },
+    include: {
+      user: { select: selfUserSelect },
+      impersonatedUser: { select: selfUserSelect },
+    },
   });
+  if (!session || session.expiresAt <= new Date()) return null;
+  if (session.user.role === "admin" && !isAdminMfaCurrent(session.userId, session.adminMfaKeyHash)) return null;
+  return session;
+}
+
+function canImpersonate(target: SessionUser | null): target is SessionUser {
+  return target !== null && ["planner", "team_member", "couple", "vendor"].includes(target.role);
+}
+
+export async function getSession(): Promise<SessionUser | null> {
+  const session = await loadSession();
+  if (!session) return null;
+  if (!session.impersonationExpiresAt) return session.user;
+  if (session.user.role !== "admin" || session.impersonationExpiresAt <= new Date() ||
+      !canImpersonate(session.impersonatedUser)) return null;
+  return session.impersonatedUser;
+}
+
+export async function getOAuthSessionContext() {
+  const session = await loadSession();
+  if (!session) return null;
+  return { hash: session.tokenHash, user: session.impersonationExpiresAt ? null : session.user };
+}
+
+export async function getImpersonationStatus() {
+  const session = await loadSession();
+  if (session?.user.role !== "admin" || !session.impersonationExpiresAt ||
+      session.impersonationExpiresAt <= new Date() || !canImpersonate(session.impersonatedUser)) {
+    return { active: false } as const;
+  }
+  return { active: true, target: session.impersonatedUser, admin: session.user } as const;
+}
+
+export async function setSession(
+  userId: string,
+  options: { expectedPasswordHash?: string; adminCode?: string } = {},
+): Promise<boolean> {
+  const cookieStore = await cookies();
+  const previousHash = currentHash(cookieStore);
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + SESSION_TTL);
+  const created = await prisma.$transaction(async (tx) => {
+    const [user] = await tx.$queryRaw<{ passwordHash: string | null; role: string }[]>`
+      SELECT "passwordHash", role FROM "users" WHERE id = ${userId} FOR UPDATE
+    `;
+    if (!user || (options.expectedPasswordHash !== undefined && user.passwordHash !== options.expectedPasswordHash)) return false;
+    let adminMfaKeyHash: string | null = null;
+    if (user.role === "admin") {
+      if (!options.expectedPasswordHash || !options.adminCode) return false;
+      adminMfaKeyHash = await verifyAdminMfa(tx, userId, options.adminCode);
+      if (!adminMfaKeyHash) return false;
+    }
+    if (previousHash) await tx.session.deleteMany({ where: { tokenHash: previousHash } });
+    await tx.session.create({ data: { tokenHash: hashToken(token), userId, expiresAt, adminMfaKeyHash } });
+    return true;
+  });
+  if (!created) return false;
+  cookieStore.set(sessionCookie, token, { ...cookieOptions, expires: expiresAt });
+  clearProofCookie(cookieStore);
+  clearLegacyCookies(cookieStore);
+  return true;
+}
+
+function clearLegacyCookies(cookieStore: Awaited<ReturnType<typeof cookies>>) {
+  for (const name of ["ddp_session", "ddp_impersonate"]) {
+    if (cookieStore.has(name)) cookieStore.set(name, "", { ...cookieOptions, maxAge: 0 });
+  }
+}
+
+function clearProofCookie(cookieStore: Awaited<ReturnType<typeof cookies>>) {
+  if (cookieStore.has(proofCookie)) cookieStore.set(proofCookie, "", { ...cookieOptions, maxAge: 0 });
 }
 
 export async function clearSession(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.delete(SESSION_COOKIE);
-  cookieStore.delete(IMPERSONATE_COOKIE);
+  const tokenHash = currentHash(cookieStore);
+  if (tokenHash) await prisma.session.deleteMany({ where: { tokenHash } });
+  cookieStore.set(sessionCookie, "", { ...cookieOptions, maxAge: 0 });
+  clearProofCookie(cookieStore);
+  clearLegacyCookies(cookieStore);
 }
 
-export async function startImpersonation(targetUserId: string): Promise<void> {
+export async function startImpersonation(targetUserId: string) {
+  const session = await loadSession();
+  if (session?.user.role !== "admin" || session.impersonationExpiresAt) return { error: "Geen toegang", status: 403 };
+  const target = await prisma.user.findUnique({ where: { id: targetUserId }, select: selfUserSelect });
+  if (!target) return { error: "Account niet gevonden", status: 404 };
+  if (!canImpersonate(target)) return { error: "Dit account kan niet worden overgenomen", status: 403 };
+  const impersonationExpiresAt = new Date(Math.min(session.expiresAt.getTime(), Date.now() + IMPERSONATION_TTL));
+  const proof = randomBytes(32).toString("base64url");
+  const rotated = await rotateImpersonation(session, target.id, impersonationExpiresAt, hashToken(proof));
+  if (!rotated) return { error: "Sessie gewijzigd of verlopen", status: 409 };
+  (await cookies()).set(proofCookie, proof, { ...cookieOptions, expires: impersonationExpiresAt });
+  return { admin: session.user, target };
+}
+
+export async function stopImpersonation() {
+  const session = await loadSession();
+  if (session?.user.role !== "admin") return null;
+  if (!session.impersonationExpiresAt) return { admin: session.user, target: null };
   const cookieStore = await cookies();
-  cookieStore.set(IMPERSONATE_COOKIE, targetUserId, {
-    httpOnly: true,
-    path: "/",
-    maxAge: 60 * 60 * 4, // 4 uur — meekijk-modus verloopt vanzelf, geen permanente sessie
-    sameSite: "lax",
+  const proof = cookieStore.get(proofCookie)?.value;
+  if (!proof || session.impersonationExpiresAt <= new Date() ||
+      hashToken(proof) !== session.impersonationProofHash) return null;
+  if (!(await rotateImpersonation(session, null, null, null))) return null;
+  clearProofCookie(cookieStore);
+  return { admin: session.user, target: session.impersonatedUser };
+}
+
+async function rotateImpersonation(
+  session: { tokenHash: string; expiresAt: Date },
+  impersonatedUserId: string | null,
+  impersonationExpiresAt: Date | null,
+  impersonationProofHash: string | null,
+) {
+  const token = randomBytes(32).toString("base64url");
+  const { count } = await prisma.session.updateMany({
+    where: { tokenHash: session.tokenHash, expiresAt: { gt: new Date() }, user: { role: "admin" } },
+    data: { tokenHash: hashToken(token), impersonatedUserId, impersonationExpiresAt, impersonationProofHash },
   });
-}
-
-export async function stopImpersonation(): Promise<void> {
+  if (!count) return false;
   const cookieStore = await cookies();
-  cookieStore.delete(IMPERSONATE_COOKIE);
+  cookieStore.set(sessionCookie, token, { ...cookieOptions, expires: session.expiresAt });
+  return true;
 }

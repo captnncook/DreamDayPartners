@@ -28,7 +28,7 @@ async function GETImpl() {
     }),
   ]);
   const portalAccessByWeddingId = new Map(allLinks.map(wv => [wv.weddingId, wv.portalAccess]));
-  const directLinks = allLinks; // alle koppelingen, incl. wachtend op goedkeuring
+  const directLinks = allLinks.filter(link => link.portalAccess); // alle koppelingen, incl. wachtend op goedkeuring
 
   // Merge: invites take precedence; add direct links that have no corresponding invite
   const inviteWeddingIds = new Set(invites.map(i => i.weddingId).filter(Boolean));
@@ -50,7 +50,10 @@ async function GETImpl() {
     }));
 
   const allInvites = [
-    ...invites.map(i => ({ ...i, vendorStatus: undefined, portalAccess: portalAccessByWeddingId.get(i.weddingId ?? "") ?? null, source: "invite" as const })),
+    ...invites.map(i => {
+      const portalAccess = portalAccessByWeddingId.get(i.weddingId ?? "") ?? null;
+      return { ...i, wedding: portalAccess ? i.wedding : null, vendorStatus: undefined, portalAccess, source: "invite" as const };
+    }),
     ...extra,
   ].sort((a, b) => new Date(a.weddingDate).getTime() - new Date(b.weddingDate).getTime());
 
@@ -136,12 +139,12 @@ async function POSTImpl(req: NextRequest) {
   // Team-uitnodiging pas na goedkeuring (via de bestaande "Portal"-knop bij
   // Leveranciers) toegang geven.
   const isOwnPlaceholder = wedding.ownerId === user.id;
-  const grantPortalNow = !alreadyExisted || isOwnPlaceholder || existingLink?.portalAccess === true;
+  const grantPortalNow = isOwnPlaceholder || existingLink?.portalAccess === true;
 
   await prisma.weddingVendor.upsert({
     where: { weddingId_vendorId: { weddingId: wedding.id, vendorId } },
     update: grantPortalNow ? { portalAccess: true } : {},
-    create: { weddingId: wedding.id, vendorId, status: grantPortalNow ? "lead" : "invited", portalAccess: grantPortalNow },
+    create: { weddingId: wedding.id, vendorId, status: grantPortalNow ? "lead" : "requested", portalAccess: grantPortalNow },
   });
 
   if (!grantPortalNow && !existingLink) {
@@ -171,7 +174,7 @@ async function POSTImpl(req: NextRequest) {
     include: { wedding: { select: { id: true, title: true, date: true } } },
   });
 
-  return NextResponse.json({ invite, matched: alreadyExisted, pendingApproval: !grantPortalNow }, { status: 201 });
+  return NextResponse.json({ invite: { ...invite, wedding: grantPortalNow ? invite.wedding : null }, matched: alreadyExisted, pendingApproval: !grantPortalNow }, { status: 201 });
 }
 
 export const GET = withErrorLogging(GETImpl);

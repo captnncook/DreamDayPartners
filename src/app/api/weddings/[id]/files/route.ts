@@ -1,7 +1,10 @@
 import { NextRequest } from "next/server";
 import { PutObjectCommand } from "@aws-sdk/client-s3";
-import { getSession } from "@/lib/session";
+import { getSession, isSessionRequestAllowed } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { canAccessWedding } from "@/lib/wedding-access";
+import { documentReadWhere } from "@/lib/wedding-documents";
+import { authorizeWeddingVendor } from "@/lib/vendorAuth";
 import { r2, R2_BUCKET } from "@/lib/r2";
 import { v4 as uuidv4 } from "uuid";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
@@ -12,8 +15,10 @@ async function GETHandler(_req: NextRequest, { params }: { params: Promise<{ id:
 
   const { id } = await params;
 
+  if (!(await canAccessWedding(session, id, "portal"))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
+
   const documents = await prisma.document.findMany({
-    where: { weddingId: id },
+    where: { AND: [{ weddingId: id }, documentReadWhere(session)] },
     include: { uploader: { select: { id: true, name: true, role: true } } },
     orderBy: { createdAt: "desc" },
   });
@@ -27,15 +32,22 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
 
   const { id } = await params;
 
-  const wedding = await prisma.wedding.findUnique({ where: { id }, select: { id: true } });
-  if (!wedding) return Response.json({ error: "Not found" }, { status: 404 });
+  if (!isSessionRequestAllowed(req)) return Response.json({ error: "Geen toegang" }, { status: 403 });
+  if (!(await canAccessWedding(session, id, "portal"))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
 
   const formData = await req.formData();
-  const file = formData.get("file") as File | null;
+  const file = formData.get("file");
+  const bookingId = formData.get("vendorBookingId");
+  if (typeof bookingId === "string" && bookingId) {
+    const auth = await authorizeWeddingVendor(session, bookingId, id, "collaborate");
+    if (!auth.ok) return auth.response;
+  } else if (session.role === "vendor" || bookingId !== null) {
+    return Response.json({ error: "Geldige leveranciersboeking vereist" }, { status: 400 });
+  }
+  if (!(file instanceof File)) return Response.json({ error: "Geen bestand meegegeven" }, { status: 400 });
   const category = (formData.get("category") as string) || "overig";
   const name = (formData.get("name") as string) || file?.name || "bestand";
 
-  if (!file) return Response.json({ error: "Geen bestand meegegeven" }, { status: 400 });
   if (file.size > 50 * 1024 * 1024) return Response.json({ error: "Bestand is groter dan 50 MB" }, { status: 400 });
 
   // Validate R2 configuration
@@ -46,7 +58,7 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
     );
   }
 
-  const ext = file.name.split(".").pop() ?? "";
+  const ext = file.name.match(/\.([a-z0-9]{1,10})$/i)?.[1] ?? "";
   const fileKey = `weddings/${id}/${uuidv4()}${ext ? `.${ext}` : ""}`;
   const buffer = Buffer.from(await file.arrayBuffer());
 
@@ -75,6 +87,8 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
       fileSize: file.size,
       category,
       uploadedBy: session.id,
+      visibility: bookingId ? "vendor" : "team",
+      vendorBookingId: typeof bookingId === "string" ? bookingId : null,
     },
     include: { uploader: { select: { id: true, name: true, role: true } } },
   });

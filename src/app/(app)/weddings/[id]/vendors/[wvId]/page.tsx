@@ -1,7 +1,10 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
+import { weddingAccessWhere, bookingAccessWhere } from "@/lib/wedding-access";
 import type { Prisma } from "@prisma/client";
 import { redirect, notFound } from "next/navigation";
+import { bookingGuestData } from "@/lib/wedding-guests";
+import { documentReadWhere } from "@/lib/wedding-documents";
 import { syncIntakeTasks } from "@/lib/intakeTasks";
 import VendorBookingClient from "./VendorBookingClient";
 
@@ -15,14 +18,7 @@ export default async function VendorBookingPage({
 
   const { id: weddingId, wvId } = await params;
 
-  // Toegangscontrole: alleen leden van deze bruiloft (of de gekoppelde
-  // leverancier zelf, of admin) mogen dit dashboard zien.
-  const accessWhere =
-    user.role === "admin"
-      ? { id: weddingId }
-      : user.role === "vendor"
-      ? { id: weddingId, vendors: { some: { vendor: { userId: user.id }, portalAccess: true } } }
-      : { id: weddingId, teamMembers: { some: { userId: user.id } } };
+  const accessWhere = { id: weddingId, ...weddingAccessWhere(user, "portal") };
 
   const wedding = await prisma.wedding.findFirst({
     where: accessWhere,
@@ -31,7 +27,7 @@ export default async function VendorBookingPage({
   if (!wedding) return notFound();
 
   const booking = await prisma.weddingVendor.findFirst({
-    where: { id: wvId, weddingId },
+    where: { id: wvId, weddingId, ...bookingAccessWhere(user) },
     include: {
       vendor: true,
       draaiboekItems: {
@@ -39,16 +35,13 @@ export default async function VendorBookingPage({
         include: { draaiboek: { select: { title: true } } },
       },
       tasks: { orderBy: { dueDate: "asc" } },
-      documents: { orderBy: { createdAt: "desc" } },
+      documents: { where: documentReadWhere(user), orderBy: { createdAt: "desc" } },
     },
   });
 
   if (!booking) return notFound();
 
-  const guests = await prisma.guest.findMany({
-    where: { weddingId },
-    select: { id: true, name: true, dietary: true, allergies: true, rsvpStatus: true, side: true },
-  });
+  const { guests, totalGuests, guestSummary } = await bookingGuestData(user, weddingId, wvId);
 
   // Gegevens van de gekoppelde trouwlocatie (vermogen, water, sluitingstijd,
   // etc.) staan één keer op het locatieprofiel — andere leveranciers van
@@ -101,8 +94,6 @@ export default async function VendorBookingPage({
       }
     }
   }
-
-  const totalGuests = guests.length;
 
   // Andere leveranciers op dezelfde bruiloft, zodat bv. een fotograaf en
   // videograaf elkaar kunnen vinden voor onderlinge afstemming i.p.v. los
@@ -189,6 +180,7 @@ export default async function VendorBookingPage({
         tasks: serializedTasks,
         guests,
         totalGuests,
+        guestSummary,
         userRole: user.role,
         userId: user.id,
         userName: user.name,

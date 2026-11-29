@@ -30,7 +30,7 @@ export default function WachtwoordResetPage() {
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? "Er ging iets mis"); return; }
       setDone(true);
-      setTimeout(() => router.push("/dashboard"), 2500);
+      setTimeout(() => router.push("/login"), 2500);
     } finally {
       setLoading(false);
     }
@@ -51,7 +51,7 @@ export default function WachtwoordResetPage() {
             <div className="text-center space-y-3 py-2">
               <CheckCircle2 className="w-12 h-12 mx-auto" style={{ color: "var(--success)" }} />
               <h1 className="text-xl font-bold">Wachtwoord opgeslagen!</h1>
-              <p className="text-sm" style={{ color: "var(--muted)" }}>Je wordt doorgestuurd naar je dashboard.</p>
+              <p className="text-sm" style={{ color: "var(--muted)" }}>Je wordt doorgestuurd om opnieuw in te loggen.</p>
             </div>
           ) : (
             <>

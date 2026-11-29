@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { weddingAccessWhere, timelineVisibilityWhere } from "@/lib/wedding-access";
 import { buildIcsCalendar, type IcsEvent } from "@/lib/ics";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
@@ -14,35 +15,21 @@ async function GETHandler(req: NextRequest, { params }: { params: Promise<{ id: 
   const user = await prisma.user.findFirst({ where: { calendarToken: token }, select: { id: true, role: true } });
   if (!user) return NextResponse.json({ error: "Ongeldig token" }, { status: 401 });
 
-  const accessWhere =
-    user.role === "admin"
-      ? { id }
-      : user.role === "vendor"
-      ? { id, vendors: { some: { vendor: { userId: user.id }, portalAccess: true } } }
-      : { id, teamMembers: { some: { userId: user.id } } };
+  const accessWhere = { id: id, ...weddingAccessWhere(user, "portal") };
 
   const wedding = await prisma.wedding.findFirst({ where: accessWhere, select: { id: true, title: true, date: true } });
   if (!wedding) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
 
   const draaiboeken = await prisma.draaiboek.findMany({
     where: { weddingId: id },
-    include: { items: { orderBy: { sortOrder: "asc" } } },
+    include: { items: { where: await timelineVisibilityWhere(user, id), orderBy: { sortOrder: "asc" } } },
     orderBy: { createdAt: "asc" },
   });
-
-  let ownVendorId: string | null = null;
-  if (user.role === "vendor") {
-    const vendor = await prisma.vendor.findFirst({ where: { userId: user.id }, select: { id: true } });
-    ownVendorId = vendor?.id ?? null;
-  }
 
   const events: IcsEvent[] = [];
   for (const d of draaiboeken) {
     const day = d.date ? new Date(d.date) : new Date(wedding.date);
     for (const item of d.items) {
-      if (user.role === "vendor" && !item.isPublic && item.vendorId !== ownVendorId && !item.visibleVendorIds.includes(ownVendorId ?? "")) {
-        continue;
-      }
       const [h, m] = item.startTime.split(":").map(Number);
       const start = new Date(day);
       start.setHours(h, m, 0, 0);

@@ -17,6 +17,7 @@ model User {
   calendarToken        String?  @unique // token voor de agenda-abonnement (.ics) feed
   premiumWeddingLimit  Int?     // gekozen tier (aantal bruiloften); null bij gratis account of het onbeperkte 100+ tier
   passwordHash         String?
+  googleSubject        String?  @unique
   emailNewMessage      Boolean  @default(true)
   emailNewTask         Boolean  @default(true)
   emailWeddingUpdate   Boolean  @default(false)
@@ -41,8 +42,54 @@ model User {
   dmParticipations     DirectConversationParticipant[]
   sentDirectMessages   DirectMessage[]
   vendorReviews        VendorReview[]
+  sessions             Session[] @relation("SessionOwner")
+  impersonatingSessions Session[] @relation("SessionTarget")
+  adminMfaState        AdminMfaState?
 
   @@map("users")
+}
+
+model Session {
+  tokenHash              String   @id
+  userId                 String
+  expiresAt              DateTime
+  adminMfaKeyHash        String?
+  impersonatedUserId     String?
+  impersonationExpiresAt DateTime?
+  impersonationProofHash String?
+
+  user             User  @relation("SessionOwner", fields: [userId], references: [id], onDelete: Cascade)
+  impersonatedUser User? @relation("SessionTarget", fields: [impersonatedUserId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([impersonatedUserId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model AdminMfaState {
+  userId          String    @id
+  lastUsedStep    Int?
+  failedAttempts  Int       @default(0)
+  windowStartedAt DateTime?
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("admin_mfa_state")
+}
+
+model GoogleOAuthFlow {
+  stateHash   String   @id
+  browserHash String
+  sessionHash String?
+  linkUserId  String?
+  nonce       String
+  verifier    String
+  claimToken  String?
+  pendingToken String?
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+  @@map("google_oauth_flows")
 }
 
 model DirectConversation {

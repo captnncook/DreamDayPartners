@@ -69,6 +69,9 @@ async function DELETEImpl(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   const { key } = await req.json();
+  if (typeof key !== "string" || !key.startsWith(`vendors/${id}/`) || !vendor.photos.includes(key)) {
+    return NextResponse.json({ error: "Foto niet gevonden" }, { status: 404 });
+  }
   const updated = await prisma.vendor.update({
     where: { id },
     data: { photos: { set: vendor.photos.filter((p) => p !== key) } },
