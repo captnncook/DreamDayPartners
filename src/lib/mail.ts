@@ -20,6 +20,8 @@ export async function sendMail(opts: {
   name?: string;
   role?: "couple" | "vendor" | "planner" | "team_member" | "admin";
 }): Promise<void> {
+  // Suppress all outgoing mail and contact creation on demo deployments.
+  if (process.env.DEMO_MODE === "true") return;
   if (!resend) {
     console.log(`[mail:skipped — no RESEND_API_KEY] to=${opts.to} subject="${opts.subject}"`);
     return;
