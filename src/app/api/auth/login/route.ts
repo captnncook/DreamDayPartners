@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { setSession } from "@/lib/session";
 import { compare } from "bcryptjs";
+import { DEMO_USERS } from "@/lib/demo-users";
+import { isDemoMode } from "@/lib/demo-mode";
 
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 import { logActivitySignal, getClientIp } from "@/lib/activitySignal";
@@ -13,29 +15,26 @@ async function bumpLogin(userId: string) {
   }
 }
 
-const DEMO_DEFAULTS: Record<string, { name: string; role: string; vendorType?: string }> = {
-  "admin@dreamday.nl":   { name: "Platform Admin",         role: "admin" },
-  "planner@dreamday.nl": { name: "Sophie van der Berg",    role: "planner" },
-  "emma@example.nl":     { name: "Emma de Vries",          role: "couple" },
-  "thomas@example.nl":   { name: "Thomas Bakker",          role: "couple" },
-  "bloemen@roos.nl":     { name: "Roos Janssen",           role: "vendor", vendorType: "bloemist" },
-  "dj@beats.nl":         { name: "DJ Marco",               role: "vendor", vendorType: "dj" },
-  "info@tasty.nl":       { name: "Tasty Events Catering",  role: "vendor", vendorType: "catering" },
-};
+const DEMO_DEFAULTS = new Map(Object.entries(DEMO_USERS).map(([key, entry]) => [
+  entry.email,
+  { name: entry.name, role: ["admin", "planner", "couple"].includes(key) ? key : "vendor",
+    vendorType: key === "weddingplanner_vendor" ? "weddingplanner" : key },
+]));
 
 async function POSTImpl(req: NextRequest) {
   const body = await req.json();
   const { email, password } = body as { email: string; password?: string };
 
-  if (!email) {
+  if (typeof email !== "string" || !email.trim()) {
     return NextResponse.json({ error: "Email verplicht" }, { status: 400 });
   }
 
-  let user = await prisma.user.findUnique({ where: { email } });
+  const normalizedEmail = email.trim().toLowerCase();
+  let user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
 
   // Real account with password
   if (user && user.passwordHash) {
-    if (!password) {
+    if (typeof password !== "string" || !password) {
       return NextResponse.json({ error: "Wachtwoord verplicht" }, { status: 400 });
     }
     const valid = await compare(password, user.passwordHash);
@@ -45,23 +44,29 @@ async function POSTImpl(req: NextRequest) {
     }
     await setSession(user.id);
     await bumpLogin(user.id);
-    return NextResponse.json({ user });
+    return NextResponse.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role } });
   }
 
-  // Demo login (no password required)
+  // Passwordless access is restricted to explicitly enabled isolated demos.
+  const defaults = DEMO_DEFAULTS.get(normalizedEmail);
+  if (!isDemoMode() || !defaults || password !== undefined) {
+    return NextResponse.json({ error: "Ongeldige inloggegevens" }, { status: 401 });
+  }
+  if (user && (user.role !== defaults.role ||
+      (defaults.role === "vendor" && user.vendorType !== defaults.vendorType))) {
+    return NextResponse.json({ error: "Ongeldige inloggegevens" }, { status: 401 });
+  }
   if (!user) {
-    const defaults = DEMO_DEFAULTS[email];
-    if (!defaults) {
-      return NextResponse.json({ error: "Gebruiker niet gevonden" }, { status: 404 });
-    }
     user = await prisma.user.create({
-      data: { email, name: defaults.name, role: defaults.role, vendorType: defaults.vendorType ?? null, isPremium: defaults.role !== "couple" },
+      data: { email: normalizedEmail, name: defaults.name, role: defaults.role,
+        vendorType: defaults.role === "vendor" ? defaults.vendorType : null,
+        isPremium: defaults.role !== "couple" },
     });
   }
 
   await setSession(user.id);
   await bumpLogin(user.id);
-  return NextResponse.json({ user });
+  return NextResponse.json({ user: { id: user.id, name: user.name, email: user.email, role: user.role } });
 }
 
 export const POST = withErrorLogging(POSTImpl);

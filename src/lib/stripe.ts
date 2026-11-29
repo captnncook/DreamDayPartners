@@ -8,6 +8,9 @@ let _stripe: Stripe | null = null;
 export function getStripe(): Stripe {
   if (!_stripe) {
     if (!process.env.STRIPE_SECRET_KEY) throw new Error("STRIPE_SECRET_KEY not set");
+    if (process.env.DEMO_MODE === "true" && !process.env.STRIPE_SECRET_KEY.startsWith("sk_test_")) {
+      throw new Error("Demo requires a Stripe test key");
+    }
     _stripe = new Stripe(process.env.STRIPE_SECRET_KEY, { apiVersion: "2026-06-24.dahlia" });
   }
   return _stripe;
