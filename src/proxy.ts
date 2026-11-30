@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isHiddenFixtureVendor } from "@/lib/fixture-vendors";
 
 // Rate limiting voor de publieke catalogus-API tegen scrapers.
 // Sliding window per IP, in-memory (volstaat op één instance; bij horizontaal
@@ -27,6 +28,17 @@ function isRateLimited(ip: string): boolean {
 }
 
 export default function proxy(req: NextRequest) {
+  const vendorId = req.nextUrl.pathname.split("/")[3];
+  if (vendorId) {
+    try {
+      if (isHiddenFixtureVendor(decodeURIComponent(vendorId))) {
+        return NextResponse.json({ error: "Leverancier niet gevonden" }, { status: 404 });
+      }
+    } catch {
+      return NextResponse.json({ error: "Ongeldig adres" }, { status: 400 });
+    }
+  }
+
   const ip =
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     req.headers.get("x-real-ip") ??

@@ -1,3 +1,4 @@
+import { fixtureVendorFilter } from "@/lib/fixture-vendors";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
@@ -58,7 +59,7 @@ async function GETImpl(req: NextRequest) {
   if (input.length < 3) return NextResponse.json({ matches: [] });
 
   const vendors = await prisma.vendor.findMany({
-    where: { archivedAt: null },
+    where: { ...fixtureVendorFilter(), archivedAt: null },
     select: { id: true, name: true, city: true, category: true, userId: true },
   });
 

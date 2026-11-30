@@ -1,3 +1,4 @@
+import { fixtureVendorFilter } from "@/lib/fixture-vendors";
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -60,6 +61,7 @@ async function GETImpl(req: NextRequest) {
   const all = searchParams.get("all") === "1";
 
   const where = {
+    ...fixtureVendorFilter(),
     archivedAt: null, // gearchiveerde (vertrokken) leveranciers niet tonen
     ...(category ? { category } : {}),
     ...(search

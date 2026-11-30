@@ -547,54 +547,6 @@ export default function LandingPage() {
       </section>
       )}
 
-      {/* ── Social proof (alleen bruidsparen) ─────────────── */}
-      {audience === "couple" && (
-      <section className="px-5 py-24 md:py-32" style={{ background: "var(--background)" }}>
-        <div style={{ maxWidth: "clamp(1040px, 74vw, 1440px)", margin: "0 auto" }}>
-          <ScrollReveal>
-            <p style={{ fontSize: "var(--text-sm)", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "var(--primary)", marginBottom: "var(--space-5)" }}>{l.socialProof.label}</p>
-            <h2 className="font-serif" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "3.5rem" }}>
-              {l.socialProof.title1}{" "}<span style={{ color: "var(--muted)", fontWeight: 500 }}>{l.socialProof.title2}</span>
-            </h2>
-          </ScrollReveal>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {/* Featured photo quote */}
-            <ScrollReveal delay={0} className="md:col-span-1">
-              <div style={{ borderRadius: "20px", overflow: "hidden", boxShadow: "0 8px 32px rgba(0,0,0,0.08)", height: "100%", display: "flex", flexDirection: "column" }}>
-                <div style={{ position: "relative", height: "220px" }}>
-                  <Image src="/images/bride-sofa.png" alt={l.socialProof.featuredImageAlt} fill style={{ objectFit: "cover", objectPosition: "center top" }} />
-                </div>
-                <div style={{ padding: "1.5rem", background: "white", flex: 1 }}>
-                  <p style={{ fontSize: "var(--text-lg)", color: "var(--foreground)", lineHeight: 1.7, marginBottom: "var(--space-6)", fontStyle: "italic" }}>
-                    &ldquo;{l.socialProof.featuredQuote}&rdquo;
-                  </p>
-                  <p style={{ fontSize: "var(--text-base)", fontWeight: 600, color: "var(--primary)" }}>{l.socialProof.featuredName}</p>
-                </div>
-              </div>
-            </ScrollReveal>
-
-            <div className="md:col-span-2 grid grid-cols-1 gap-4">
-              {l.socialProof.others.map((r, i) => (
-                <ScrollReveal key={i} delay={(i + 1) * 100}>
-                  <div style={{ background: "var(--sand)", borderRadius: "20px", padding: "1.75rem", border: "1px solid rgba(0,0,0,0.04)", height: "100%" }}>
-                    <p style={{ fontSize: "var(--text-lg)", color: "var(--foreground)", lineHeight: 1.7, marginBottom: "var(--space-7)", fontStyle: "italic" }}>
-                      &ldquo;{r.quote}&rdquo;
-                    </p>
-                    <p style={{ fontSize: "var(--text-base)", fontWeight: 600, color: "var(--primary)" }}>{r.name}</p>
-                  </div>
-                </ScrollReveal>
-              ))}
-            </div>
-          </div>
-
-          <p style={{ marginTop: "var(--space-8)", fontSize: "var(--text-sm)", color: "var(--muted)", fontStyle: "italic" }}>
-            {l.socialProof.disclaimer}
-          </p>
-        </div>
-      </section>
-      )}
-
       {/* ── Prijzen ──────────────────────────────────────── */}
       <section id="prijzen" className="px-5 py-24 md:py-32" style={{ background: "var(--sand)" }}>
         <div style={{ maxWidth: "clamp(1040px, 74vw, 1440px)", margin: "0 auto" }}>

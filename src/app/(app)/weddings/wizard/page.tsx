@@ -43,13 +43,6 @@ export default function WeddingWizardPage() {
   async function handleSubmit() {
     setSaving(true);
 
-    // Log in als bruidspaar demo user
-    await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: "emma@example.com" }),
-    });
-
     // Maak bruiloft aan
     const title = form.partner1 && form.partner2
       ? `Bruiloft ${form.partner1} & ${form.partner2}`

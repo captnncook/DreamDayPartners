@@ -5,8 +5,10 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { Eye, EyeOff, CheckCircle2 } from "lucide-react";
+import { useLang } from "@/components/LangProvider";
 
 export default function WachtwoordResetPage() {
+  const { t } = useLang();
   const { token } = useParams<{ token: string }>();
   const router = useRouter();
   const [password, setPassword] = useState("");
@@ -68,7 +70,7 @@ export default function WachtwoordResetPage() {
                     className="ddp-input w-full pr-10"
                     autoFocus
                   />
-                  <button type="button" onClick={() => setShowPassword(s => !s)} className="absolute right-3 top-1/2 -translate-y-1/2" style={{ color: "var(--muted)" }}>
+                  <button type="button" onClick={() => setShowPassword(s => !s)} aria-label={showPassword ? t.signup.hidePassword : t.signup.showPassword} className="absolute right-3 top-1/2 -translate-y-1/2" style={{ color: "var(--muted)" }}>
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
