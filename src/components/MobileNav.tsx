@@ -56,7 +56,7 @@ export default function MobileNav({ user }: { user: SessionUser }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
-  const { lang, t, toggle } = useLang();
+  const { t, toggle } = useLang();
   const n = t.nav;
   const unreadCount = useUnreadDmCount();
 
