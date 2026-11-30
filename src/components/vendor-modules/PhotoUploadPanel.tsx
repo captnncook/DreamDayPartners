@@ -100,11 +100,6 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
     onUpdate({ photos: photos.filter(p => p.id !== id) });
   }
 
-  const grouped = CATEGORIES.map(cat => ({
-    ...cat,
-    photos: photos.filter(p => p.category === cat.key),
-  })).filter(g => g.photos.length > 0 || canEdit);
-
   return (
     <div className="card" style={{ padding: "1.5rem" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-6)" }}>

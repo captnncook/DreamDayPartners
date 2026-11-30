@@ -396,7 +396,6 @@ function VendorEditPage() {
   const [deleteSent, setDeleteSent] = useState(false);
   const [deleteInfo, setDeleteInfo] = useState<null | { upcomingWeddings: number; totalWeddings: number; profileViews: number; documents: number }>(null);
   const [busyDates, setBusyDates] = useState<string[]>([]);
-  const [newBusyDate, setNewBusyDate] = useState("");
   const [profileViews, setProfileViews] = useState<number | null>(null);
 
   const [form, setForm] = useState({

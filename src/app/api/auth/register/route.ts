@@ -45,7 +45,7 @@ async function POSTImpl(req: NextRequest) {
   if (!consumed) return NextResponse.json({ error: "Ongeldig of verlopen token. Start opnieuw." }, { status: 401 });
 
   if (pending.type === "couple") {
-    const { partner1, partner2, date, endDate, venue, venueVendorId, budget, guestCount } = data;
+    const { partner1, partner2, date, endDate, venue, venueVendorId, budget } = data;
     if (!date) {
       return NextResponse.json({ error: "Trouwdatum ontbreekt. Ga terug en vul jullie trouwdatum in." }, { status: 400 });
     }
@@ -102,7 +102,7 @@ async function POSTImpl(req: NextRequest) {
 
     await seedStarterTasks(wedding.id);
 
-    if (guestCount) { /* stored in wedding notes if needed */ }
+    /* stored in wedding notes if needed */
 
     // Als het bruidspaar tijdens de wizard een bestaande catalogus-locatie
     // koos (autocomplete-suggestie), koppel die leverancier direct aan de

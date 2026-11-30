@@ -10,10 +10,6 @@ import TabNav from "./TabNav";
 import { getServerLang } from "@/lib/server-lang";
 import { formatDateRange } from "@/lib/dateRange";
 
-function formatDate(date: Date, lang: string) {
-  return new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "nl-NL", { day: "numeric", month: "long", year: "numeric" }).format(new Date(date));
-}
-
 function daysUntil(date: Date) {
   return Math.ceil((new Date(date).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
 }

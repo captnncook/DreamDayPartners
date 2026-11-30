@@ -31,10 +31,6 @@ type VendorRequestItem = {
   wedding: { id: string; title: string; date: string; endDate?: string | null; venue?: string | null };
 };
 
-function formatDate(iso: string) {
-  return new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
-}
-
 function RequestsPanel() {
   const { t } = useLang();
   const td = t.dm;

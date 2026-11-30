@@ -5,8 +5,6 @@ import Stripe from "stripe";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 import { logAdminEvent } from "@/lib/adminEvent";
 
-export const config = { api: { bodyParser: false } };
-
 function periodEndOf(sub: Stripe.Subscription): Date | null {
   const ts = sub.items.data[0]?.current_period_end;
   return ts ? new Date(ts * 1000) : null;
