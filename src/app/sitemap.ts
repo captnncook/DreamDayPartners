@@ -1,3 +1,4 @@
+import { fixtureVendorFilter } from "@/lib/fixture-vendors";
 import { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { BLOG_POSTS } from "@/lib/blogPosts";
@@ -7,7 +8,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let vendors: { id: string }[] = [];
   try {
-    vendors = await prisma.vendor.findMany({ where: { archivedAt: null }, select: { id: true } });
+    vendors = await prisma.vendor.findMany({ where: { ...fixtureVendorFilter(), archivedAt: null }, select: { id: true } });
   } catch {
     // DB unreachable at build time — return static URLs only
   }

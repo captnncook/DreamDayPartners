@@ -150,6 +150,7 @@ export default function LoginClient({ requireAdminLogin, requireGoogleLink }: { 
               <button
                 type="button"
                 onClick={() => setShowPassword(s => !s)}
+                aria-label={showPassword ? t.signup.hidePassword : t.signup.showPassword}
                 className="absolute right-3 top-1/2 -translate-y-1/2"
                 style={{ color: "var(--muted)" }}
               >

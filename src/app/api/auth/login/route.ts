@@ -3,6 +3,7 @@ import { compare } from "bcryptjs";
 import { publicUserSelect, toPublicUser } from "@/lib/public-user";
 import { prisma } from "@/lib/prisma";
 import { isSessionRequestAllowed, setSession } from "@/lib/session";
+import { authRateLimit } from "@/lib/auth-rate-limit";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 import { logActivitySignal, getClientIp } from "@/lib/activitySignal";
 
@@ -15,13 +16,17 @@ async function POSTImpl(req: NextRequest) {
   const body = await req.json().catch(() => null);
   const { email, password, adminCode } = body ?? {};
 
-  if (typeof email !== "string" || !email.trim() || typeof password !== "string" || !password) {
+  const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+  const limited = await authRateLimit(req, "login", normalizedEmail);
+  if (limited) return limited;
+
+  if (!normalizedEmail || normalizedEmail.length > 254 || typeof password !== "string" || !password) {
     return invalidLogin();
   }
 
-  const user = await prisma.user.findUnique({ where: { email: email.trim().toLowerCase() }, select: { ...publicUserSelect, email: true, passwordHash: true } });
+  const user = await prisma.user.findUnique({ where: { email: normalizedEmail }, select: { ...publicUserSelect, email: true, passwordHash: true } });
   if (!user?.passwordHash || !(await compare(password, user.passwordHash))) {
-    await logActivitySignal("login_failed", getClientIp(req), email);
+    await logActivitySignal("login_failed", getClientIp(req), normalizedEmail);
     return invalidLogin();
   }
 

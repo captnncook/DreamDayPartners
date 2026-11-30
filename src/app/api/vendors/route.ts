@@ -1,3 +1,4 @@
+import { fixtureVendorFilter } from "@/lib/fixture-vendors";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
@@ -25,7 +26,7 @@ async function GETImpl(req: NextRequest) {
   if (!q) return NextResponse.json({ vendors: [] });
 
   const candidates = await prisma.vendor.findMany({
-    where: { name: { contains: q, mode: "insensitive" } },
+    where: { ...fixtureVendorFilter(), name: { contains: q, mode: "insensitive" } },
     select: { id: true, name: true, category: true, email: true, phone: true, contactPerson: true },
     orderBy: { name: "asc" },
     take: 200,

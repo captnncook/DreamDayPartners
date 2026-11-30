@@ -1,8 +1,9 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { selfUserSelect, type SelfUser } from "./public-user";
 import { isAdminMfaCurrent, verifyAdminMfa } from "./admin-mfa";
 import { prisma } from "./prisma";
+import { hashToken } from "./token-hash";
 
 const SESSION_TTL = 7 * 24 * 60 * 60 * 1000;
 const IMPERSONATION_TTL = 30 * 60 * 1000;
@@ -15,10 +16,6 @@ export type SessionUser = SelfUser;
 export function isSessionRequestAllowed(req: Request) {
   const origin = req.headers.get("origin");
   return origin === null || origin === new URL(process.env.NEXT_PUBLIC_APP_URL || req.url).origin;
-}
-
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
 }
 
 function currentHash(cookieStore: Awaited<ReturnType<typeof cookies>>) {
