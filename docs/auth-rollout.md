@@ -10,3 +10,5 @@ If an administrator loses their authenticator, verify their identity outside the
 ## Google account linking
 
 Apply migration `20261129010000_google_oidc` alongside the session migration. Verify the configured Google client and callback on staging. Google sign-in uses the immutable subject from a verified Google ID token. Existing accounts that previously signed in with Google by email need to sign in using their DreamDay password or email-based recovery, then link Google in Settings by re-entering their password. No Google subject is backfilled from an email address. Hosted demo accounts can continue using their ordinary passwords.
+
+A new Google identity goes through the account-type and profile steps using the email verified by Google. The registration cookie expires after 30 minutes. Completing signup opens the dashboard for the selected role. Test this with a Google account that has no DreamDay account and repeat sign-in to confirm that the linked account goes directly to its dashboard.

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getOAuthSessionContext, setSession } from "@/lib/session";
 import { consumeGoogleOAuth, verifyGoogleIdentity } from "@/lib/google-oauth";
+import { beginGoogleRegistration, clearGoogleRegistration } from "@/lib/google-registration";
 import { completeClaimViaOAuth } from "@/lib/complete-claim";
 import { completePendingRegistrationViaOAuth } from "@/lib/complete-pending-registration";
 
@@ -10,7 +11,7 @@ async function GETImpl(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const code = searchParams.get("code");
   const error = searchParams.get("error");
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") || req.nextUrl.origin;
   const session = await getOAuthSessionContext();
   const flow = await consumeGoogleOAuth(searchParams.get("state"), session?.hash ?? null);
   const clientId = process.env.GOOGLE_CLIENT_ID;
@@ -33,14 +34,14 @@ async function GETImpl(req: NextRequest) {
       redirect_uri: `${appUrl}/api/auth/google/callback`,
       grant_type: "authorization_code",
     }),
-  });
+  }).catch(() => null);
 
-  if (!tokenRes.ok) {
+  if (!tokenRes?.ok) {
     return NextResponse.redirect(`${appUrl}/login?error=google_token`);
   }
 
-  const tokens = await tokenRes.json();
-  const identity = await verifyGoogleIdentity(tokens.id_token, flow.nonce, clientId);
+  const tokens = await tokenRes.json().catch(() => null);
+  const identity = await verifyGoogleIdentity(tokens?.id_token, flow.nonce, clientId);
   if (!identity) return NextResponse.redirect(`${appUrl}/login?error=google_identity`);
 
   if (flow.linkUserId) {
@@ -71,24 +72,23 @@ async function GETImpl(req: NextRequest) {
   }
 
   if (pendingToken) {
-    const result = await completePendingRegistrationViaOAuth(pendingToken, identity, appUrl);
+    const result = await completePendingRegistrationViaOAuth(pendingToken, identity);
     if (!result.ok) return NextResponse.redirect(`${appUrl}/aanmelden?error=${encodeURIComponent(result.error)}`);
-    return NextResponse.redirect(result.redirect);
+    return NextResponse.redirect(new URL(result.redirect, appUrl));
   }
 
   if (!user) {
-    // New user — redirect to registration with pre-filled email & name
-    const existing = await prisma.user.findUnique({ where: { email: identity.email }, select: { id: true, role: true } });
-    if (existing) return NextResponse.redirect(`${appUrl}/login?error=${existing.role === "admin" ? "admin_mfa_required" : "google_link_required"}`);
-    const params = new URLSearchParams({
-      email: identity.email,
-      name: identity.name,
-      provider: "google",
+    const existing = await prisma.user.findFirst({
+      where: { email: { equals: identity.email, mode: "insensitive" } },
+      select: { role: true },
     });
-    return NextResponse.redirect(`${appUrl}/aanmelden?${params}`);
+    if (existing) return NextResponse.redirect(`${appUrl}/login?error=${existing.role === "admin" ? "admin_mfa_required" : "google_link_required"}`);
+    await beginGoogleRegistration(identity);
+    return NextResponse.redirect(`${appUrl}/aanmelden?google=1`);
   }
 
   if (!(await setSession(user.id))) return NextResponse.redirect(`${appUrl}/login?error=admin_mfa_required`);
+  await clearGoogleRegistration();
   return NextResponse.redirect(`${appUrl}/dashboard`);
 }
 
