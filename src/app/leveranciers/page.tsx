@@ -116,15 +116,15 @@ function LeveranciersContent() {
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
 
       {/* ── Hero ─────────────────────────────────────── */}
-      <div style={{ background: "var(--ink)", padding: "1.5rem 1.25rem 2.5rem" }}>
+      <div className="ddp-light-panel border-b border-border" style={{ padding: "1.5rem 1.25rem 2.5rem" }}>
         <div style={{ maxWidth: "1040px", margin: "0 auto" }}>
 
           {/* Top bar */}
           <div className="flex items-center justify-between mb-8" style={{ gap: "var(--space-5)" }}>
             <Link href="/" className="inline-flex items-center gap-2" style={{ minWidth: 0 }}>
-              <Image src="/images/logo-wit.svg" alt="" width={24} height={24} style={{ flexShrink: 0 }} />
+              <Image src="/images/logo.svg" alt="" width={24} height={24} style={{ flexShrink: 0 }} />
               <span style={{ fontWeight: 700, fontSize: "0.9rem", letterSpacing: "-0.02em", color: "var(--ink-text)", whiteSpace: "nowrap" }}>
-                DreamDay<span style={{ color: "var(--gold)" }}> Platform</span>
+                DreamDay<span style={{ color: "var(--gold-deep)" }}> Platform</span>
               </span>
             </Link>
             <div className="flex items-center gap-3 flex-shrink-0">
@@ -146,8 +146,8 @@ function LeveranciersContent() {
             </div>
           </div>
 
-          <p className="ddp-section-label mb-2" style={{ color: "var(--gold)" }}>{vc.label}</p>
-          <h1 className="font-serif" style={{ fontSize: "clamp(1.625rem, 5vw, 2.75rem)", fontWeight: 700, letterSpacing: "-0.02em", lineHeight: 1.12, color: "var(--ink-text)", marginBottom: "var(--space-4)" }}>
+          <p className="ddp-section-label mb-2" style={{ color: "var(--gold-deep)" }}>{vc.label}</p>
+          <h1 className="ddp-display" style={{ letterSpacing: "-0.02em", lineHeight: 1.12, color: "var(--ink-text)", marginBottom: "var(--space-4)" }}>
             {vc.heading}
           </h1>
           <p style={{ fontSize: "var(--text-lg)", color: "var(--ink-muted)", maxWidth: "440px", lineHeight: 1.6 }}>
@@ -160,10 +160,11 @@ function LeveranciersContent() {
               <Search />
               <input
                 type="text"
+                aria-label={vc.searchPlaceholder}
                 placeholder={vc.searchPlaceholder}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                style={{ padding: "0.7rem 1rem 0.7rem 2.5rem", fontSize: "var(--text-lg)", border: "none" }}
+                style={{ padding: "0.7rem 1rem 0.7rem 2.5rem", fontSize: "var(--text-lg)" }}
               />
             </div>
             {hasFilter && (
@@ -238,7 +239,7 @@ function LeveranciersContent() {
           </div>
         ) : vendors.length === 0 ? (
           <div style={{ textAlign: "center", padding: "5rem 0" }}>
-            <h3 className="font-serif" style={{ fontWeight: 700, fontSize: "var(--text-3xl)", marginBottom: "var(--space-3)", color: "var(--foreground)" }}>{vc.noneFound}</h3>
+            <h3 className="ddp-display" style={{ fontSize: "var(--text-3xl)", marginBottom: "var(--space-3)", color: "var(--foreground)" }}>{vc.noneFound}</h3>
             <p style={{ fontSize: "var(--text-lg)", color: "var(--muted)", marginBottom: "var(--space-8)" }}>
               {vc.noneFoundSub}
             </p>

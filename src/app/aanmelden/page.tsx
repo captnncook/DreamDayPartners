@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef, Suspense } from "react";
+import { animateSpatial, spatialOrigin } from "@/components/SpatialOverlay";
+import { useState, useEffect, useLayoutEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -56,15 +57,16 @@ function AanmeldenForm() {
   const VENDOR_CATEGORIES = VENDOR_CATEGORY_VALUES.map((value) => ({ value, label: t.vendorCatalog.categories[value] }));
   const router = useRouter();
   const searchParams = useSearchParams();
-  const restored = useRef(loadStoredProgress()).current;
-  const [account, setAccount] = useState<Account>(restored.account ?? null);
-  const [formStep, setFormStep] = useState(restored.formStep ?? 0); // which data-entry step (0 = choose)
-  const [authStep, setAuthStep] = useState<AuthStep>(restored.authStep ?? "form"); // what phase we're in
+  const restored = useRef<Partial<StoredProgress>>({});
+  const [progressReady, setProgressReady] = useState(false);
+  const [account, setAccount] = useState<Account>(null);
+  const [formStep, setFormStep] = useState(0); // which data-entry step (0 = choose)
+  const [authStep, setAuthStep] = useState<AuthStep>("form"); // what phase we're in
   const [error, setError] = useState("");
 
   // Pending registration state
-  const [pendingId, setPendingId] = useState(restored.pendingId ?? "");
-  const [verifiedToken, setVerifiedToken] = useState(restored.verifiedToken ?? "");
+  const [pendingId, setPendingId] = useState("");
+  const [verifiedToken, setVerifiedToken] = useState("");
   const [code, setCode] = useState("");
   const [sendingCode, setSendingCode] = useState(false);
   const [verifyingCode, setVerifyingCode] = useState(false);
@@ -75,20 +77,35 @@ function AanmeldenForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [couple, setCouple] = useState(restored.couple ?? {
+  const [couple, setCouple] = useState({
     partner1: "", partner2: "", date: "", endDate: "", venue: "", venueVendorId: "", guestCount: "", email: "",
   });
-  const [multiDay, setMultiDay] = useState(restored.multiDay ?? false);
-  const [vendor, setVendor] = useState(restored.vendor ?? {
+  const [multiDay, setMultiDay] = useState(false);
+  const [vendor, setVendor] = useState({
     businessName: "", category: "", contactPerson: "", phone: "", website: "", city: "", email: "",
   });
+
+  // Herstel voortgang na de eerste render, zodat server en browser dezelfde stap hydrateren.
+  useLayoutEffect(() => {
+    const saved = loadStoredProgress();
+    restored.current = saved;
+    setAccount(saved.account ?? null);
+    setFormStep(saved.formStep ?? 0);
+    setAuthStep(saved.authStep ?? "form");
+    setPendingId(saved.pendingId ?? "");
+    setVerifiedToken(saved.verifiedToken ?? "");
+    if (saved.couple) setCouple(saved.couple);
+    setMultiDay(saved.multiDay ?? false);
+    if (saved.vendor) setVendor(saved.vendor);
+    setProgressReady(true);
+  }, []);
 
   // Voortgang bewaren bij elke relevante wijziging. authStep "password"
   // slaan we op als "choose-auth" op — het wachtwoord zelf gaat nooit mee,
   // dus na een refresh moet de gebruiker eerst weer "Account aanmaken met
   // wachtwoord" kiezen i.p.v. op een leeg wachtwoordscherm te landen.
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!progressReady) return;
     if (account === null && formStep === 0) {
       sessionStorage.removeItem(AANMELDEN_STORAGE_KEY);
       return;
@@ -99,7 +116,7 @@ function AanmeldenForm() {
       pendingId, verifiedToken, couple, multiDay, vendor,
     };
     sessionStorage.setItem(AANMELDEN_STORAGE_KEY, JSON.stringify(toStore));
-  }, [account, formStep, authStep, pendingId, verifiedToken, couple, multiDay, vendor]);
+  }, [progressReady, account, formStep, authStep, pendingId, verifiedToken, couple, multiDay, vendor]);
 
   // Duplicaat-check op bedrijfsnaam (fuzzy): null = nog niet gecheckt
   type NameMatch = { id: string; name: string; city: string | null; category: string; hasAccount: boolean };
@@ -143,68 +160,26 @@ function AanmeldenForm() {
     return () => document.removeEventListener("mousedown", onClick);
   }, [venueOpen]);
 
-  // Blade-overgang tussen de keuzestap en de eerste formulierstap — een
-  // geskewde balk (kleur = gekozen pad) veegt over de kaart, dekt hem
-  // volledig af (het moment waarop we de content wisselen) en veegt door
-  // om de nieuwe stap te onthullen. Zie ook prevFormStep() voor de
-  // omgekeerde beweging bij "terug".
-  //
-  // "armed" bepaalt of de balk op zijn start- of eindpositie staat voor de
-  // huidige fase. We renderen eerst ongewapend (startpositie, geen
-  // transition) zodat de browser die daadwerkelijk schildert, en wapenen
-  // hem pas een paar frames later — anders wordt de eerste klassewissel in
-  // dezelfde render nooit als een "verandering" herkend en start er nooit
-  // een transition (en vuurt transitionend dus ook nooit).
-  const [blade, setBlade] = useState<null | { color: "vendor" | "couple"; stage: "cover" | "reveal" }>(null);
-  const [bladeArmed, setBladeArmed] = useState(false);
-  const bladeTargetRef = useRef<{ toAccount: Account; toFormStep: number } | null>(null);
-  const reducedMotionRef = useRef(false);
-  useEffect(() => {
-    reducedMotionRef.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }, []);
+  // De formulieren en accountkeuze delen dezelfde visuele positie tijdens de overgang.
+  const choicePanel = useRef<HTMLDivElement>(null);
+  const formPanel = useRef<HTMLDivElement>(null);
+  const nextTransition = useRef<{
+    origin: ReturnType<typeof spatialOrigin>;
+    returnTo?: NonNullable<Account>;
+  } | null>(null);
 
-  useEffect(() => {
-    if (!blade || bladeArmed) return;
-    let raf2 = 0;
-    const raf1 = requestAnimationFrame(() => {
-      raf2 = requestAnimationFrame(() => setBladeArmed(true));
-    });
-    return () => { cancelAnimationFrame(raf1); cancelAnimationFrame(raf2); };
-  }, [blade, bladeArmed]);
-
-  function runBladeTransition(color: "vendor" | "couple", target: { toAccount: Account; toFormStep: number }) {
-    if (reducedMotionRef.current) {
-      setAccount(target.toAccount);
-      setFormStep(target.toFormStep);
-      setError("");
-      return;
-    }
-    bladeTargetRef.current = target;
-    setBladeArmed(false);
-    setBlade({ color, stage: "cover" });
-  }
-
-  function onBladeTransitionEnd() {
-    if (!blade) return;
-    if (blade.stage === "cover") {
-      const target = bladeTargetRef.current;
-      if (target) {
-        setAccount(target.toAccount);
-        setFormStep(target.toFormStep);
-        setError("");
-        setNameMatches(null);
-      }
-      setBladeArmed(false);
-      setBlade((b) => (b ? { ...b, stage: "reveal" } : null));
-    } else {
-      setBlade(null);
-      bladeTargetRef.current = null;
-    }
-  }
-
-  // translateX per fase: "cover" gaat van buiten beeld naar het midden
-  // (0%), "reveal" gaat van het midden verder naar de andere kant (140%).
-  const bladeX = !blade ? "-140%" : blade.stage === "cover" ? (bladeArmed ? "0%" : "-140%") : (bladeArmed ? "140%" : "0%");
+  useLayoutEffect(() => {
+    const transition = nextTransition.current;
+    if (!transition) return;
+    const panel = transition.returnTo
+      ? choicePanel.current?.querySelector<HTMLButtonElement>(`[data-account="${transition.returnTo}"]`)
+      : formPanel.current;
+    if (!panel) return;
+    nextTransition.current = null;
+    const animation = animateSpatial(panel, transition.origin);
+    panel.focus({ preventScroll: true });
+    return () => animation?.cancel();
+  }, [formStep]);
 
   useEffect(() => {
     // Als er al opgeslagen voortgang is (sessionStorage, bijv. na e-mailverificatie),
@@ -217,10 +192,12 @@ function AanmeldenForm() {
     // wizard-voortgang is — anders komt iemand na een mislukte OAuth-poging
     // gewoon weer op hetzelfde "kies hoe je wilt inloggen"-scherm terecht
     // zonder enige uitleg waarom.
+    if (!progressReady) return;
     const err = searchParams.get("error");
     if (err) setError(decodeURIComponent(err));
 
-    const hasRestoredProgress = restored.authStep !== undefined && restored.authStep !== "form" || (restored.formStep ?? 0) > 0;
+    const saved = restored.current;
+    const hasRestoredProgress = (saved.authStep !== undefined && saved.authStep !== "form") || (saved.formStep ?? 0) > 0;
     if (hasRestoredProgress) return;
 
     const email = searchParams.get("email");
@@ -244,14 +221,18 @@ function AanmeldenForm() {
       setAccount(type);
       setFormStep(1);
     }
-  }, [searchParams]);
+  }, [progressReady, searchParams]);
 
   // Both couple and vendor have email on step 3; data steps before that differ
   const coupleFormSteps = 3;
   const vendorFormSteps = 3;
 
-  function chooseAccount(a: Account) {
-    runBladeTransition(a === "vendor" ? "vendor" : "couple", { toAccount: a, toFormStep: 1 });
+  function chooseAccount(a: Account, button: HTMLButtonElement) {
+    nextTransition.current = { origin: spatialOrigin(button) };
+    setAccount(a);
+    setFormStep(1);
+    setNameMatches(null);
+    setError("");
   }
 
   async function nextFormStep() {
@@ -292,7 +273,9 @@ function AanmeldenForm() {
     setError("");
     setNameMatches(null);
     if (formStep === 1) {
-      runBladeTransition(account === "vendor" ? "vendor" : "couple", { toAccount: null, toFormStep: 0 });
+      if (formPanel.current && account) nextTransition.current = { origin: spatialOrigin(formPanel.current), returnTo: account };
+      setAccount(null);
+      setFormStep(0);
       return;
     }
     setFormStep(s => s - 1);
@@ -380,11 +363,11 @@ function AanmeldenForm() {
   const currentEmail = getEmail();
 
   return (
-    <div className="min-h-screen" style={{ background: "var(--background)" }}>
+    <div className="ddp-light-panel min-h-screen">
       <div className="px-5 md:px-10 py-4 flex items-center justify-between">
         <Link href="/" className="inline-flex items-center gap-2">
           <Image src="/images/logo.svg" alt="DreamDay Platform" width={28} height={28} />
-          <span className="font-serif" style={{ fontWeight: 700, fontSize: "0.95rem", letterSpacing: "-0.02em", color: "var(--foreground)" }}>
+          <span className="ddp-display" style={{ fontWeight: 700, fontSize: "0.95rem", letterSpacing: "-0.02em", color: "var(--foreground)" }}>
             DreamDay<span style={{ color: "var(--primary)" }}> Platform</span>
           </span>
         </Link>
@@ -396,7 +379,7 @@ function AanmeldenForm() {
       <div className="flex items-start justify-center px-4 pb-16 pt-4">
         <div className="w-full max-w-lg">
           <div className="text-center mb-7">
-            <h1 className="font-serif text-2xl" style={{ fontWeight: 700, color: "var(--foreground)" }}>{s.pageTitle}</h1>
+            <h1 className="ddp-display text-2xl" style={{ color: "var(--foreground)" }}>{s.pageTitle}</h1>
             <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>
               {account === null ? s.subChoose : s.subSteps}
             </p>
@@ -405,32 +388,25 @@ function AanmeldenForm() {
           {account && (
             <div className="mb-6">
               <div className="h-1 rounded-full overflow-hidden" style={{ background: "var(--border)" }}>
-                <div className="h-full rounded-full" style={{ width: `${progress}%`, background: "var(--primary)", transition: "width 500ms var(--ease-out)" }} />
+                <div className="h-full rounded-full" style={{ width: `${progress}%`, background: "var(--gold)", transition: "width var(--transition-slow)" }} />
               </div>
             </div>
           )}
 
-          <div className="ddp-card shadow-lg auth-stage" style={{ padding: formStep === 0 ? 0 : undefined }}>
-            {blade && (
-              <div
-                className={`auth-blade auth-blade--${blade.color}`}
-                style={{ transform: `skewX(-8deg) translateX(${bladeX})` }}
-                onTransitionEnd={onBladeTransitionEnd}
-              />
-            )}
+          <div aria-busy={!progressReady} inert={!progressReady} className="ddp-card ddp-card-glass auth-stage" style={{ padding: formStep === 0 ? 0 : undefined }}>
             {/* ── STAP 0: Keuze ── */}
             {formStep === 0 && (
-              <div className="auth-choice-split">
-                <button onClick={() => chooseAccount("vendor")} className="auth-choice-pane auth-choice-pane--vendor">
-                  <div className="font-serif" style={{ fontWeight: 700, fontSize: "1.15rem" }}>{s.choiceVendorTitle}</div>
-                  <div className="text-sm" style={{ color: "var(--ink-muted)" }}>{s.choiceVendorDesc}</div>
-                  <span className="inline-flex items-center gap-1.5 text-sm" style={{ color: "var(--gold)", fontWeight: 600, marginTop: "var(--space-1)" }}>
+              <div ref={choicePanel} tabIndex={-1} className="auth-choice-split">
+                <button data-account="vendor" onClick={event => chooseAccount("vendor", event.currentTarget)} className="auth-choice-pane auth-choice-pane--vendor">
+                  <div className="ddp-display" style={{ fontWeight: 700, fontSize: "1.15rem" }}>{s.choiceVendorTitle}</div>
+                  <div className="text-sm" style={{ color: "var(--muted)" }}>{s.choiceVendorDesc}</div>
+                  <span className="inline-flex items-center gap-1.5 text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600, marginTop: "var(--space-1)" }}>
                     {s.chooseCta} <ArrowRight className="w-4 h-4" />
                   </span>
                 </button>
 
-                <button onClick={() => chooseAccount("couple")} className="auth-choice-pane auth-choice-pane--couple">
-                  <div className="font-serif" style={{ fontWeight: 700, fontSize: "1.15rem" }}>{s.choiceCoupleTitle}</div>
+                <button data-account="couple" onClick={event => chooseAccount("couple", event.currentTarget)} className="auth-choice-pane auth-choice-pane--couple">
+                  <div className="ddp-display" style={{ fontWeight: 700, fontSize: "1.15rem" }}>{s.choiceCoupleTitle}</div>
                   <div className="text-sm" style={{ color: "var(--muted)" }}>{s.choiceCoupleDesc}</div>
                   <span className="inline-flex items-center gap-1.5 text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600, marginTop: "var(--space-1)" }}>
                     {s.chooseCta} <ArrowRight className="w-4 h-4" />
@@ -440,7 +416,7 @@ function AanmeldenForm() {
             )}
 
             {formStep !== 0 && (
-              <div style={{ padding: "1.75rem" }}>
+              <div ref={formPanel} tabIndex={-1}>
 
             {/* ── BRUIDSPAAR stap 1 ── */}
             {account === "couple" && authStep === "form" && formStep === 1 && (
@@ -450,13 +426,13 @@ function AanmeldenForm() {
                   <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{s.coupleStep1Sub}</p>
                 </div>
                 <Field label={s.partner1Label}>
-                  <input value={couple.partner1} onChange={e => setCouple({ ...couple, partner1: e.target.value })} placeholder={s.partner1Placeholder} className="ddp-input" />
+                  <input aria-label={s.partner1Label} value={couple.partner1} onChange={e => setCouple({ ...couple, partner1: e.target.value })} placeholder={s.partner1Placeholder} className="ddp-input" />
                 </Field>
                 <Field label={s.partner2Label}>
-                  <input value={couple.partner2} onChange={e => setCouple({ ...couple, partner2: e.target.value })} placeholder={s.partner2Placeholder} className="ddp-input" />
+                  <input aria-label={s.partner2Label} value={couple.partner2} onChange={e => setCouple({ ...couple, partner2: e.target.value })} placeholder={s.partner2Placeholder} className="ddp-input" />
                 </Field>
                 {couple.partner1 && couple.partner2 && (
-                  <div className="font-serif p-3 rounded-xl text-center text-sm" style={{ fontWeight: 700, background: "var(--sand)", color: "var(--gold-deep)" }}>
+                  <div className="ddp-display p-3 rounded-xl text-center text-sm" style={{ fontWeight: 700, background: "var(--sand)", color: "var(--gold-deep)" }}>
                     {s.weddingOfPrefix} {couple.partner1} &amp; {couple.partner2}
                   </div>
                 )}
@@ -470,7 +446,7 @@ function AanmeldenForm() {
                   <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{s.coupleStep2Sub}</p>
                 </div>
                 <Field label={s.dateLabel}>
-                  <DatePicker value={couple.date} onChange={v => setCouple({ ...couple, date: v })} min={new Date().toISOString().split("T")[0]} />
+                  <DatePicker label={s.dateLabel} value={couple.date} onChange={v => setCouple({ ...couple, date: v })} min={new Date().toISOString().split("T")[0]} />
                 </Field>
                 <label className="flex items-center gap-2.5 text-sm cursor-pointer" style={{ fontWeight: 500 }}>
                   <input
@@ -483,12 +459,12 @@ function AanmeldenForm() {
                 </label>
                 {multiDay && (
                   <Field label={s.endDateLabel}>
-                    <DatePicker value={couple.endDate} onChange={v => setCouple({ ...couple, endDate: v })} min={couple.date || new Date().toISOString().split("T")[0]} />
+                    <DatePicker label={s.endDateLabel} value={couple.endDate} onChange={v => setCouple({ ...couple, endDate: v })} min={couple.date || new Date().toISOString().split("T")[0]} />
                   </Field>
                 )}
                 <Field label={s.venueLabel}>
                   <div ref={venueWrapRef} style={{ position: "relative" }}>
-                    <input
+                    <input aria-label={s.venueLabel}
                       value={couple.venue}
                       onChange={e => { setCouple({ ...couple, venue: e.target.value, venueVendorId: "" }); setVenueOpen(true); }}
                       onFocus={() => setVenueOpen(true)}
@@ -517,7 +493,7 @@ function AanmeldenForm() {
                   </p>
                 </Field>
                 <Field label={s.guestCountLabel}>
-                  <input type="number" min={1} value={couple.guestCount} onChange={e => setCouple({ ...couple, guestCount: e.target.value })} placeholder={s.guestCountPlaceholder} className="ddp-input" />
+                  <input aria-label={s.guestCountLabel} type="number" min={1} value={couple.guestCount} onChange={e => setCouple({ ...couple, guestCount: e.target.value })} placeholder={s.guestCountPlaceholder} className="ddp-input" />
                 </Field>
               </div>
             )}
@@ -529,7 +505,7 @@ function AanmeldenForm() {
                   <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{s.coupleStep3Sub}</p>
                 </div>
                 <Field label={s.emailLabel}>
-                  <input type="email" value={couple.email} onChange={e => setCouple({ ...couple, email: e.target.value })} placeholder={s.emailPlaceholderCouple} className="ddp-input" />
+                  <input aria-label={s.emailLabel} type="email" value={couple.email} onChange={e => setCouple({ ...couple, email: e.target.value })} placeholder={s.emailPlaceholderCouple} className="ddp-input" />
                 </Field>
               </div>
             )}
@@ -542,10 +518,10 @@ function AanmeldenForm() {
                   <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{s.vendorStep1Sub}</p>
                 </div>
                 <Field label={s.businessNameLabel}>
-                  <input value={vendor.businessName} onChange={e => { setVendor({ ...vendor, businessName: e.target.value }); setNameMatches(null); }} placeholder={s.businessNamePlaceholder} className="ddp-input" />
+                  <input aria-label={s.businessNameLabel} value={vendor.businessName} onChange={e => { setVendor({ ...vendor, businessName: e.target.value }); setNameMatches(null); }} placeholder={s.businessNamePlaceholder} className="ddp-input" />
                 </Field>
                 <Field label={s.categoryLabel}>
-                  <select value={vendor.category} onChange={e => setVendor({ ...vendor, category: e.target.value })} className="ddp-input">
+                  <select aria-label={s.categoryLabel} value={vendor.category} onChange={e => setVendor({ ...vendor, category: e.target.value })} className="ddp-input">
                     <option value="">{s.categoryPlaceholder}</option>
                     {VENDOR_CATEGORIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
@@ -569,7 +545,7 @@ function AanmeldenForm() {
                     return (
                       <div key={m.id} className="dash-row" style={{ flexWrap: "wrap" }}>
                         <div className="flex-1 min-w-0" style={{ minWidth: "160px" }}>
-                          <div className="font-serif text-sm truncate" style={{ fontWeight: 700 }}>{m.name}</div>
+                          <div className="ddp-display text-sm truncate" style={{ fontWeight: 700 }}>{m.name}</div>
                           <div className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
                             {catLabel}{m.city ? ` · ${m.city}` : ""}
                           </div>
@@ -609,16 +585,16 @@ function AanmeldenForm() {
                   <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{s.vendorStep2Sub}</p>
                 </div>
                 <Field label={s.contactPersonLabel}>
-                  <input value={vendor.contactPerson} onChange={e => setVendor({ ...vendor, contactPerson: e.target.value })} placeholder={s.contactPersonPlaceholder} className="ddp-input" />
+                  <input aria-label={s.contactPersonLabel} value={vendor.contactPerson} onChange={e => setVendor({ ...vendor, contactPerson: e.target.value })} placeholder={s.contactPersonPlaceholder} className="ddp-input" />
                 </Field>
                 <Field label={s.phoneLabel}>
-                  <input value={vendor.phone} onChange={e => setVendor({ ...vendor, phone: e.target.value })} placeholder="06-12345678" className="ddp-input" />
+                  <input aria-label={s.phoneLabel} value={vendor.phone} onChange={e => setVendor({ ...vendor, phone: e.target.value })} placeholder="06-12345678" className="ddp-input" />
                 </Field>
                 <Field label={s.cityLabel}>
-                  <input value={vendor.city} onChange={e => setVendor({ ...vendor, city: e.target.value })} placeholder={s.cityPlaceholder} className="ddp-input" />
+                  <input aria-label={s.cityLabel} value={vendor.city} onChange={e => setVendor({ ...vendor, city: e.target.value })} placeholder={s.cityPlaceholder} className="ddp-input" />
                 </Field>
                 <Field label={s.websiteLabel}>
-                  <input value={vendor.website} onChange={e => setVendor({ ...vendor, website: e.target.value })} placeholder="https://…" className="ddp-input" />
+                  <input aria-label={s.websiteLabel} value={vendor.website} onChange={e => setVendor({ ...vendor, website: e.target.value })} placeholder="https://…" className="ddp-input" />
                 </Field>
               </div>
             )}
@@ -630,7 +606,7 @@ function AanmeldenForm() {
                   <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{s.vendorStep3Sub}</p>
                 </div>
                 <Field label={s.emailLabel}>
-                  <input type="email" value={vendor.email} onChange={e => setVendor({ ...vendor, email: e.target.value })} placeholder={s.emailPlaceholderVendor} className="ddp-input" autoFocus />
+                  <input aria-label={s.emailLabel} type="email" value={vendor.email} onChange={e => setVendor({ ...vendor, email: e.target.value })} placeholder={s.emailPlaceholderVendor} className="ddp-input" autoFocus />
                 </Field>
               </div>
             )}
@@ -645,7 +621,7 @@ function AanmeldenForm() {
                   </p>
                 </div>
                 <Field label={s.codeLabel}>
-                  <input
+                  <input aria-label={s.codeLabel}
                     type="text"
                     inputMode="numeric"
                     maxLength={6}
@@ -732,7 +708,7 @@ function AanmeldenForm() {
                 </div>
                 <Field label={s.passwordLabel}>
                   <div className="relative">
-                    <input
+                    <input aria-label={s.passwordLabel}
                       type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={e => setPassword(e.target.value)}
@@ -752,7 +728,7 @@ function AanmeldenForm() {
                   </div>
                 </Field>
                 <Field label={s.passwordConfirmLabel}>
-                  <input
+                  <input aria-label={s.passwordConfirmLabel}
                     type={showPassword ? "text" : "password"}
                     value={passwordConfirm}
                     onChange={e => setPasswordConfirm(e.target.value)}

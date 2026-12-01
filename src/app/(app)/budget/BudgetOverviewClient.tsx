@@ -16,7 +16,7 @@ export default function BudgetOverviewClient({ weddings }: { weddings: WeddingWi
   return (
     <div className="p-8 max-w-3xl mx-auto">
       <div className="mb-8">
-        <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tb.title}</h1>
+        <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tb.title}</h1>
         <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{tb.overviewSubtitle.replace("{n}", String(weddings.length)).replace("{s}", weddings.length !== 1 ? "en" : "")}</p>
       </div>
 
@@ -32,7 +32,7 @@ export default function BudgetOverviewClient({ weddings }: { weddings: WeddingWi
             return (
               <Link key={w.id} href={`/weddings/${w.id}/budget`} className="dash-row" style={{ padding: "1.125rem 0.25rem", display: "block" }}>
                 <div className="flex items-baseline justify-between gap-3 flex-wrap">
-                  <span className="font-serif" style={{ fontSize: "var(--text-2xl)", fontWeight: 700, color: "var(--foreground)" }}>{w.title}</span>
+                  <span className="ddp-display" style={{ fontSize: "var(--text-2xl)", fontWeight: 700, color: "var(--foreground)" }}>{w.title}</span>
                   <span className="text-sm">
                     <span style={{ fontWeight: 700, color: over ? "var(--gold-deep)" : "var(--foreground)" }}>{euro(w.spent)}</span>
                     <span style={{ color: "var(--muted)" }}> {tb.of} {euro(w.total)}</span>

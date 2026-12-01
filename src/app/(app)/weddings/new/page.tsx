@@ -45,7 +45,7 @@ export default function NewWeddingPage() {
     <div className="p-8 max-w-2xl mx-auto">
       <div className="mb-8">
         <Link href="/weddings" className="text-sm" style={{ color: "var(--muted)" }}>{tn.backToWeddings}</Link>
-        <h1 className="font-serif mt-4" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tn.title}</h1>
+        <h1 className="ddp-display mt-4" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tn.title}</h1>
         <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{tn.subtitle}</p>
       </div>
       <form onSubmit={handleSubmit} className="ddp-card space-y-5">

@@ -32,19 +32,18 @@ export default function CookieBanner() {
       <p className="text-sm" style={{ margin: 0, lineHeight: 1.55 }}>
         We gebruiken functionele cookies om je ingelogd te houden. Daarnaast willen we analytische cookies gebruiken om
         te begrijpen hoe DreamDay wordt gebruikt.{" "}
-        <Link href="/privacy" style={{ color: "var(--gold)", fontWeight: 600 }}>Lees ons privacybeleid</Link>.
+        <Link href="/privacy" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>Lees ons privacybeleid</Link>.
       </p>
-      <div className="flex gap-2 mt-3">
+      <div className="flex flex-wrap gap-2 mt-3">
         <button
           onClick={() => choose("accepted")}
-          className="ddp-btn-gold"
-          style={{ background: "var(--gold)", color: "var(--ink)", fontWeight: 700, fontSize: "var(--text-base)", padding: "0.5rem 1.25rem", borderRadius: "var(--radius-full)", border: "none", cursor: "pointer" }}
+          className="ddp-btn-primary"
         >
           Accepteren
         </button>
         <button
           onClick={() => choose("declined")}
-          style={{ background: "transparent", color: "rgba(255,255,255,0.7)", fontWeight: 600, fontSize: "var(--text-base)", padding: "0.5rem 1.25rem", borderRadius: "var(--radius-full)", border: "1px solid rgba(255,255,255,0.25)", cursor: "pointer" }}
+          className="ddp-btn-secondary"
         >
           Alleen functioneel
         </button>

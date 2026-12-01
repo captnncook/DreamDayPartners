@@ -91,7 +91,7 @@ export default function AdminVendorsPage() {
 
   return (
     <div className="p-8 max-w-4xl mx-auto">
-      <h1 className="font-serif mb-1" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>
+      <h1 className="ddp-display mb-1" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>
         {tv.title}
       </h1>
       <p className="text-sm mb-4" style={{ color: "var(--muted)" }}>
@@ -132,7 +132,7 @@ export default function AdminVendorsPage() {
                 <div key={v.id}>
                   <div className="dash-row">
                     <div className="flex-1 min-w-0">
-                      <div className="font-serif text-sm truncate" style={{ fontWeight: 700 }}>{v.name}</div>
+                      <div className="ddp-display text-sm truncate" style={{ fontWeight: 700 }}>{v.name}</div>
                       <div className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
                         {(CATEGORY_MAP as Record<string, string>)[v.category] ?? v.category}{v.city ? ` · ${v.city}` : ""}{!v.userId ? ` · ${tv.noAccountSuffix}` : ""}
                       </div>

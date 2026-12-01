@@ -1,5 +1,6 @@
 "use client";
 
+import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -47,7 +48,7 @@ function GuestRange({ label, min, max }: { label: string; min?: number | null; m
   return (
     <div>
       <span style={{ fontSize: "var(--text-xs)", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em", display: "block", marginBottom: "2px" }}>{label}</span>
-      <span className="font-serif" style={{ fontSize: "var(--text-2xl)", fontWeight: 700, color: "var(--foreground)" }}>
+      <span className="ddp-display" style={{ fontSize: "var(--text-2xl)", fontWeight: 700, color: "var(--foreground)" }}>
         {min != null && max != null ? `${min} – ${max}` : min != null ? `vanaf ${min}` : `tot ${max}`}
       </span>
     </div>
@@ -207,7 +208,7 @@ export default function VendorProfilePage() {
           <Link href="/" className="inline-flex items-center gap-1.5 text-sm" style={{ color: "var(--muted)", textDecoration: "none" }}>
             <Image src="/images/logo.svg" alt="" width={22} height={22} />
             <span style={{ fontWeight: 700, fontSize: "0.9rem", letterSpacing: "-0.02em", color: "var(--foreground)" }}>
-              DreamDay<span className="font-serif" style={{ color: "var(--gold-deep)" }}> Platform</span>
+              DreamDay<span className="ddp-display" style={{ color: "var(--gold-deep)" }}> Platform</span>
             </span>
           </Link>
         </div>
@@ -260,7 +261,7 @@ export default function VendorProfilePage() {
               {vendor.isPremium && (
                 <span className="mb-2" style={{ display: "inline-block", fontSize: "var(--text-xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--gold-deep)" }}>Aanbevolen leverancier</span>
               )}
-              <h1 className="font-serif" style={{ fontSize: "clamp(1.5rem, 4vw, 2.25rem)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)", lineHeight: 1.1, marginBottom: "var(--space-2)" }}>
+              <h1 data-spatial-detail className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)", lineHeight: 1.1, marginBottom: "var(--space-2)" }}>
                 {vendor.name}
               </h1>
               <div className="flex items-center gap-3 flex-wrap" style={{ fontSize: "0.9rem", color: "var(--muted)" }}>
@@ -305,7 +306,7 @@ export default function VendorProfilePage() {
                 {(vendor.priceFrom || vendor.priceTo) && (
                   <div style={{ marginBottom: "var(--space-5)" }}>
                     <span style={{ fontSize: "var(--text-xs)", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em", display: "block", marginBottom: "var(--space-1)" }}>Prijsindicatie</span>
-                    <span className="font-serif" style={{ fontSize: "var(--text-3xl)", fontWeight: 700, color: "var(--foreground)" }}>
+                    <span className="ddp-display" style={{ fontSize: "var(--text-3xl)", fontWeight: 700, color: "var(--foreground)" }}>
                       {vendor.priceFrom ? `€${vendor.priceFrom.toLocaleString("nl-NL")}` : ""}
                       {vendor.priceFrom && vendor.priceTo ? " – " : ""}
                       {vendor.priceTo ? `€${vendor.priceTo.toLocaleString("nl-NL")}` : ""}
@@ -316,7 +317,7 @@ export default function VendorProfilePage() {
                 {vendor.averageWeddingPrice != null && (
                   <div style={{ marginBottom: "var(--space-5)" }}>
                     <span style={{ fontSize: "var(--text-xs)", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em", display: "block", marginBottom: "var(--space-1)" }}>Gemiddelde bruiloft</span>
-                    <span className="font-serif" style={{ fontSize: "var(--text-2xl)", fontWeight: 700, color: "var(--foreground)" }}>
+                    <span className="ddp-display" style={{ fontSize: "var(--text-2xl)", fontWeight: 700, color: "var(--foreground)" }}>
                       €{vendor.averageWeddingPrice.toLocaleString("nl-NL")}
                     </span>
                   </div>
@@ -521,12 +522,12 @@ export default function VendorProfilePage() {
                   <h2 className="dash-section-title mb-3">Beoordelingen</h2>
                   <div className="flex items-center gap-6 flex-wrap mb-5">
                     <div>
-                      <span className="font-serif" style={{ fontSize: "2rem", fontWeight: 700, color: "var(--foreground)" }}>{overall.toFixed(1)}</span>
+                      <span className="ddp-display" style={{ fontSize: "2rem", fontWeight: 700, color: "var(--foreground)" }}>{overall.toFixed(1)}</span>
                       <span style={{ fontSize: "var(--text-md)", color: "var(--muted)" }}> / 5</span>
                       <div style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>{reviews.length} {reviews.length === 1 ? "review" : "reviews"}</div>
                     </div>
                     <div>
-                      <span className="font-serif" style={{ fontSize: "var(--text-3xl)", fontWeight: 700, color: "var(--gold-deep)" }}>{recommendPct}%</span>
+                      <span className="ddp-display" style={{ fontSize: "var(--text-3xl)", fontWeight: 700, color: "var(--gold-deep)" }}>{recommendPct}%</span>
                       <div style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>zou aanraden</div>
                     </div>
                     <div className="flex flex-col gap-1">
@@ -542,7 +543,7 @@ export default function VendorProfilePage() {
                     {reviews.map(r => (
                       <div key={r.id} className="dash-row" style={{ flexDirection: "column", alignItems: "flex-start", gap: "var(--space-1)" }}>
                         <div className="flex items-center gap-2">
-                          <span style={{ color: "var(--gold)", fontSize: "var(--text-lg)", letterSpacing: "2px" }}>{"★".repeat(Math.round(avg(r)))}{"☆".repeat(5 - Math.round(avg(r)))}</span>
+                          <span style={{ color: "var(--gold-deep)", fontSize: "var(--text-lg)", letterSpacing: "2px" }}>{"★".repeat(Math.round(avg(r)))}{"☆".repeat(5 - Math.round(avg(r)))}</span>
                           <span style={{ fontSize: "var(--text-base)", fontWeight: 600 }}>{r.author.name}</span>
                           {r.wouldRecommend && <span style={{ fontSize: "var(--text-xs)", color: "var(--gold-deep)", fontWeight: 600 }}>Beveelt aan</span>}
                         </div>
@@ -557,7 +558,7 @@ export default function VendorProfilePage() {
             {/* Claim profile */}
             {!vendor.userId && (
               <section className="mb-8" style={{ background: "var(--sand)", borderLeft: "3px solid var(--gold)", borderRadius: "0 var(--radius-md) var(--radius-md) 0", padding: "1.25rem 1.5rem" }}>
-                <h2 style={{ fontSize: "var(--text-2xl)", fontWeight: 700, letterSpacing: "-0.01em", marginBottom: "var(--space-1)", color: "var(--foreground)" }}>Is dit jouw bedrijf?</h2>
+                <h2 style={{ fontSize: "var(--text-2xl)", letterSpacing: "-0.01em", marginBottom: "var(--space-1)", color: "var(--foreground)" }}>Is dit jouw bedrijf?</h2>
                 <p style={{ fontSize: "var(--text-base)", color: "var(--muted)", marginBottom: "var(--space-6)", lineHeight: 1.6 }}>
                   Claim dit profiel om het te beheren, foto&apos;s toe te voegen en aanvragen van bruidsparen te ontvangen.
                 </p>
@@ -642,7 +643,7 @@ export default function VendorProfilePage() {
           {/* Sidebar — Dream Team */}
           <div style={{ width: "100%", maxWidth: "300px", flexShrink: 0 }} className="lg:flex-shrink-0">
             <div className="dash-hero" style={{ padding: "1.5rem" }}>
-              <h3 className="font-serif" style={{ fontSize: "var(--text-2xl)", fontWeight: 700, letterSpacing: "-0.01em", marginBottom: "var(--space-2)", color: "var(--ink-text)" }}>
+              <h3 className="ddp-display" style={{ fontSize: "var(--text-2xl)", letterSpacing: "-0.01em", marginBottom: "var(--space-2)", color: "var(--ink-text)" }}>
                 Toevoegen aan Dream Team
               </h3>
               <p style={{ fontSize: "var(--text-base)", color: "var(--ink-muted)", lineHeight: 1.6, marginBottom: "var(--space-7)" }}>
@@ -661,7 +662,7 @@ export default function VendorProfilePage() {
               ) : isVendorOwner ? (
                 <p style={{ fontSize: "var(--text-md)", color: "var(--ink-muted)" }}>Dit is jouw eigen profiel.</p>
               ) : added ? (
-                <div className="flex items-center gap-2" style={{ color: "var(--gold)", fontSize: "0.9rem", fontWeight: 600 }}>
+                <div className="flex items-center gap-2" style={{ color: "var(--gold-deep)", fontSize: "0.9rem", fontWeight: 600 }}>
                   <Check className="w-4 h-4" /> Uitnodiging verstuurd!
                 </div>
               ) : isCouple ? (
@@ -684,18 +685,18 @@ export default function VendorProfilePage() {
       </div>
 
       {showInviteModal && (
-        <div
-          style={{ position: "fixed", inset: 0, zIndex: 50, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1.25rem" }}
+        <SpatialOverlay onDismiss={() => setShowInviteModal(false)}
+          style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", alignItems: "center", justifyContent: "center", padding: "1.25rem" }}
           onClick={() => setShowInviteModal(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="ddp-card"
-            style={{ width: "100%", maxWidth: "440px", padding: "1.75rem", background: "white" }}
+            style={{ width: "100%", maxWidth: "440px", padding: "1.75rem", }}
           >
             <div className="flex items-start justify-between" style={{ marginBottom: "var(--space-5)" }}>
               <div>
-                <h3 className="font-serif" style={{ fontSize: "var(--text-2xl)", fontWeight: 700, letterSpacing: "-0.01em" }}>
+                <h3 className="ddp-display" style={{ fontSize: "var(--text-2xl)", letterSpacing: "-0.01em" }}>
                   Voeg toe aan Dream Team
                 </h3>
                 <p style={{ fontSize: "var(--text-base)", color: "var(--muted)", marginTop: "2px" }}>
@@ -756,7 +757,7 @@ export default function VendorProfilePage() {
               </div>
             )}
           </div>
-        </div>
+        </SpatialOverlay>
       )}
     </div>
   );

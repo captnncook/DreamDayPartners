@@ -13,7 +13,7 @@ export default function RootError({ error, reset }: { error: Error & { digest?: 
   return (
     <div className="min-h-screen flex items-center justify-center px-4" style={{ background: "var(--background)" }}>
       <div className="ddp-card text-center" style={{ padding: "2rem", maxWidth: "420px" }}>
-        <h2 style={{ fontWeight: 700, fontSize: "1.125rem", marginBottom: "var(--space-3)" }}>Er ging iets mis</h2>
+        <h2 style={{ fontSize: "1.125rem", marginBottom: "var(--space-3)" }}>Er ging iets mis</h2>
         <p className="text-sm mb-4" style={{ color: "var(--muted)" }}>
           {error.message || "Onbekende fout"}
         </p>

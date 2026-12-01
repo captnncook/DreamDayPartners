@@ -33,7 +33,7 @@ export default function WeddingsOverviewClient({ weddings }: { weddings: Wedding
     <div className="p-8 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tw.title}</h1>
+          <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tw.title}</h1>
           <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{tw.subtitle.replace("{n}", String(weddings.length)).replace("{s}", weddings.length !== 1 ? "en" : "")}</p>
         </div>
         <Link href="/weddings/new" className="ddp-btn-primary">{tw.newWedding}</Link>
@@ -41,7 +41,7 @@ export default function WeddingsOverviewClient({ weddings }: { weddings: Wedding
 
       {weddings.length === 0 ? (
         <div className="text-center py-20" style={{ borderTop: "1px solid var(--border)" }}>
-          <h2 className="font-serif" style={{ fontSize: "var(--text-3xl)", fontWeight: 700, marginBottom: "var(--space-3)", color: "var(--foreground)" }}>{tw.noneTitle}</h2>
+          <h2 className="ddp-display" style={{ fontSize: "var(--text-3xl)", marginBottom: "var(--space-3)", color: "var(--foreground)" }}>{tw.noneTitle}</h2>
           <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>{tw.noneHint}</p>
           <Link href="/weddings/new" className="ddp-btn-primary">{tw.createFirst}</Link>
         </div>
@@ -70,7 +70,7 @@ export default function WeddingsOverviewClient({ weddings }: { weddings: Wedding
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                    <h3 className="font-serif" style={{ fontSize: "1.125rem", fontWeight: 700, color: "var(--foreground)" }}>{w.title}</h3>
+                    <h3 className="ddp-display" style={{ fontSize: "1.125rem", color: "var(--foreground)" }}>{w.title}</h3>
                     <span style={{ fontSize: "var(--text-xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: status.color }}>
                       {status.label}
                     </span>

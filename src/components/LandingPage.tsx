@@ -16,19 +16,8 @@ type VendorStory = { value: string; label: string; pain: string; solution: strin
 function FeatureCard({ title, desc, delay = 0 }: { title: string; desc: string; delay?: number }) {
   return (
     <ScrollReveal delay={delay}>
-      <div
-        className="ddp-feature-card"
-        style={{
-          background: "rgba(255,255,255,0.75)",
-          backdropFilter: "blur(12px)",
-          WebkitBackdropFilter: "blur(12px)",
-          borderRadius: "20px",
-          padding: "1.625rem",
-          border: "1px solid rgba(0,0,0,0.05)",
-          height: "100%",
-        }}
-      >
-        <h3 style={{ fontSize: "var(--text-xl)", fontWeight: 700, color: "var(--foreground)", letterSpacing: "-0.02em", marginBottom: "var(--space-3)" }}>
+      <div className="ddp-card ddp-card-glass h-full">
+        <h3 style={{ fontSize: "var(--text-xl)", color: "var(--foreground)", letterSpacing: "-0.02em", marginBottom: "var(--space-3)" }}>
           {title}
         </h3>
         <p style={{ fontSize: "var(--text-md)", color: "var(--muted)", lineHeight: 1.7 }}>{desc}</p>
@@ -43,15 +32,18 @@ function FaqItem({ q, a }: { q: string; a: string }) {
     <div style={{ borderBottom: "1px solid rgba(0,0,0,0.10)" }}>
       <button
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
         className="w-full text-left flex items-center justify-between gap-4"
         style={{ background: "none", border: "none", cursor: "pointer", padding: "1.375rem 0" }}
       >
         <span style={{ fontSize: "var(--text-lg)", fontWeight: 600, color: "var(--foreground)", letterSpacing: "-0.01em" }}>{q}</span>
         <ChevronDown className="w-4 h-4 flex-shrink-0" style={{ color: "var(--muted)", transform: open ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.25s" }} />
       </button>
-      {open && (
-        <p style={{ fontSize: "var(--text-lg)", color: "var(--muted)", lineHeight: 1.7, paddingBottom: "1.375rem" }}>{a}</p>
-      )}
+      <div className="ddp-disclosure" data-open={open} inert={!open}>
+        <div>
+          <p className="pb-5 text-muted">{a}</p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -69,9 +61,6 @@ function SidebarItem({ label, isActive, onClick }: { label: string; isActive: bo
         color: isActive ? "var(--foreground)" : "var(--muted)",
         borderLeft: `3px solid ${isActive ? "var(--primary)" : "transparent"}`,
       }}
-      onMouseDown={(e) => { e.currentTarget.style.transform = "scale(0.98)"; }}
-      onMouseUp={(e) => { e.currentTarget.style.transform = "scale(1)"; }}
-      onMouseLeave={(e) => { e.currentTarget.style.transform = "scale(1)"; }}
     >
       {label}
     </button>
@@ -151,7 +140,7 @@ export default function LandingPage() {
   function switchAudience(next: "couple" | "vendor") {
     setAudience(next);
     localStorage.setItem("ddp-audience", next);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
   useEffect(() => {
@@ -173,20 +162,20 @@ export default function LandingPage() {
 
       {/* ── Nav ─────────────────────────────────────────── */}
       <nav
-        className="sticky top-0 z-50 flex items-center px-5 md:px-10"
+        className="sticky top-0 z-50 flex items-center px-3 sm:px-5 md:px-10"
         style={{
           height: "68px",
-          gap: "var(--space-6)",
-          background: scrolled ? "rgba(255,255,255,0.92)" : "rgba(255,255,255,0.80)",
-          backdropFilter: "blur(24px) saturate(200%)",
-          WebkitBackdropFilter: "blur(24px) saturate(200%)",
-          borderBottom: scrolled ? "1px solid rgba(0,0,0,0.08)" : "1px solid transparent",
+          gap: "var(--space-2)",
+          background: "var(--glass)",
+          backdropFilter: "var(--glass-blur)",
+          WebkitBackdropFilter: "var(--glass-blur)",
+          borderBottom: scrolled ? "1px solid var(--border)" : "1px solid transparent",
           transition: "background 200ms var(--ease-out), border-color 200ms var(--ease-out)",
         }}
       >
-        <Link href="/" className="flex items-center gap-2 flex-shrink-0">
+        <Link href="/" className="flex items-center gap-2 flex-shrink-0" aria-label="DreamDay Platform">
           <Image src="/images/logo.svg" alt="DreamDay Platform" width={28} height={28} />
-          <span style={{ fontWeight: 700, fontSize: "0.9rem", letterSpacing: "-0.03em", color: "var(--foreground)" }}>
+          <span className="hidden min-[440px]:inline" style={{ fontWeight: 600, fontSize: "0.9rem", letterSpacing: "-0.03em", color: "var(--foreground)" }}>
             DreamDay<span className="hidden sm:inline" style={{ color: "var(--primary)" }}> Platform</span>
           </span>
         </Link>
@@ -204,7 +193,7 @@ export default function LandingPage() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2 ml-auto flex-shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 ml-auto flex-shrink-0">
           <button
             onClick={toggle}
             className="ddp-btn-ghost"
@@ -230,7 +219,7 @@ export default function LandingPage() {
             </>
           ) : (
             <>
-              <div className="hidden sm:block">
+              <div>
                 <Link href="/login" className="ddp-btn-ghost" style={{ fontSize: "var(--text-base)", color: "var(--foreground)", padding: "0.35rem 0.75rem" }}>
                   {l.nav.login}
                 </Link>
@@ -247,17 +236,17 @@ export default function LandingPage() {
         </div>
       </nav>
 
+      <main>
       {/* ── Hero ─────────────────────────────────────────── */}
-      <section className="relative overflow-hidden" style={{ background: "var(--background)", minHeight: "90vh", display: "flex", alignItems: "center" }}>
+      <section className="relative overflow-hidden" style={{ background: "var(--gradient-hero)", minHeight: "min(76dvh, 840px)", display: "flex", alignItems: "center" }}>
         <div className="w-full px-5 md:px-10 py-20 md:py-28" style={{ maxWidth: "clamp(1200px, 82vw, 1600px)", margin: "0 auto" }}>
           <div className="flex flex-col lg:flex-row lg:items-center gap-12 lg:gap-16">
             {/* Text */}
             <div className="lg:w-1/2 animate-fade-in">
               <h1
-                className="font-serif"
+                className="ddp-display"
                 style={{
                   fontSize: "clamp(2.5rem, 7vw, 5rem)",
-                  fontWeight: 700,
                   letterSpacing: "-0.055em",
                   lineHeight: 1.02,
                   color: "var(--foreground)",
@@ -265,7 +254,7 @@ export default function LandingPage() {
                 }}
               >
                 {audience === "couple" ? l.hero.title1 : l.heroVendor.title1}{" "}
-                <span style={{ background: "var(--gradient-primary)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>
+                <span style={{ color: "var(--primary-light)" }}>
                   {audience === "couple" ? l.hero.titleHighlight : l.heroVendor.titleHighlight}
                 </span>
               </h1>
@@ -297,20 +286,7 @@ export default function LandingPage() {
 
             {/* Hero image */}
             <div className="lg:w-1/2 animate-fade-in" style={{ animationDelay: "0.2s", position: "relative" }}>
-              {/* Zachte gloed erachter — vult de ruimte rond het beeld op grote schermen, i.p.v. lege witruimte */}
-              <div
-                aria-hidden
-                style={{
-                  position: "absolute",
-                  inset: "-12%",
-                  background: "var(--gradient-primary)",
-                  opacity: 0.14,
-                  filter: "blur(80px)",
-                  borderRadius: "50%",
-                  zIndex: 0,
-                }}
-              />
-              <div style={{ borderRadius: "24px", overflow: "hidden", boxShadow: "0 32px 80px rgba(0,0,0,0.15)", position: "relative" }}>
+              <div style={{ borderRadius: "24px", overflow: "hidden", boxShadow: "var(--shadow-lg)", position: "relative" }}>
                 <Image
                   src={audience === "couple" ? "/images/hero-bride-phone.png" : "/images/planner-outdoor.png"}
                   alt={audience === "couple" ? l.hero.imageAlt : l.heroVendor.imageAlt}
@@ -326,29 +302,11 @@ export default function LandingPage() {
       </section>
 
       {/* ── "The Future" brand strip ──────────────────────── */}
-      <ScrollReveal>
-        <div style={{ position: "relative", overflow: "hidden", maxHeight: "340px" }}>
-          <Image
-            src="/images/future-planning.png"
-            alt="The Future of Wedding Planning"
-            width={1400}
-            height={560}
-            style={{ width: "100%", height: "340px", objectFit: "cover", objectPosition: "center 30%" }}
-          />
-          <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.35)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <div className="text-center px-5">
-              <p style={{ fontSize: "clamp(1.5rem, 4vw, 2.5rem)", fontWeight: 700, color: "white", letterSpacing: "-0.04em", lineHeight: 1.15, textShadow: "0 2px 20px rgba(0,0,0,0.3)" }}>
-                {l.brandStrip.title}
-              </p>
-              <p style={{ fontSize: "var(--text-xl)", color: "rgba(255,255,255,0.7)", marginTop: "var(--space-5)" }}>
-                {l.brandStrip.sub}
-              </p>
-            </div>
-          </div>
-        </div>
-      </ScrollReveal>
+      <section className="ddp-light-panel border-y border-border px-5 py-12 text-center">
+        <h2>{l.brandStrip.title}</h2>
+        <p className="mt-3 text-muted">{l.brandStrip.sub}</p>
+      </section>
 
-      {/* ── Herkenning (alleen bruidsparen) ────────────────── */}
       {audience === "couple" && (
       <section className="px-5 py-24 md:py-32" style={{ background: "var(--background)" }}>
         <div style={{ maxWidth: "clamp(1040px, 74vw, 1440px)", margin: "0 auto" }}>
@@ -366,7 +324,7 @@ export default function LandingPage() {
             </ScrollReveal>
             <div className="lg:flex-1">
               <ScrollReveal>
-                <h2 className="font-serif" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-7)" }}>
+                <h2 className="ddp-display" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-7)" }}>
                   {l.recognition.titleNormal}{" "}
                   <span style={{ color: "var(--muted)", fontWeight: 500 }}>{l.recognition.titleMuted}</span>
                 </h2>
@@ -390,7 +348,7 @@ export default function LandingPage() {
         <div style={{ maxWidth: "clamp(1040px, 74vw, 1440px)", margin: "0 auto" }}>
           <ScrollReveal>
             <p style={{ fontSize: "var(--text-sm)", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "var(--primary)", marginBottom: "var(--space-5)" }}>{l.howItWorksSection.label}</p>
-            <h2 className="font-serif" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-11)", maxWidth: "520px" }}>
+            <h2 className="ddp-display" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-11)", maxWidth: "520px" }}>
               {l.howItWorksSection.title1}{" "}<span style={{ color: "var(--muted)", fontWeight: 500 }}>{l.howItWorksSection.title2}</span>
             </h2>
           </ScrollReveal>
@@ -403,12 +361,9 @@ export default function LandingPage() {
                   <div style={{ background: "white", borderRadius: "20px", overflow: "hidden", border: "1px solid rgba(0,0,0,0.05)", height: "100%" }}>
                     <div style={{ position: "relative", height: "200px" }}>
                       <Image src={img} alt={step.title} fill style={{ objectFit: "cover" }} />
-                      <div style={{ position: "absolute", top: "1rem", left: "1rem", background: "rgba(0,0,0,0.55)", backdropFilter: "blur(8px)", borderRadius: "10px", padding: "4px 10px" }}>
-                        <span style={{ fontSize: "var(--text-sm)", fontWeight: 700, color: "white", letterSpacing: "0.05em" }}>{step.n}</span>
-                      </div>
                     </div>
                     <div style={{ padding: "1.375rem 1.5rem 1.5rem" }}>
-                      <h3 style={{ fontSize: "var(--text-2xl)", fontWeight: 700, letterSpacing: "-0.02em", color: "var(--foreground)", marginBottom: "var(--space-3)" }}>{step.title}</h3>
+                      <h3 style={{ fontSize: "var(--text-2xl)", letterSpacing: "-0.02em", color: "var(--foreground)", marginBottom: "var(--space-3)" }}>{step.title}</h3>
                       <p style={{ fontSize: "0.9rem", color: "var(--muted)", lineHeight: 1.65 }}>{step.desc}</p>
                     </div>
                   </div>
@@ -428,7 +383,7 @@ export default function LandingPage() {
             <div className="flex-1">
               <ScrollReveal>
                 <p style={{ fontSize: "var(--text-sm)", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "var(--primary)", marginBottom: "var(--space-5)" }}>{l.couples.label}</p>
-                <h2 className="font-serif" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-5)" }}>
+                <h2 className="ddp-display" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-5)" }}>
                   {l.couples.title1}{" "}<span style={{ color: "var(--muted)", fontWeight: 500 }}>{l.couples.title2}</span>
                 </h2>
                 <p style={{ fontSize: "var(--text-xl)", color: "var(--muted)", lineHeight: 1.65, marginBottom: "2.5rem", maxWidth: "400px" }}>
@@ -451,7 +406,7 @@ export default function LandingPage() {
 
             {/* Right: image */}
             <ScrollReveal className="lg:w-80 lg:flex-shrink-0" delay={150}>
-              <div style={{ borderRadius: "20px", overflow: "hidden", boxShadow: "0 20px 60px rgba(0,0,0,0.12)", position: "sticky", top: "80px" }}>
+              <div style={{ borderRadius: "20px", overflow: "hidden", boxShadow: "var(--shadow-lg)", position: "sticky", top: "80px" }}>
                 <Image
                   src="/images/app-ipad.png"
                   alt={l.couples.imageAlt}
@@ -480,7 +435,7 @@ export default function LandingPage() {
             <div className="flex-1">
               <ScrollReveal>
                 <p style={{ fontSize: "var(--text-sm)", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "var(--primary)", marginBottom: "var(--space-5)" }}>{l.vendorsSection.label}</p>
-                <h2 className="font-serif" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-5)" }}>
+                <h2 className="ddp-display" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-5)" }}>
                   {l.vendorsSection.title1}{" "}<span style={{ color: "var(--muted)", fontWeight: 500 }}>{l.vendorsSection.title2}</span>
                 </h2>
                 <p style={{ fontSize: "var(--text-xl)", color: "var(--muted)", lineHeight: 1.65, marginBottom: "2.5rem", maxWidth: "400px" }}>
@@ -503,7 +458,7 @@ export default function LandingPage() {
 
             {/* Left: image */}
             <ScrollReveal className="lg:w-80 lg:flex-shrink-0" delay={150}>
-              <div style={{ borderRadius: "20px", overflow: "hidden", boxShadow: "0 20px 60px rgba(0,0,0,0.12)", position: "sticky", top: "80px" }}>
+              <div style={{ borderRadius: "20px", overflow: "hidden", boxShadow: "var(--shadow-lg)", position: "sticky", top: "80px" }}>
                 <Image
                   src="/images/planner-outdoor.png"
                   alt={l.vendorsSection.imageAlt}
@@ -529,7 +484,7 @@ export default function LandingPage() {
         <div style={{ maxWidth: "clamp(1040px, 74vw, 1440px)", margin: "0 auto" }}>
           <ScrollReveal>
             <p style={{ fontSize: "var(--text-sm)", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "var(--primary)", marginBottom: "var(--space-5)" }}>{l.perVendor.label}</p>
-            <h2 className="font-serif" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-5)", maxWidth: "640px" }}>
+            <h2 className="ddp-display" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-5)", maxWidth: "640px" }}>
               {l.perVendor.title1}{" "}<span style={{ color: "var(--muted)", fontWeight: 500 }}>{l.perVendor.title2}</span>
             </h2>
             <p style={{ fontSize: "var(--text-xl)", color: "var(--muted)", marginBottom: "var(--space-7)", maxWidth: "520px" }}>
@@ -552,7 +507,7 @@ export default function LandingPage() {
         <div style={{ maxWidth: "clamp(1040px, 74vw, 1440px)", margin: "0 auto" }}>
           <ScrollReveal>
             <p style={{ fontSize: "var(--text-sm)", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "var(--primary)", marginBottom: "var(--space-5)" }}>{l.pricing.label}</p>
-            <h2 className="font-serif" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-5)" }}>
+            <h2 className="ddp-display" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-5)" }}>
               {l.pricing.title}
             </h2>
             <p style={{ fontSize: "var(--text-xl)", color: "var(--muted)", marginBottom: "3.5rem" }}>
@@ -603,7 +558,7 @@ export default function LandingPage() {
 
                 <ScrollReveal delay={80}>
                   <div style={{ background: "var(--ink)", borderRadius: "20px", padding: "2rem", position: "relative", overflow: "hidden" }}>
-                    <div style={{ position: "absolute", top: "1.25rem", right: "1.25rem", background: "var(--gradient-primary)", borderRadius: "999px", color: "white", fontSize: "var(--text-2xs)", fontWeight: 700, padding: "3px 10px", letterSpacing: "0.05em" }}>
+                    <div style={{ position: "absolute", top: "1.25rem", right: "1.25rem", background: "var(--gold)", borderRadius: "999px", color: "var(--ink)", fontSize: "var(--text-2xs)", fontWeight: 700, padding: "3px 10px", letterSpacing: "0.05em" }}>
                       {l.pricing.popularBadge}
                     </div>
                     <div className="ddp-badge badge-premium mb-5">{l.pricing.premium.badge}</div>
@@ -633,7 +588,7 @@ export default function LandingPage() {
         <div style={{ maxWidth: "680px", margin: "0 auto" }}>
           <ScrollReveal>
             <p style={{ fontSize: "var(--text-sm)", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "var(--primary)", marginBottom: "var(--space-5)" }}>{l.faqSection.label}</p>
-            <h2 className="font-serif" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", fontWeight: 700, letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-10)" }}>
+            <h2 className="ddp-display" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-10)" }}>
               {l.faqSection.title}
             </h2>
           </ScrollReveal>
@@ -647,30 +602,21 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── Afsluitende CTA met gouden logo ──────────────── */}
-      <section className="relative overflow-hidden py-0" style={{ background: "var(--ink)", minHeight: "420px", display: "flex", alignItems: "center" }}>
-        {/* Background image */}
-        <div style={{ position: "absolute", inset: 0 }}>
-          <Image
-            src="/images/logo-3d-gold.png"
-            alt=""
-            fill
-            style={{ objectFit: "cover", objectPosition: "center", opacity: 0.18 }}
-          />
-        </div>
+      {/* ── Afsluitende CTA ──────────────── */}
+      <section className="ddp-light-panel relative overflow-hidden border-y border-border">
         <div style={{ position: "relative", zIndex: 1, width: "100%", maxWidth: "560px", margin: "0 auto", padding: "5rem 1.25rem", textAlign: "center" }}>
           <ScrollReveal>
-            <h2 className="font-serif" style={{ fontSize: "clamp(2.25rem, 6vw, 3.75rem)", fontWeight: 700, letterSpacing: "-0.055em", lineHeight: 1.04, color: "white", marginBottom: "var(--space-7)" }}>
+            <h2 className="ddp-display" style={{ fontSize: "clamp(2.25rem, 6vw, 3.75rem)", letterSpacing: "-0.055em", lineHeight: 1.04, color: "var(--foreground)", marginBottom: "var(--space-7)" }}>
               {l.finalCta.title}
             </h2>
-            <p style={{ fontSize: "var(--text-2xl)", color: "rgba(255,255,255,0.50)", marginBottom: "2.5rem", lineHeight: 1.6 }}>
+            <p style={{ fontSize: "var(--text-2xl)", color: "var(--muted)", marginBottom: "2.5rem", lineHeight: 1.6 }}>
               {l.finalCta.sub}
             </p>
             <div className="flex flex-wrap gap-3 justify-center">
-              <Link href="/aanmelden" className="inline-flex items-center gap-2 font-semibold" style={{ background: "white", color: "var(--foreground)", borderRadius: "999px", padding: "0.875rem 2.125rem", fontSize: "var(--text-lg)", textDecoration: "none" }}>
+              <Link href="/aanmelden" className="ddp-btn-primary">
                 {l.finalCta.ctaPrimary} <ArrowRight className="w-4 h-4" />
               </Link>
-              <Link href="/leveranciers" className="inline-flex items-center font-medium" style={{ background: "rgba(255,255,255,0.10)", color: "rgba(255,255,255,0.75)", borderRadius: "999px", padding: "0.875rem 2.125rem", fontSize: "var(--text-lg)", textDecoration: "none" }}>
+              <Link href="/leveranciers" className="ddp-btn-secondary">
                 {l.finalCta.ctaSecondary}
               </Link>
             </div>
@@ -678,19 +624,21 @@ export default function LandingPage() {
         </div>
       </section>
 
+      </main>
+
       {/* ── Footer ───────────────────────────────────────── */}
-      <footer className="px-5 py-10" style={{ background: "var(--ink)", borderTop: "1px solid rgba(255,255,255,0.06)" }}>
+      <footer className="ddp-public-footer px-5 py-10">
         <div className="flex flex-col md:flex-row items-center justify-between gap-5" style={{ maxWidth: "clamp(1040px, 74vw, 1440px)", margin: "0 auto" }}>
           <div className="flex items-center gap-2">
-            <Image src="/images/logo-wit.svg" alt="DreamDay Platform" width={26} height={26} />
-            <span style={{ fontWeight: 600, fontSize: "0.9rem", color: "rgba(255,255,255,0.80)", letterSpacing: "-0.02em" }}>{l.footer.tagline}</span>
+            <Image src="/images/logo.svg" alt="DreamDay Platform" width={26} height={26} />
+            <span style={{ fontWeight: 600, fontSize: "0.9rem", color: "var(--muted)", letterSpacing: "-0.02em" }}>{l.footer.tagline}</span>
           </div>
           <div className="flex flex-wrap justify-center gap-5">
             {l.footer.links.map((n) => (
-              <a key={n.href} href={n.href} style={{ fontSize: "var(--text-base)", color: "rgba(255,255,255,0.40)", textDecoration: "none" }}>{n.label}</a>
+              <a key={n.href} href={n.href} style={{ fontSize: "var(--text-base)", color: "var(--muted)", textDecoration: "none" }}>{n.label}</a>
             ))}
           </div>
-          <p style={{ fontSize: "var(--text-sm)", color: "rgba(255,255,255,0.25)" }}>© 2026 DreamDay Platform</p>
+          <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>© 2026 DreamDay Platform</p>
         </div>
       </footer>
     </div>

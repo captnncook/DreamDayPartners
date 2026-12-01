@@ -46,7 +46,7 @@ export default function VendorBookingClient({ weddingId, weddingTitle, weddingDa
             {booking.vendor.name.charAt(0)}
           </div>
           <div style={{ flex: 1 }}>
-            <h1 style={{ fontSize: "var(--text-3xl)", fontWeight: 700, color: "var(--charcoal)", letterSpacing: "-0.02em" }}>
+            <h1 style={{ color: "var(--charcoal)", letterSpacing: "-0.02em" }}>
               {booking.vendor.name}
             </h1>
             <div style={{ fontSize: "var(--text-md)", color: "var(--muted)", textTransform: "capitalize" }}>

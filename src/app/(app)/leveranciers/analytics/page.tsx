@@ -42,7 +42,7 @@ export default function VendorAnalyticsPage() {
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
       <div className="dash-hero" style={{ borderRadius: 0, padding: "1.25rem 1.25rem 2rem" }}>
         <div style={{ maxWidth: "760px", margin: "0 auto" }}>
-          <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--ink-text)" }}>{ta.title}</h1>
+          <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--ink-text)" }}>{ta.title}</h1>
           <p style={{ fontSize: "0.9rem", color: "var(--ink-muted)", marginTop: "var(--space-1)" }}>{ta.subtitle}</p>
         </div>
       </div>
@@ -63,7 +63,7 @@ export default function VendorAnalyticsPage() {
                 { value: euro(data.totalRevenue), label: ta.totalRevenue },
               ].map((s) => (
                 <div key={s.label}>
-                  <span className="font-serif" style={{ fontSize: "var(--text-5xl)", fontWeight: 700, color: "var(--foreground)", letterSpacing: "-0.01em" }}>{s.value}</span>
+                  <span className="ddp-display" style={{ fontSize: "var(--text-5xl)", fontWeight: 700, color: "var(--foreground)", letterSpacing: "-0.01em" }}>{s.value}</span>
                   <span style={{ display: "block", fontSize: "var(--text-xs)", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginTop: "1px" }}>{s.label}</span>
                 </div>
               ))}
@@ -116,7 +116,7 @@ export default function VendorAnalyticsPage() {
                 <div style={{ borderTop: "1px solid var(--border)" }}>
                   {data.byYear.map(({ year, count }) => (
                     <div key={year} className="dash-row">
-                      <span className="font-serif" style={{ fontSize: "var(--text-lg)", fontWeight: 700, minWidth: "48px" }}>{year}</span>
+                      <span className="ddp-display" style={{ fontSize: "var(--text-lg)", fontWeight: 700, minWidth: "48px" }}>{year}</span>
                       <div style={{ flex: 1, height: "3px", background: "var(--border)", borderRadius: "999px", overflow: "hidden" }}>
                         <div style={{ height: "100%", background: "var(--ink)", borderRadius: "999px", width: `${(count / (data.total || 1)) * 100}%` }} />
                       </div>
@@ -136,7 +136,7 @@ export default function VendorAnalyticsPage() {
                   {data.topCollaborators.map((c) => (
                     <div key={c.id} className="dash-row">
                       <div className="flex-1 min-w-0">
-                        <div className="font-serif text-sm truncate" style={{ fontWeight: 700, color: "var(--foreground)" }}>{c.name}</div>
+                        <div className="ddp-display text-sm truncate" style={{ fontWeight: 700, color: "var(--foreground)" }}>{c.name}</div>
                         <div className="text-xs capitalize" style={{ color: "var(--muted)" }}>{c.category}</div>
                       </div>
                       <div style={{ width: "100px", height: "3px", background: "var(--border)", borderRadius: "999px", overflow: "hidden", flexShrink: 0 }}>

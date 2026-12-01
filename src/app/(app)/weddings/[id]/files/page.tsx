@@ -147,7 +147,7 @@ export default function FilesPage() {
         <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{tf.back}</Link>
         <div className="flex items-center justify-between mt-4">
           <div>
-            <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tf.title}</h1>
+            <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tf.title}</h1>
             <p className="text-sm mt-0.5" style={{ color: "var(--muted)" }}>
               {tf.subtitle}
             </p>

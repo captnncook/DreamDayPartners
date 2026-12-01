@@ -1,5 +1,6 @@
 "use client";
 
+import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect, useRef } from "react";
 import { MessageCircle, Pencil, Search, X, ArrowLeft, Send, Check, Calendar } from "lucide-react";
 import ShieldAvatar from "@/components/ShieldAvatar";
@@ -76,7 +77,7 @@ function RequestsPanel() {
         const busy = busyId === r.id;
         return (
           <div key={r.id} style={{ borderLeft: "3px solid var(--gold)", background: "var(--sand)", borderRadius: "0 var(--radius-md) var(--radius-md) 0", padding: "1rem 1.25rem" }}>
-            <div className="font-serif" style={{ fontSize: "var(--text-2xl)", fontWeight: 700, color: "var(--foreground)" }}>{r.wedding.title}</div>
+            <div className="ddp-display" style={{ fontSize: "var(--text-2xl)", fontWeight: 700, color: "var(--foreground)" }}>{r.wedding.title}</div>
             <div style={{ fontSize: "var(--text-sm)", color: "var(--muted)", marginTop: "2px" }}>
               {r.wedding.venue ? `${r.wedding.venue} · ` : ""}{formatDateRange(new Date(r.wedding.date), r.wedding.endDate ? new Date(r.wedding.endDate) : null)}
             </div>
@@ -441,11 +442,11 @@ export default function DmPage() {
 
       {/* Compose modal */}
       {composing && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", zIndex: 50, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "5rem 1rem" }}>
-          <div style={{ background: "white", borderRadius: "16px", width: "100%", maxWidth: "480px", boxShadow: "0 20px 60px rgba(0,0,0,0.15)", overflow: "hidden" }}>
+        <SpatialOverlay aria-label={td.newMessageTitle} onDismiss={() => setComposing(false)} style={{ position: "fixed", inset: 0, zIndex: 50, display: "flex", alignItems: "flex-start", justifyContent: "center", padding: "5rem 1rem" }}>
+          <div style={{ width: "100%", maxWidth: "480px", overflow: "hidden" }}>
             <div style={{ padding: "1.25rem 1.25rem 0", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <span style={{ fontWeight: 700, fontSize: "var(--text-xl)" }}>{td.newMessageTitle}</span>
-              <button onClick={() => setComposing(false)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}><X className="w-5 h-5" /></button>
+              <button onClick={() => setComposing(false)} aria-label={t.common.cancel} className="ddp-icon-button text-muted"><X className="w-5 h-5" /></button>
             </div>
             <div style={{ padding: "1rem 1.25rem", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: "var(--space-4)" }}>
               <span style={{ fontSize: "var(--text-base)", fontWeight: 600, color: "var(--muted)", flexShrink: 0 }}>{td.to}</span>
@@ -479,7 +480,7 @@ export default function DmPage() {
               }
             </div>
           </div>
-        </div>
+        </SpatialOverlay>
       )}
     </div>
   );

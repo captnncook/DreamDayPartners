@@ -1,5 +1,6 @@
 "use client";
 
+import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -104,10 +105,10 @@ export default function MobileNav({ user }: { user: SessionUser }) {
           justifyContent: "space-between",
           padding: "0 1rem",
           height: "56px",
-          background: "rgba(255,255,255,0.92)",
-          backdropFilter: "blur(20px) saturate(180%)",
-          WebkitBackdropFilter: "blur(20px) saturate(180%)",
-          borderBottom: "1px solid rgba(0,0,0,0.08)",
+          background: "var(--glass)",
+          backdropFilter: "var(--glass-blur)",
+          WebkitBackdropFilter: "var(--glass-blur)",
+          borderBottom: "1px solid var(--border)",
           position: "sticky",
           top: 0,
           zIndex: 40,
@@ -135,10 +136,10 @@ export default function MobileNav({ user }: { user: SessionUser }) {
             href="/dm"
             style={{
               position: "relative",
-              width: "36px",
-              height: "36px",
+              width: "var(--tap-target-min)",
+              height: "var(--tap-target-min)",
               borderRadius: "10px",
-              background: "rgba(0,0,0,0.06)",
+              background: "var(--surface-2)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -176,12 +177,12 @@ export default function MobileNav({ user }: { user: SessionUser }) {
 
       {/* ── Full-screen overlay ── */}
       {open && (
+        <SpatialOverlay aria-label="Menu" onDismiss={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 100, display: "flex", padding: "0.5rem" }} onClick={event => { if (event.target === event.currentTarget) setOpen(false); }}>
         <div
+          className="ddp-light-panel"
           style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 100,
-            background: "var(--ink)",
+            width: "100%",
+            maxHeight: "100%",
             display: "flex",
             flexDirection: "column",
             overflowY: "auto",
@@ -211,11 +212,12 @@ export default function MobileNav({ user }: { user: SessionUser }) {
             </span>
             <button
               onClick={() => setOpen(false)}
+              aria-label={"Menu sluiten"}
               style={{
-                width: "32px",
-                height: "32px",
+                width: "var(--tap-target-min)",
+                height: "var(--tap-target-min)",
                 borderRadius: "50%",
-                background: "rgba(255,255,255,0.08)",
+                background: "var(--surface-2)",
                 border: "none",
                 cursor: "pointer",
                 display: "flex",
@@ -281,8 +283,9 @@ export default function MobileNav({ user }: { user: SessionUser }) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    aria-current={active ? "page" : undefined}
                     onClick={() => setOpen(false)}
-                    className={`ddp-nav-item-dark${active ? " active" : ""}`}
+                    className={`ddp-nav-item${active ? " active" : ""}`}
                     style={{ padding: "12px 14px", marginBottom: "2px" }}
                   >
                     <span style={{ flex: 1, fontSize: "15px" }}>{item.label}</span>
@@ -297,14 +300,14 @@ export default function MobileNav({ user }: { user: SessionUser }) {
             <Link
               href="/"
               onClick={() => setOpen(false)}
-              className="ddp-nav-item-dark"
+              className="ddp-nav-item"
               style={{ justifyContent: "center", padding: "12px 16px", marginTop: "10px" }}
             >
               {t.nav.toWebsite}
             </Link>
             <button
               onClick={() => { toggle(); }}
-              className="ddp-nav-item-dark w-full text-left mt-0.5"
+              className="ddp-nav-item w-full text-left mt-0.5"
               style={{ padding: "12px 14px" }}
             >
               <Globe style={{ width: "16px", height: "16px" }} />
@@ -313,7 +316,7 @@ export default function MobileNav({ user }: { user: SessionUser }) {
 
             <button
               onClick={handleLogout}
-              className="ddp-nav-item-dark w-full text-left mt-0.5"
+              className="ddp-nav-item w-full text-left mt-0.5"
               style={{ padding: "12px 14px" }}
             >
               <LogOut style={{ width: "16px", height: "16px" }} />
@@ -321,6 +324,7 @@ export default function MobileNav({ user }: { user: SessionUser }) {
             </button>
           </div>
         </div>
+        </SpatialOverlay>
       )}
 
       {/* ── Onderbalk ── */}
@@ -333,6 +337,7 @@ export default function MobileNav({ user }: { user: SessionUser }) {
             <Link
               key={tab.key}
               href={tab.href}
+              aria-current={active ? "page" : undefined}
               onClick={() => setOpen(false)}
               style={{
                 flex: 1, display: "flex", flexDirection: "column", alignItems: "center",
@@ -364,6 +369,8 @@ export default function MobileNav({ user }: { user: SessionUser }) {
         })}
         <button
           onClick={() => setOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={open}
           style={{
             flex: 1, display: "flex", flexDirection: "column", alignItems: "center",
             justifyContent: "center", gap: "2px", padding: "6px 2px 4px",

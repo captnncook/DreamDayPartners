@@ -1,5 +1,6 @@
 "use client";
 
+import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useRef, useEffect, useCallback } from "react";
 
 // Weergave- en exportformaat delen dezelfde 3:4-verhouding, zodat de
@@ -96,15 +97,15 @@ export default function ShieldPhotoCropper({
   }
 
   return (
-    <div
-      style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}
+    <SpatialOverlay onDismiss={onCancel}
+      style={{ position: "fixed", inset: 0, zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}
       onClick={onCancel}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{ background: "var(--background)", borderRadius: "20px", padding: "1.5rem", maxWidth: "360px", width: "100%", boxShadow: "0 24px 64px rgba(0,0,0,0.3)" }}
+        style={{ padding: "1.5rem", maxWidth: "360px", width: "100%", }}
       >
-        <h3 className="font-serif" style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: "var(--space-1)" }}>Foto plaatsen</h3>
+        <h3 className="ddp-display" style={{ fontSize: "1.125rem", marginBottom: "var(--space-1)" }}>Foto plaatsen</h3>
         <p style={{ fontSize: "var(--text-base)", color: "var(--muted)", marginBottom: "var(--space-6)" }}>
           Sleep de foto om te verplaatsen en gebruik de schuif om in of uit te zoomen.
         </p>
@@ -168,6 +169,6 @@ export default function ShieldPhotoCropper({
           <button onClick={onCancel} className="ddp-btn-secondary">Annuleren</button>
         </div>
       </div>
-    </div>
+    </SpatialOverlay>
   );
 }

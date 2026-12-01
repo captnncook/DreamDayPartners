@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -39,6 +39,7 @@ export default function DatePicker({
   min,
   max,
   placeholder = "dd-mm-jjjj",
+  label = "Datum",
   className = "ddp-input",
   style,
 }: {
@@ -47,6 +48,7 @@ export default function DatePicker({
   min?: string;
   max?: string;
   placeholder?: string;
+  label?: string;
   className?: string;
   style?: React.CSSProperties;
 }) {
@@ -56,6 +58,9 @@ export default function DatePicker({
   const maxDate = fromIso(max ?? "");
   const [viewDate, setViewDate] = useState(() => selected ?? new Date());
   const wrapRef = useRef<HTMLDivElement>(null);
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const calendarId = useId();
   const [typedValue, setTypedValue] = useState(formatDisplay(value));
   const [typedFocused, setTypedFocused] = useState(false);
 
@@ -74,6 +79,32 @@ export default function DatePicker({
     if (open) document.addEventListener("pointerdown", onClick, true);
     return () => document.removeEventListener("pointerdown", onClick, true);
   }, [open]);
+
+  useLayoutEffect(() => {
+    const wrapper = wrapRef.current;
+    const calendar = calendarRef.current;
+    const button = buttonRef.current;
+    if (!open || !wrapper || !calendar || !button) return;
+
+    function positionCalendar() {
+      if (!wrapper || !calendar || !button) return;
+      const field = wrapper.getBoundingClientRect();
+      const trigger = button.getBoundingClientRect();
+      const width = calendar.offsetWidth;
+      const margin = 12;
+      const left = Math.max(margin, Math.min(trigger.right - width, window.innerWidth - width - margin));
+      const above = field.bottom + calendar.offsetHeight + margin > window.innerHeight &&
+        field.top > calendar.offsetHeight + margin;
+      calendar.style.left = `${left - field.left}px`;
+      calendar.style.top = above ? "auto" : "calc(100% + 6px)";
+      calendar.style.bottom = above ? "calc(100% + 6px)" : "auto";
+      calendar.style.transformOrigin = `${trigger.left + trigger.width / 2 - left}px ${above ? "bottom" : "top"}`;
+    }
+
+    positionCalendar();
+    window.addEventListener("resize", positionCalendar);
+    return () => window.removeEventListener("resize", positionCalendar);
+  }, [open, viewDate]);
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
@@ -96,12 +127,23 @@ export default function DatePicker({
     return !!b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   }
 
+  function closeCalendar() {
+    setOpen(false);
+    buttonRef.current?.focus();
+  }
+
   return (
-    <div ref={wrapRef} style={{ position: "relative" }}>
+    <div ref={wrapRef} style={{ position: "relative" }} onKeyDown={event => {
+      if (event.key === "Escape" && open) {
+        event.stopPropagation();
+        closeCalendar();
+      }
+    }}>
       <div className={`ddp-datepicker-shell ${className ?? ""}`.trim()} style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", ...style }}>
         <input
           type="text"
           inputMode="numeric"
+          aria-label={label}
           value={typedValue}
           placeholder={placeholder}
           onFocus={() => setTypedFocused(true)}
@@ -122,19 +164,28 @@ export default function DatePicker({
         <button
           type="button"
           onClick={() => setOpen(o => !o)}
+          ref={buttonRef}
           aria-label="Kalender openen"
-          style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex", flexShrink: 0 }}
+          aria-controls={calendarId}
+          aria-expanded={open}
+          className="ddp-icon-button"
+          style={{ background: "none", border: "none", cursor: "pointer", padding: 0, flexShrink: 0 }}
         >
           <Calendar style={{ width: "15px", height: "15px", color: "var(--muted-light)" }} />
         </button>
       </div>
 
-      {open && (
-        <div
+      <div
+          ref={calendarRef}
+          id={calendarId}
+          className="ddp-spatial-menu ddp-anchored-popover"
+          data-open={open}
+          inert={!open}
+          aria-hidden={!open}
           style={{
             position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 40,
-            background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-lg)",
-            boxShadow: "0 12px 32px rgba(0,0,0,0.10)", padding: "1rem", width: "290px",
+            border: "1px solid var(--border)", borderRadius: "var(--radius-lg)",
+            padding: "1rem", width: "min(290px, calc(100vw - 3rem))",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "var(--space-5)" }}>
@@ -142,7 +193,7 @@ export default function DatePicker({
               style={{ background: "none", border: "none", cursor: "pointer", padding: "0.25rem", color: "var(--muted)", display: "flex" }}>
               <ChevronLeft style={{ width: "16px", height: "16px" }} />
             </button>
-            <span className="font-serif" style={{ fontSize: "var(--text-lg)", fontWeight: 700, color: "var(--foreground)", textTransform: "capitalize" }}>
+            <span className="ddp-display" style={{ fontSize: "var(--text-lg)", fontWeight: 700, color: "var(--foreground)", textTransform: "capitalize" }}>
               {MAANDEN[month]} {year}
             </span>
             <button type="button" onClick={() => setViewDate(new Date(year, month + 1, 1))} aria-label="Volgende maand"
@@ -170,7 +221,7 @@ export default function DatePicker({
                   key={i}
                   type="button"
                   disabled={disabled}
-                  onClick={() => { flushSync(() => { onChange(toIso(d)); setOpen(false); }); }}
+                  onClick={() => { flushSync(() => { onChange(toIso(d)); closeCalendar(); }); }}
                   style={{
                     aspectRatio: "1", display: "flex", alignItems: "center", justifyContent: "center",
                     borderRadius: "8px", border: "none", fontSize: "var(--text-base)", cursor: disabled ? "default" : "pointer",
@@ -187,17 +238,16 @@ export default function DatePicker({
           </div>
 
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: "var(--space-5)", paddingTop: "0.75rem", borderTop: "1px solid var(--border)" }}>
-            <button type="button" onClick={() => { flushSync(() => { onChange(""); setOpen(false); }); }}
+            <button type="button" onClick={() => { flushSync(() => { onChange(""); closeCalendar(); }); }}
               style={{ background: "none", border: "none", cursor: "pointer", fontSize: "var(--text-base)", fontWeight: 600, color: "var(--muted)", padding: 0 }}>
               Wissen
             </button>
-            <button type="button" onClick={() => { const t = new Date(); t.setHours(0, 0, 0, 0); if (!isDisabled(t)) { flushSync(() => { onChange(toIso(t)); setOpen(false); }); } }}
+            <button type="button" onClick={() => { const t = new Date(); t.setHours(0, 0, 0, 0); if (!isDisabled(t)) { flushSync(() => { onChange(toIso(t)); closeCalendar(); }); } }}
               style={{ background: "none", border: "none", cursor: "pointer", fontSize: "var(--text-base)", fontWeight: 600, color: "var(--gold-deep)", padding: 0 }}>
               Vandaag
             </button>
           </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

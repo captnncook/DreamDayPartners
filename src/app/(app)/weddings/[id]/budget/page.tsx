@@ -166,18 +166,18 @@ export default function BudgetPage() {
       <div className="mb-6">
         <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{tb.back}</Link>
         <div className="flex items-center justify-between mt-4 flex-wrap gap-3">
-          <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tb.title}</h1>
+          <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tb.title}</h1>
           <button onClick={() => setShowForm(!showForm)} className="ddp-btn-primary">
             {showForm ? tb.cancel : tb.addItemBtn}
           </button>
         </div>
       </div>
 
-      {/* Budgetoverzicht — donker paneel met inline cijfers */}
+      {/* Budgetoverzicht met inline cijfers */}
       <div className="dash-hero mb-6" style={{ padding: "1.5rem 1.75rem" }}>
         <div className="flex items-baseline justify-between flex-wrap gap-2">
           <div>
-            <div style={{ fontSize: "var(--text-xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--gold)" }}>{tb.totalBudgetLabel}</div>
+            <div style={{ fontSize: "var(--text-xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--gold-deep)" }}>{tb.totalBudgetLabel}</div>
             {editTotal ? (
               <form onSubmit={handleUpdateTotal} className="flex gap-2 mt-2">
                 <input type="number" value={newTotal} onChange={(e) => setNewTotal(e.target.value)} autoFocus
@@ -187,9 +187,9 @@ export default function BudgetPage() {
               </form>
             ) : (
               <div className="flex items-baseline gap-3">
-                <span className="font-serif" style={{ fontSize: "2rem", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--ink-text)" }}>{euro(budget.totalAmount)}</span>
+                <span className="ddp-display" style={{ fontSize: "2rem", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--ink-text)" }}>{euro(budget.totalAmount)}</span>
                 <button onClick={() => { setNewTotal(String(budget.totalAmount)); setEditTotal(true); }}
-                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "var(--text-sm)", color: "var(--gold)", fontWeight: 600, padding: 0 }}>{tb.change}</button>
+                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "var(--text-sm)", color: "var(--gold-deep)", fontWeight: 600, padding: 0 }}>{tb.change}</button>
               </div>
             )}
           </div>
@@ -200,7 +200,7 @@ export default function BudgetPage() {
               { value: costPerGuest !== null ? euro(costPerGuest) : euro(0), label: tb.perConfirmedGuest.replace("{n}", String(confirmedGuests)) },
             ].map((s) => (
               <div key={s.label} style={{ textAlign: "right" }}>
-                <div className="font-serif" style={{ fontSize: "var(--text-3xl)", fontWeight: 700, color: s.warn ? "var(--gold)" : "var(--ink-text)" }}>{s.value}</div>
+                <div className="ddp-display" style={{ fontSize: "var(--text-3xl)", fontWeight: 700, color: s.warn ? "var(--gold-deep)" : "var(--ink-text)" }}>{s.value}</div>
                 <div style={{ fontSize: "var(--text-2xs)", color: "var(--ink-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginTop: "1px" }}>{s.label}</div>
               </div>
             ))}
@@ -211,7 +211,7 @@ export default function BudgetPage() {
         </div>
         <div className="text-xs mt-1.5" style={{ color: "var(--ink-muted)" }}>{tb.usedPct.replace("{n}", String(pct)).replace("{m}", euro(totalEstimated))}</div>
         {estimatedOverBudget && (
-          <div className="text-xs mt-1.5" style={{ color: "var(--gold)", fontWeight: 700 }}>
+          <div className="text-xs mt-1.5" style={{ color: "var(--gold-deep)", fontWeight: 700 }}>
             {tb.overEstimateWarning.replace("{n}", euro(totalEstimated)).replace("{m}", euro(budget.totalAmount))}
           </div>
         )}
@@ -306,7 +306,7 @@ export default function BudgetPage() {
                   {items.map((item) => (
                     <tr key={item.id} style={{ borderBottom: "1px solid var(--border)" }}>
                       <td className="px-2 py-3 text-sm">{item.description}</td>
-                      <td className="px-2 py-3 text-xs font-serif" style={{ color: "var(--muted)", fontWeight: 700 }}>{item.vendor?.name}</td>
+                      <td className="px-2 py-3 text-xs ddp-display" style={{ color: "var(--muted)", fontWeight: 700 }}>{item.vendor?.name}</td>
                       <td className="px-2 py-3 text-sm text-right" style={{ color: "var(--muted)" }}>{euro(item.estimated)}</td>
                       <td className="px-2 py-3 text-sm text-right font-medium">{euro(item.actual)}</td>
                       <td className="px-2 py-3 text-right">

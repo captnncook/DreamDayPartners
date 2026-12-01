@@ -168,7 +168,7 @@ export default function VendorsPage() {
       <div className="mb-6">
         <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{t.vendors.back}</Link>
         <div className="flex items-center justify-between mt-4">
-          <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{t.vendors.title}</h1>
+          <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{t.vendors.title}</h1>
           <button onClick={() => setShowAdd(!showAdd)} className="ddp-btn-primary">
             {showAdd ? t.vendors.cancel : t.vendors.linkVendor}
           </button>
@@ -214,11 +214,7 @@ export default function VendorsPage() {
                 <div
                   id="vendor-search-listbox"
                   role="listbox"
-                  style={{
-                    position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 20,
-                    background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-md)",
-                    boxShadow: "0 4px 16px rgba(0,0,0,0.08)", maxHeight: "260px", overflowY: "auto",
-                  }}
+                  className="ddp-suggest-panel max-h-[260px] overflow-y-auto"
                 >
                   {searching ? (
                     <div className="text-sm" style={{ padding: "0.625rem 0.875rem", color: "var(--muted)" }}>{t.vendors.searching}</div>
@@ -293,7 +289,7 @@ export default function VendorsPage() {
 
       {weddingVendors.length === 0 ? (
         <div className="text-center py-16" style={{ color: "var(--muted)", borderTop: "1px solid var(--border)" }}>
-          <h2 className="font-serif" style={{ fontWeight: 700, fontSize: "var(--text-2xl)", marginBottom: "var(--space-3)", color: "var(--foreground)" }}>{t.vendors.noVendorsTitle}</h2>
+          <h2 className="ddp-display" style={{ fontSize: "var(--text-2xl)", marginBottom: "var(--space-3)", color: "var(--foreground)" }}>{t.vendors.noVendorsTitle}</h2>
           <p className="text-sm mb-4">{t.vendors.noVendorsSub}</p>
           <button onClick={() => setShowAdd(true)} className="ddp-btn-primary">{t.vendors.linkVendor}</button>
         </div>
@@ -301,13 +297,13 @@ export default function VendorsPage() {
         <div style={{ borderTop: "1px solid var(--border)" }}>
           {weddingVendors.map((wv) => (
             <div key={wv.id} className="dash-row" style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
-              <div className="font-serif" style={{ width: "2rem", height: "2rem", borderRadius: "50%", background: "var(--sand)", color: "var(--ink)", fontWeight: 700, fontSize: "var(--text-lg)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <div className="ddp-display" style={{ width: "2rem", height: "2rem", borderRadius: "50%", background: "var(--sand)", color: "var(--ink)", fontWeight: 700, fontSize: "var(--text-lg)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 {wv.vendor.name.charAt(0)}
               </div>
 
               <div style={{ flex: "1 1 200px", minWidth: 0 }}>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Link href={`/weddings/${id}/vendors/${wv.id}`} className="font-serif" style={{ fontWeight: 700, fontSize: "var(--text-lg)", color: "var(--foreground)", textDecoration: "none" }}>
+                  <Link href={`/weddings/${id}/vendors/${wv.id}`} className="ddp-display" style={{ fontWeight: 700, fontSize: "var(--text-lg)", color: "var(--foreground)", textDecoration: "none" }}>
                     {wv.vendor.name}
                   </Link>
                   {wv.portalAccess && <span style={{ fontSize: "var(--text-xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--gold-deep)" }}>{t.vendors.portalLabel}</span>}

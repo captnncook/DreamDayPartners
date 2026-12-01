@@ -95,7 +95,7 @@ export default function ErrorsClient() {
   return (
     <div className="p-8 max-w-6xl mx-auto">
       <div className="mb-6">
-        <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{e.pageTitle}</h1>
+        <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{e.pageTitle}</h1>
         <p className="text-sm mt-1" style={{ color: "var(--muted)", maxWidth: "560px" }}>{e.subtitle}</p>
       </div>
 

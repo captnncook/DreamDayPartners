@@ -188,7 +188,7 @@ export default function AccountsPage() {
     <div className="p-6 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{ta.title}</h1>
+          <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{ta.title}</h1>
           <p className="text-sm mt-0.5" style={{ color: "var(--muted)" }}>{ta.subtitleCount.replace("{n}", String(users.length))}</p>
         </div>
         <button

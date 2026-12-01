@@ -1,5 +1,6 @@
 "use client";
 
+import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -297,7 +298,7 @@ export default function DraaiboekClient({
         </Link>
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <h1 className="font-serif" style={{ fontSize: "clamp(1.375rem, 4vw, 1.875rem)", fontWeight: 700, letterSpacing: "-0.01em" }}>{td.title}</h1>
+            <h1 className="ddp-display" style={{ letterSpacing: "-0.01em" }}>{td.title}</h1>
             <p style={{ fontSize: "var(--text-md)", color: "var(--muted)", marginTop: "2px" }}>{weddingTitle}</p>
           </div>
           <div className="flex gap-2 flex-wrap">
@@ -387,7 +388,7 @@ export default function DraaiboekClient({
       {visibleDraaiboeken.length === 0 ? (
         <div className="ddp-card text-center py-16" style={{ color: "var(--muted)" }}>
           <ClipboardList className="w-10 h-10 mx-auto mb-3" style={{ color: "var(--color-rose)" }} />
-          <h2 style={{ fontWeight: 700, fontSize: "var(--text-2xl)", marginBottom: "var(--space-3)" }}>
+          <h2 style={{ fontSize: "var(--text-2xl)", marginBottom: "var(--space-3)" }}>
             {isMultiDay ? td.noDraaiboekForDay.replace("{n}", String(activeDayIndex + 1)) : td.noDraaiboek}
           </h2>
           <p className="text-sm mb-4">
@@ -462,15 +463,15 @@ export default function DraaiboekClient({
       )}
 
       {showCalendarLink && (
-        <div
-          style={{ position: "fixed", inset: 0, zIndex: 100, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}
+        <SpatialOverlay onDismiss={() => setShowCalendarLink(false)}
+          style={{ position: "fixed", inset: 0, zIndex: 100, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}
           onClick={() => setShowCalendarLink(false)}
         >
           <div
             onClick={e => e.stopPropagation()}
-            style={{ background: "var(--background)", borderRadius: "16px", padding: "1.75rem", maxWidth: "460px", width: "100%", boxShadow: "0 24px 64px rgba(0,0,0,0.3)" }}
+            style={{ padding: "1.75rem", maxWidth: "460px", width: "100%", }}
           >
-            <h2 className="font-serif" style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: "var(--space-3)" }}>{td.linkCalendar}</h2>
+            <h2 className="ddp-display" style={{ fontSize: "1.125rem", marginBottom: "var(--space-3)" }}>{td.linkCalendar}</h2>
             <p style={{ fontSize: "var(--text-base)", color: "var(--muted)", marginBottom: "var(--space-6)", lineHeight: 1.5 }}>
               {td.calendarModalIntro}
             </p>
@@ -506,7 +507,7 @@ export default function DraaiboekClient({
             )}
             <button onClick={() => setShowCalendarLink(false)} className="ddp-btn-secondary mt-4">{td.close}</button>
           </div>
-        </div>
+        </SpatialOverlay>
       )}
     </div>
   );

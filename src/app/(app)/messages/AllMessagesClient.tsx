@@ -24,7 +24,7 @@ export default function AllMessagesClient({ threads }: { threads: Thread[] }) {
   return (
     <div className="p-8 max-w-3xl mx-auto">
       <div className="mb-8">
-        <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tm.allMessagesTitle}</h1>
+        <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tm.allMessagesTitle}</h1>
         <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{threads.length} {threads.length !== 1 ? tm.conversationPlural : tm.conversationSingular}</p>
       </div>
 
@@ -47,7 +47,7 @@ export default function AllMessagesClient({ threads }: { threads: Thread[] }) {
                       {THREAD_LABELS[thread.type] ?? thread.type}
                     </span>
                     {thread.wedding && (
-                      <span className="font-serif text-xs" style={{ fontWeight: 700, color: "var(--muted)" }}>{thread.wedding.title}</span>
+                      <span className="ddp-display text-xs" style={{ fontWeight: 700, color: "var(--muted)" }}>{thread.wedding.title}</span>
                     )}
                   </div>
                   {lastMsg && (
