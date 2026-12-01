@@ -134,7 +134,7 @@ export default function CoupleDeleteSection() {
                 {info.dreamTeam.map((v) => (
                   <div key={v.vendorId} className="dash-row" style={{ flexWrap: "wrap" }}>
                     <div className="flex-1 min-w-0" style={{ minWidth: "140px" }}>
-                      <div className="font-serif text-sm truncate" style={{ fontWeight: 700 }}>{v.name}</div>
+                      <div className="ddp-display text-sm truncate" style={{ fontWeight: 700 }}>{v.name}</div>
                       <div className="text-xs capitalize" style={{ color: "var(--muted)" }}>{v.category}</div>
                     </div>
                     <div className="flex gap-1 flex-shrink-0">

@@ -9,7 +9,7 @@ DreamDay is een platform voor bruidsparen, weddingplanners, teamleden, leveranci
 | `src/app` | Openbare pagina's en aangemelde schermen. Next.js gebruikt `(app)` als routegroep, zonder dat die naam in de URL verschijnt. |
 | `src/app/api` | Route handlers voor onder andere accounts, bruiloften, boekingen, chats, documenten en betaalwebhooks. |
 | `src/lib` | Gedeelde regels en koppelingen. Begin bij `session.ts` voor sessies, `wedding-access.ts` voor bruiloftstoegang en `wedding-documents.ts` voor documentrechten. |
-| `src/components`, `src/app/globals.css` | Gedeelde schermonderdelen, leveranciersmodules en het designsysteem. De ontwerpconventies staan in [CLAUDE.md](CLAUDE.md). |
+| `src/components`, `src/app/globals.css` | Gedeelde schermonderdelen, leveranciersmodules en het designsysteem. De ontwerpconventies staan in [de UI/UX-richtlijnen](docs/design-system.md). |
 | `prisma`, `scripts/ensure-schema.js`, `src/instrumentation.ts` | PostgreSQL-datamodel, migratiehistorie en schema-aanpassingen bij opstart. |
 | `capacitor.config.ts`, `android`, `ios`, `www` | Capacitor-configuratie, native projecten en lokale HTML-bundel. De native apps openen de gehoste website en delen de backend met de webversie. |
 

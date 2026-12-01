@@ -97,7 +97,7 @@ function TierSlider({
         <span style={{ fontSize: "var(--text-base)", fontWeight: 600, color: textColor }}>
           {tv.tierUpTo.replace("{n}", String(tierLabel(tier)))}
         </span>
-        <span className="font-serif" style={{ fontSize: "var(--text-4xl)", fontWeight: 700, color: "var(--gold)" }}>
+        <span className="ddp-display" style={{ fontSize: "var(--text-4xl)", fontWeight: 700, color: "var(--gold-deep)" }}>
           €{price}<span style={{ fontSize: "var(--text-sm)", fontWeight: 500, color: mutedColor }}>/{billingInterval === "year" ? tv.perYear : tv.perMonth} {tv.exVat}</span>
         </span>
       </div>
@@ -151,7 +151,7 @@ function TierSlider({
             {tv.yearly}
           </button>
         </div>
-        <span style={{ fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--gold)" }}>{tv.yearlyBadge}</span>
+        <span style={{ fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--gold-deep)" }}>{tv.yearlyBadge}</span>
       </div>
 
       <button
@@ -324,7 +324,7 @@ function BusyCalendar({ busyDates, onToggle }: {
           {busyDates.sort().map(d => (
             <span key={d} style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-1)", background: "var(--ink)", color: "var(--ink-text)", borderRadius: "9999px", padding: "0.2rem 0.625rem", fontSize: "var(--text-sm)", fontWeight: 500 }}>
               {new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short" }).format(new Date(d))}
-              <button onClick={() => onToggle(d)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--gold)", padding: 0, lineHeight: 1, fontSize: "0.9rem" }}>×</button>
+              <button onClick={() => onToggle(d)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--gold-deep)", padding: 0, lineHeight: 1, fontSize: "0.9rem" }}>×</button>
             </span>
           ))}
         </div>
@@ -804,7 +804,7 @@ function VendorEditPage() {
     <div className="min-h-screen" style={{ background: "var(--background)", color: "var(--foreground)" }}>
       <div className="dash-hero" style={{ borderRadius: 0, padding: "1.75rem 1.25rem 2rem" }}>
         <div style={{ maxWidth: "760px", margin: "0 auto" }}>
-          <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--ink-text)" }}>
+          <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--ink-text)" }}>
             {tv.title}
           </h1>
           <p style={{ fontSize: "0.9rem", color: "var(--ink-muted)", marginTop: "var(--space-1)" }}>{vendor.name}</p>
@@ -1326,8 +1326,8 @@ function VendorEditPage() {
 
         <section className={isUserPremium ? "" : "dash-hero"} style={isUserPremium ? { background: "var(--sand)", borderLeft: "3px solid var(--gold)", borderRadius: "0 var(--radius-md) var(--radius-md) 0", padding: "1.25rem 1.5rem", marginBottom: "var(--space-9)" } : { padding: "1.5rem", marginBottom: "var(--space-9)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", marginBottom: "var(--space-2)" }}>
-            <Star className="w-4 h-4" style={{ color: "var(--gold)", flexShrink: 0 }} />
-            <span className="font-serif" style={{ fontWeight: 700, fontSize: "var(--text-2xl)", color: isUserPremium ? "var(--foreground)" : "var(--ink-text)" }}>
+            <Star className="w-4 h-4" style={{ color: "var(--gold-deep)", flexShrink: 0 }} />
+            <span className="ddp-display" style={{ fontWeight: 700, fontSize: "var(--text-2xl)", color: isUserPremium ? "var(--foreground)" : "var(--ink-text)" }}>
               {isUserPremium ? (cancelAtPeriodEnd ? tv.premiumCancelled : tv.premiumActive) : tv.premiumUpgrade}
             </span>
           </div>
@@ -1378,7 +1378,7 @@ function VendorEditPage() {
           ) : (
             <>
               {profileViews !== null && profileViews > 0 && (
-                <p style={{ fontSize: "var(--text-base)", color: "var(--gold)", fontWeight: 600, marginBottom: "var(--space-2)" }}>
+                <p style={{ fontSize: "var(--text-base)", color: "var(--gold-deep)", fontWeight: 600, marginBottom: "var(--space-2)" }}>
                   {tv.alreadyViewed.replace("{n}", String(profileViews))}
                 </p>
               )}
@@ -1391,7 +1391,7 @@ function VendorEditPage() {
                   tv.benefit5,
                 ].map((b) => (
                   <li key={b} style={{ display: "flex", alignItems: "flex-start", gap: "var(--space-3)", fontSize: "var(--text-base)", color: "var(--ink-muted)" }}>
-                    <Check className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "var(--gold)", marginTop: "2px" }} />
+                    <Check className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "var(--gold-deep)", marginTop: "2px" }} />
                     {b}
                   </li>
                 ))}

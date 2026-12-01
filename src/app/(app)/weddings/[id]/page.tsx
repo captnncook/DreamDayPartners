@@ -117,7 +117,7 @@ export default async function WeddingDetailPage({ params }: { params: Promise<{ 
       <div className="dash-hero mb-6" style={{ padding: "1.5rem 1.75rem", display: "flex", alignItems: "center", gap: "1.375rem", flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: "200px" }}>
           <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-            <h1 className="font-serif" style={{ fontSize: "clamp(1.25rem, 4.5vw, 1.625rem)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--ink-text)" }}>
+            <h1 data-spatial-detail className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--ink-text)" }}>
               {wedding.title}
             </h1>
           </div>
@@ -127,7 +127,7 @@ export default async function WeddingDetailPage({ params }: { params: Promise<{ 
         </div>
 
         <div style={{ textAlign: "right", flexShrink: 0 }}>
-          <div className="font-serif" style={{ fontSize: "2.25rem", fontWeight: 700, lineHeight: 1, letterSpacing: "-0.02em", color: urgent ? "var(--gold)" : "var(--ink-text)" }}>
+          <div className="ddp-number" style={{ color: urgent ? "var(--gold-deep)" : "var(--ink-text)" }}>
             {Math.max(0, days)}
           </div>
           <div style={{ fontSize: "var(--text-2xs)", color: "var(--ink-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginTop: "2px" }}>
@@ -154,7 +154,7 @@ export default async function WeddingDetailPage({ params }: { params: Promise<{ 
                 { value: wedding.vendors.length, label: tw.vendors },
               ].map((stat) => (
                 <div key={stat.label}>
-                  <span className="font-serif" style={{ fontSize: "var(--text-5xl)", fontWeight: 700, color: "var(--foreground)", letterSpacing: "-0.01em" }}>{stat.value}</span>
+                  <span className="ddp-display" style={{ fontSize: "var(--text-5xl)", fontWeight: 700, color: "var(--foreground)", letterSpacing: "-0.01em" }}>{stat.value}</span>
                   <span style={{ display: "block", fontSize: "var(--text-xs)", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginTop: "1px" }}>{stat.label}</span>
                 </div>
               ))}
@@ -179,7 +179,7 @@ export default async function WeddingDetailPage({ params }: { params: Promise<{ 
                       {item.location && <div className="text-xs truncate" style={{ color: "var(--muted)" }}>{item.location}</div>}
                     </div>
                     {item.vendor && (
-                      <span className="font-serif text-xs flex-shrink-0" style={{ fontWeight: 700, color: "var(--muted)" }}>{item.vendor.name}</span>
+                      <span className="ddp-display text-xs flex-shrink-0" style={{ fontWeight: 700, color: "var(--muted)" }}>{item.vendor.name}</span>
                     )}
                   </div>
                 ))}
@@ -284,7 +284,7 @@ export default async function WeddingDetailPage({ params }: { params: Promise<{ 
                     return (
                       <Link key={wv.id} href={`/weddings/${id}/vendors/${wv.id}`} className="dash-row">
                         <div className="flex-1 min-w-0">
-                          <div className="font-serif text-sm truncate" style={{ fontWeight: 700, color: "var(--foreground)" }}>{wv.vendor.name}</div>
+                          <div className="ddp-display text-sm truncate" style={{ fontWeight: 700, color: "var(--foreground)" }}>{wv.vendor.name}</div>
                           <div className="text-xs capitalize" style={{ color: "var(--muted)" }}>{wv.vendor.category}</div>
                         </div>
                         <span

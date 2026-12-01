@@ -29,7 +29,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   if (!post) notFound();
 
   return (
-    <PublicPageShell title={post.title}>
+    <PublicPageShell title={post.title} spatialDetail>
       <p className="ddp-prose-meta" style={{ marginTop: "-1rem" }}>
         {post.category} · {formatDate(post.date)} · {post.readingMinutes} min leestijd
       </p>
@@ -47,7 +47,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       </div>
 
       <div className="dash-hero mt-6" style={{ padding: "1.5rem", textAlign: "center" }}>
-        <h2 className="font-serif" style={{ fontSize: "1.125rem", fontWeight: 700, color: "var(--ink-text)", margin: 0 }}>
+        <h2 className="ddp-display" style={{ fontSize: "1.125rem", color: "var(--ink-text)", margin: 0 }}>
           Zelf aan de slag met jullie bruiloft?
         </h2>
         <p className="text-sm mt-1 mb-4" style={{ color: "var(--ink-muted)" }}>

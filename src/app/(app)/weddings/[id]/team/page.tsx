@@ -154,7 +154,7 @@ export default function TeamPage() {
           ← {t.tabs.overview}
         </Link>
         <div className="mt-4">
-          <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tm.title}</h1>
+          <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tm.title}</h1>
           <p className="text-sm mt-0.5" style={{ color: "var(--muted)" }}>
             {tm.sub} {weddingTitle}
           </p>
@@ -180,7 +180,7 @@ export default function TeamPage() {
               <>
                 <ShieldAvatar photoUrl={wv.vendor.photoUrl} clipId={wv.vendor.id} size={40} />
                 <div style={{ flex: "1 1 200px", minWidth: 0 }}>
-                  <h3 className="font-serif" style={{ fontWeight: 700, fontSize: "var(--text-lg)", color: "var(--foreground)" }}>
+                  <h3 className="ddp-display" style={{ fontSize: "var(--text-lg)", color: "var(--foreground)" }}>
                     {wv.vendor.name}
                   </h3>
                   <div style={{ fontSize: "var(--text-sm)", color: "var(--muted)", textTransform: "capitalize", marginTop: "1px" }}>
@@ -291,11 +291,11 @@ export default function TeamPage() {
               const roleLabel = m.role === "couple" ? "Bruidspaar" : m.role === "planner" ? "Trouwplanner" : m.role === "admin" ? "Beheerder" : "Teamlid";
               return (
                 <div key={m.id} className="dash-row">
-                  <div className="font-serif" style={{ width: "2.25rem", height: "2.25rem", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontWeight: 700, fontSize: "var(--text-lg)", background: "var(--gold)", color: "var(--ink)" }}>
+                  <div className="ddp-display" style={{ width: "2.25rem", height: "2.25rem", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontWeight: 700, fontSize: "var(--text-lg)", background: "var(--gold)", color: "var(--ink)" }}>
                     {m.name.charAt(0)}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="font-serif" style={{ fontWeight: 700, fontSize: "var(--text-lg)", color: "var(--foreground)" }}>{m.name}</div>
+                    <div className="ddp-display" style={{ fontWeight: 700, fontSize: "var(--text-lg)", color: "var(--foreground)" }}>{m.name}</div>
                     <div style={{ fontSize: "var(--text-sm)", color: "var(--muted)", marginTop: "1px" }}>
                       {roleLabel}{m.email && ` · ${m.email}`}
                     </div>

@@ -1,4 +1,5 @@
 "use client";
+import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { X, Check, MapPin, Briefcase, Plus } from "lucide-react";
 import { useLang } from "@/components/LangProvider";
@@ -116,11 +117,10 @@ function Modal({ onClose, children }: { onClose: () => void; children: React.Rea
   }, [onClose]);
 
   return (
-    <div
+    <SpatialOverlay onDismiss={onClose}
       onClick={onClose}
       style={{
         position: "fixed", inset: 0, zIndex: 100,
-        background: "rgba(28,43,36,0.45)",
         display: "flex", alignItems: "flex-end", justifyContent: "center",
         padding: 0,
       }}
@@ -130,19 +130,16 @@ function Modal({ onClose, children }: { onClose: () => void; children: React.Rea
         onClick={e => e.stopPropagation()}
         className="ddp-modal-panel ddp-modal-panel--form"
         style={{
-          background: "var(--background)",
           width: "100%",
           maxWidth: "480px",
           maxHeight: "88vh",
           overflowY: "auto",
-          borderRadius: "20px 20px 0 0",
-          boxShadow: "0 -8px 40px rgba(0,0,0,0.25)",
           padding: "1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom))",
         }}
       >
         {children}
       </div>
-    </div>
+    </SpatialOverlay>
   );
 }
 
@@ -172,7 +169,7 @@ function ItemForm({ init, vendors, onSave, onCancel, saving, t }: {
   return (
     <Modal onClose={onCancel}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "var(--space-6)" }}>
-        <h3 style={{ fontSize: "var(--text-xl)", fontWeight: 700 }}>
+        <h3 style={{ fontSize: "var(--text-xl)" }}>
           {init.title ? td.editItem : td.addItem}
         </h3>
         <button onClick={onCancel} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted-light)", padding: "4px", display: "flex" }}>

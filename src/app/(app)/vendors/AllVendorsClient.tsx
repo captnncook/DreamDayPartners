@@ -13,7 +13,7 @@ export default function AllVendorsClient({ weddings }: { weddings: WeddingWithVe
   return (
     <div className="p-8 max-w-3xl mx-auto">
       <div className="mb-8">
-        <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{t.vendors.allVendorsTitle}</h1>
+        <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{t.vendors.allVendorsTitle}</h1>
         <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>
           {t.vendors.summary
             .replace("{n}", String(total)).replace("{s}", total !== 1 ? "s" : "")
@@ -39,7 +39,7 @@ export default function AllVendorsClient({ weddings }: { weddings: WeddingWithVe
                 {w.vendors.map((wv) => (
                   <div key={wv.id} className="dash-row">
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <span className="font-serif" style={{ fontSize: "var(--text-lg)", fontWeight: 700, color: "var(--foreground)" }}>{wv.vendor.name}</span>
+                      <span className="ddp-display" style={{ fontSize: "var(--text-lg)", fontWeight: 700, color: "var(--foreground)" }}>{wv.vendor.name}</span>
                       <span className="capitalize" style={{ fontSize: "var(--text-xs)", fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--muted)", marginLeft: "var(--space-4)" }}>
                         {wv.vendor.category}
                       </span>

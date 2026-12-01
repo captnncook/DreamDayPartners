@@ -77,7 +77,7 @@ export default function DocumentsClient() {
     <div className="p-6 max-w-6xl mx-auto">
       <div className="flex items-end justify-between flex-wrap gap-3 mb-6">
         <div>
-          <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{ad.pageTitle}</h1>
+          <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{ad.pageTitle}</h1>
           <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{ad.subtitle}</p>
         </div>
         <button onClick={() => setShowStorage((s) => !s)} className="ddp-btn-secondary text-sm" style={{ padding: "0.5rem 1rem" }}>
@@ -103,7 +103,7 @@ export default function DocumentsClient() {
                   <div key={w.weddingId} className="dash-row" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.375rem" }}>
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
-                        <span className="font-serif text-sm truncate" style={{ fontWeight: 700 }}>{w.title}</span>
+                        <span className="ddp-display text-sm truncate" style={{ fontWeight: 700 }}>{w.title}</span>
                         <span className="text-xs ml-2" style={{ color: "var(--muted)" }}>{w.weddingCode}</span>
                       </div>
                       <div className="text-xs flex-shrink-0 text-right" style={{ color: "var(--foreground)", fontWeight: 600 }}>

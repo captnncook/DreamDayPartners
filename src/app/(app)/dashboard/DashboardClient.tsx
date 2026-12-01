@@ -1,5 +1,6 @@
 "use client";
 
+import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -128,7 +129,7 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
       {/* Header */}
       <div className="mb-8" style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: "var(--space-5)" }}>
         <div>
-          <h1 className="font-serif" style={{ fontSize: "clamp(1.5rem, 5vw, 2.125rem)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>
+          <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>
             {greeting}
           </h1>
           <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>
@@ -156,7 +157,7 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
         <section className="mb-8" style={{ background: "var(--sand)", borderLeft: "3px solid var(--gold)", borderRadius: "0 var(--radius-md) var(--radius-md) 0", padding: "1.25rem 1.5rem" }}>
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div>
-              <div className="font-serif" style={{ fontSize: "var(--text-xl)", fontWeight: 700, color: "var(--foreground)" }}>
+              <div className="ddp-display" style={{ fontSize: "var(--text-xl)", fontWeight: 700, color: "var(--foreground)" }}>
                 {t.dashboardPage.vendorLimitTitle.replace("{n}", String(vendorWeddingLimitInfo.limit))}
               </div>
               <p style={{ fontSize: "var(--text-base)", color: "var(--muted)", marginTop: "2px" }}>
@@ -179,7 +180,7 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
               const busy = processingRequest === r.id;
               return (
                 <div key={r.id} style={{ borderLeft: "3px solid var(--gold)", background: "var(--sand)", borderRadius: "0 var(--radius-md) var(--radius-md) 0", padding: "1rem 1.25rem" }}>
-                  <div className="font-serif" style={{ fontSize: "var(--text-2xl)", fontWeight: 700, color: "var(--foreground)" }}>{r.weddingTitle}</div>
+                  <div className="ddp-display" style={{ fontSize: "var(--text-2xl)", fontWeight: 700, color: "var(--foreground)" }}>{r.weddingTitle}</div>
                   <div style={{ fontSize: "var(--text-sm)", color: "var(--muted)", marginTop: "2px" }}>
                     {r.weddingVenue ? `${r.weddingVenue} · ` : ""}{formatDateRange(new Date(r.weddingDate), r.weddingEndDate ? new Date(r.weddingEndDate) : null)}
                   </div>
@@ -214,10 +215,10 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
       {/* Vandaag: trouwdag (leverancier) */}
       {user.role === "vendor" && weddings.filter((w) => w.days === 0).map((w) => (
         <section key={w.id} className="mb-8">
-          <div style={{ background: "var(--ink)", color: "var(--ink-text)", borderRadius: "var(--radius-lg)", padding: "1.25rem 1.5rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-6)", flexWrap: "wrap" }}>
+          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--foreground)", borderRadius: "var(--radius-lg)", padding: "1.25rem 1.5rem", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-6)", flexWrap: "wrap" }}>
             <div>
-              <div style={{ fontSize: "var(--text-xs)", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--gold)" }}>{t.dashboardPage.today}</div>
-              <div className="font-serif" style={{ fontSize: "var(--text-3xl)", fontWeight: 700, marginTop: "2px" }}>{w.title}</div>
+              <div style={{ fontSize: "var(--text-xs)", fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--gold-deep)" }}>{t.dashboardPage.today}</div>
+              <div className="ddp-display" style={{ fontSize: "var(--text-3xl)", fontWeight: 700, marginTop: "2px" }}>{w.title}</div>
               {w.venue && <div style={{ fontSize: "var(--text-base)", color: "var(--ink-muted)", marginTop: "2px" }}>{w.venue}</div>}
             </div>
             <Link
@@ -246,7 +247,7 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
                 <Link key={`${d.wvId}-${d.label}`} href={`/weddings/${d.weddingId}/vendors/${d.wvId}`} className="dash-row">
                   <div className="flex-1 min-w-0">
                     <div className="text-sm" style={{ fontWeight: 600 }}>
-                      {d.label} <span className="font-serif" style={{ fontWeight: 700 }}>{d.vendorName}</span>
+                      {d.label} <span className="ddp-display" style={{ fontWeight: 700 }}>{d.vendorName}</span>
                     </div>
                     <div className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>{formatDate(d.due)}</div>
                   </div>
@@ -310,11 +311,11 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
       {user.role === "couple" && weddings[0] && (
         <section className="mb-6">
           <div className="ddp-card text-center" style={{ background: "var(--sand)", borderColor: "var(--gold-light)" }}>
-            <p className="font-serif text-sm mb-1" style={{ color: "var(--muted)" }}>{t.dashboardPage.countdownLabel}</p>
-            <div style={{ fontSize: "3.5rem", fontWeight: 700, letterSpacing: "-0.05em", lineHeight: 1, color: "var(--gold-deep)", marginBottom: "4px" }}>
+            <p className="ddp-display text-sm mb-1" style={{ color: "var(--muted)" }}>{t.dashboardPage.countdownLabel}</p>
+            <div className="ddp-number" style={{ color: "var(--gold-deep)", marginBottom: "var(--space-1)" }}>
               {Math.max(0, weddings[0].days)}
             </div>
-            <div className="font-serif" style={{ fontSize: "0.9rem", color: "var(--muted)" }}>{t.dashboardPage.daysUntilDreamDay}</div>
+            <div className="ddp-display" style={{ fontSize: "0.9rem", color: "var(--muted)" }}>{t.dashboardPage.daysUntilDreamDay}</div>
             <div className="mt-4 pt-4" style={{ borderTop: "1px solid var(--gold-light)" }}>
               <div className="flex justify-between text-sm mb-2">
                 <span style={{ color: "var(--muted)" }}>{t.dashboardPage.dateLabel}</span>
@@ -353,7 +354,7 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
             {reviewVendors.map((v) => (
               <div key={v.wvId} className="dash-row">
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="font-serif" style={{ fontSize: "var(--text-lg)", fontWeight: 700, color: "var(--foreground)" }}>{v.name}</div>
+                  <div className="ddp-display" style={{ fontSize: "var(--text-lg)", fontWeight: 700, color: "var(--foreground)" }}>{v.name}</div>
                   <div style={{ fontSize: "var(--text-sm)", color: "var(--muted)", textTransform: "capitalize" }}>{v.category}</div>
                 </div>
                 <div className="flex items-center gap-3 flex-shrink-0">
@@ -462,13 +463,15 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       <Link
                         href={`/weddings/${task.weddingId}/tasks`}
-                        style={{ padding: "5px", borderRadius: "6px", color: "var(--muted)", display: "flex" }}
+                        aria-label={`${t.tasks.title}: ${task.title}`}
+                        className="ddp-icon-button text-muted"
                       >
                         <ChevronRight className="w-4 h-4" />
                       </Link>
                       <button
                         onClick={() => deleteTask(task.id, task.weddingId)}
-                        style={{ padding: "5px", borderRadius: "6px", color: "var(--muted)", background: "none", border: "none", cursor: "pointer", display: "flex" }}
+                        aria-label={`${t.dashboardPage.confirmDeleteTask} ${task.title}`}
+                        className="ddp-icon-button text-muted"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -545,7 +548,7 @@ function AdminOverview({ t }: { t: T }) {
         <StatInline value={loginsToday} label={t.dashboardPage.loginsToday} />
         <StatInline value={loginsWeek} label={t.dashboardPage.loginsWeek} />
         <Link href="/admin/errors" style={{ textDecoration: "none" }}>
-          <span className="font-serif" style={{ fontSize: "var(--text-4xl)", fontWeight: 700, letterSpacing: "-0.01em", color: openErrorCount > 0 ? "var(--gold-deep)" : "var(--foreground)" }}>{openErrorCount}</span>
+          <span className="ddp-display" style={{ fontSize: "var(--text-4xl)", fontWeight: 700, letterSpacing: "-0.01em", color: openErrorCount > 0 ? "var(--gold-deep)" : "var(--foreground)" }}>{openErrorCount}</span>
           <span style={{ display: "block", fontSize: "var(--text-2xs)", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginTop: "1px" }}>{t.dashboardPage.errorsThisWeek}</span>
         </Link>
       </div>
@@ -559,7 +562,7 @@ function AdminOverview({ t }: { t: T }) {
             {topVendors.map((v) => (
               <Link key={v.id} href={`/leveranciers/${v.id}`} className="dash-row">
                 <div className="flex-1 min-w-0">
-                  <div className="font-serif text-sm truncate" style={{ fontWeight: 700, color: "var(--foreground)" }}>{v.name}</div>
+                  <div className="ddp-display text-sm truncate" style={{ fontWeight: 700, color: "var(--foreground)" }}>{v.name}</div>
                   <div className="text-xs capitalize" style={{ color: "var(--muted)" }}>{v.category}</div>
                 </div>
                 <div className="text-sm flex-shrink-0" style={{ fontWeight: 700, color: "var(--gold-deep)" }}>{v.viewCount}</div>
@@ -594,7 +597,7 @@ function AdminOverview({ t }: { t: T }) {
 function StatInline({ value, label }: { value: number; label: string }) {
   return (
     <div style={{ textAlign: "right" }}>
-      <span className="font-serif" style={{ fontSize: "var(--text-4xl)", fontWeight: 700, color: "var(--foreground)", letterSpacing: "-0.01em" }}>{value}</span>
+      <span className="ddp-number">{value}</span>
       <span style={{ display: "block", fontSize: "var(--text-2xs)", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginTop: "1px" }}>{label}</span>
     </div>
   );
@@ -608,7 +611,7 @@ function NextWeddingHero({ wedding, t }: { wedding: Wedding; t: T }) {
       <div className="ddp-section-label mb-2">{t.dashboardPage.nextWeddingLabel}</div>
       <div className="dash-hero" style={{ padding: "1.75rem", display: "flex", alignItems: "center", gap: "var(--space-8)", flexWrap: "wrap" }}>
         <div style={{ flex: 1, minWidth: "180px" }}>
-          <div className="font-serif" style={{ fontSize: "var(--text-4xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--ink-text)" }}>
+          <div className="ddp-display" style={{ fontSize: "var(--type-card)", letterSpacing: "-0.01em", color: "var(--ink-text)" }}>
             {wedding.title}
           </div>
           <div style={{ fontSize: "var(--text-base)", color: "var(--ink-muted)", marginTop: "0.3rem" }}>
@@ -617,7 +620,7 @@ function NextWeddingHero({ wedding, t }: { wedding: Wedding; t: T }) {
         </div>
 
         <div style={{ textAlign: "right" }}>
-          <div className="font-serif" style={{ fontSize: "2.75rem", fontWeight: 700, lineHeight: 1, color: urgent ? "var(--gold)" : "var(--ink-text)", letterSpacing: "-0.02em" }}>
+          <div className="ddp-number" style={{ color: urgent ? "var(--gold-deep)" : "var(--ink-text)" }}>
             {wedding.days}
           </div>
           <div style={{ fontSize: "var(--text-2xs)", color: "var(--ink-muted)", textTransform: "uppercase", letterSpacing: "0.08em", marginTop: "2px" }}>
@@ -652,7 +655,7 @@ function WeddingRow({ wedding, t }: { wedding: Wedding; t: T }) {
       </div>
 
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="font-serif" style={{ fontSize: "var(--text-xl)", fontWeight: 700, color: "var(--foreground)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+        <div className="ddp-display" style={{ fontSize: "var(--text-xl)", fontWeight: 700, color: "var(--foreground)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
           {wedding.title}
         </div>
         {wedding.venue && (
@@ -688,7 +691,7 @@ function StarPicker({ value, onChange, t }: { value: number; onChange: (v: numbe
           key={n}
           type="button"
           onClick={() => onChange(n)}
-          style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: "var(--text-3xl)", lineHeight: 1, color: "var(--gold)" }}
+          style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: "var(--text-3xl)", lineHeight: 1, color: "var(--gold-deep)" }}
           aria-label={t.dashboardPage.starsAriaLabel.replace("{n}", String(n))}
         >
           {n <= value ? "★" : "☆"}
@@ -736,15 +739,15 @@ function ReviewModal({
   }
 
   return (
-    <div
-      style={{ position: "fixed", inset: 0, zIndex: 200, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}
+    <SpatialOverlay onDismiss={onClose}
+      style={{ position: "fixed", inset: 0, zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{ background: "var(--background)", borderRadius: "16px", padding: "1.75rem", maxWidth: "420px", width: "100%", boxShadow: "0 24px 64px rgba(0,0,0,0.3)" }}
+        style={{ padding: "1.75rem", maxWidth: "420px", width: "100%", }}
       >
-        <h2 className="font-serif" style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: "var(--space-1)" }}>{t.dashboardPage.reviewModalTitle.replace("{name}", target.name)}</h2>
+        <h2 className="ddp-display" style={{ fontSize: "1.125rem", marginBottom: "var(--space-1)" }}>{t.dashboardPage.reviewModalTitle.replace("{name}", target.name)}</h2>
         <p style={{ fontSize: "var(--text-base)", color: "var(--muted)", marginBottom: "var(--space-7)" }}>{t.dashboardPage.reviewModalSub}</p>
 
         <div className="flex flex-col gap-3 mb-4">
@@ -778,7 +781,7 @@ function ReviewModal({
           <button onClick={onClose} className="ddp-btn-secondary">{t.common.cancel}</button>
         </div>
       </div>
-    </div>
+    </SpatialOverlay>
   );
 }
 

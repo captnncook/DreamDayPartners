@@ -110,7 +110,7 @@ export default function MijnBruiloftenPage() {
     <div style={{ maxWidth: "760px", margin: "0 auto", padding: "2rem 1.25rem 4rem" }}>
       <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
         <div>
-          <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tm.title}</h1>
+          <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tm.title}</h1>
           <p style={{ fontSize: "var(--text-md)", color: "var(--muted)", marginTop: "2px" }}>
             {tm.intro}
           </p>
@@ -132,7 +132,7 @@ export default function MijnBruiloftenPage() {
       {/* Form */}
       {showForm && (
         <form onSubmit={handleSubmit} className="ddp-card mb-6" style={{ padding: "1.5rem" }}>
-          <h2 style={{ fontSize: "var(--text-xl)", fontWeight: 700, marginBottom: "var(--space-7)" }}>{tm.formTitle}</h2>
+          <h2 style={{ fontSize: "var(--text-xl)", marginBottom: "var(--space-7)" }}>{tm.formTitle}</h2>
           <div style={{ display: "grid", gap: "var(--space-6)" }}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-5)" }}>
               <label style={{ fontSize: "var(--text-sm)", fontWeight: 600 }}>
@@ -191,7 +191,7 @@ export default function MijnBruiloftenPage() {
                 onClick={() => { if (canOpen && invite.weddingId) window.location.href = `/weddings/${invite.weddingId}`; }}>
                 <div style={{ display: "flex", alignItems: "flex-start", gap: "var(--space-6)", width: "100%" }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div className="font-serif" style={{ fontWeight: 700, fontSize: "var(--text-xl)" }}>
+                    <div className="ddp-display" style={{ fontWeight: 700, fontSize: "var(--text-xl)" }}>
                       {invite.weddingTitle ?? dateLabel}
                     </div>
                     <div style={{ fontSize: "var(--text-base)", color: "var(--muted)", marginTop: "2px" }}>

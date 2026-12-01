@@ -115,18 +115,18 @@ export default function RsvpPage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "var(--background)", display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem 1rem" }}>
-      <div style={{ maxWidth: "480px", width: "100%", background: "white", borderRadius: "20px", boxShadow: "0 4px 32px rgba(0,0,0,0.08)", overflow: "hidden" }}>
-        <div style={{ position: "relative", background: "linear-gradient(150deg, var(--ink) 0%, var(--ink-mid) 100%)", padding: "2rem 2rem 1.75rem", textAlign: "center" }}>
+      <div className="ddp-card-glass w-full max-w-[480px] overflow-hidden">
+        <div className="ddp-light-panel" style={{ position: "relative", padding: "2rem 2rem 1.75rem", textAlign: "center" }}>
           {LangToggle}
-          <h1 className="font-serif" style={{ fontSize: "var(--text-5xl)", fontWeight: 700, color: "var(--ink-text)", marginBottom: "var(--space-2)" }}>{wedding?.title}</h1>
-          <p style={{ color: "var(--gold)", marginBottom: "0.125rem", textTransform: "capitalize", fontSize: "var(--text-md)", fontWeight: 600 }}>{weddingDate}</p>
+          <h1 className="ddp-display" style={{ color: "var(--ink-text)", marginBottom: "var(--space-2)" }}>{wedding?.title}</h1>
+          <p style={{ color: "var(--gold-deep)", marginBottom: "0.125rem", textTransform: "capitalize", fontSize: "var(--text-md)", fontWeight: 600 }}>{weddingDate}</p>
           {wedding?.venue && <p style={{ color: "var(--ink-muted)", fontSize: "var(--text-base)" }}>{wedding.venue}</p>}
         </div>
 
         <div style={{ padding: "2rem" }}>
           {submitted ? (
             <div style={{ padding: "1.5rem 0", textAlign: "center" }}>
-              <h2 className="font-serif" style={{ fontSize: "var(--text-3xl)", fontWeight: 700, color: "var(--foreground)" }}>{t.thanks}</h2>
+              <h2 className="ddp-display" style={{ fontSize: "var(--text-3xl)", color: "var(--foreground)" }}>{t.thanks}</h2>
               <p style={{ color: "var(--muted)", marginTop: "var(--space-3)", fontSize: "0.9rem" }}>
                 {t.confirmedThanks} {email}.
               </p>

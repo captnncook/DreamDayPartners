@@ -140,14 +140,14 @@ export default function DmChat({ conversationId, currentUserId, otherUser, initi
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", maxWidth: "600px", margin: "0 auto" }}>
+    <div className="ddp-chat-detail mx-auto flex max-w-[600px] flex-col">
       {/* Header */}
       <div style={{
         display: "flex", alignItems: "center", gap: "0.875rem",
         padding: "1rem 1.25rem", borderBottom: "1px solid var(--border)",
         background: "var(--card)", position: "sticky", top: 0, zIndex: 10,
       }}>
-        <Link href="/dm" aria-label={td.backToConversations} style={{ color: "var(--muted)", display: "flex", alignItems: "center" }}>
+        <Link href="/dm" aria-label={td.backToConversations} className="ddp-icon-button text-muted">
           <ArrowLeft className="w-5 h-5" />
         </Link>
         {otherUser.role === "vendor" ? (
@@ -162,7 +162,7 @@ export default function DmChat({ conversationId, currentUserId, otherUser, initi
           </div>
         )}
         <div>
-          <div style={{ fontWeight: 700, fontSize: "var(--text-lg)", letterSpacing: "-0.01em" }}>{otherUser.name}</div>
+          <h1 data-spatial-detail className="text-lg" style={{ fontSize: "var(--type-card)" }}>{otherUser.name}</h1>
           <div style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>{otherUser.label ?? ROLE_LABELS[otherUser.role] ?? otherUser.role}</div>
         </div>
       </div>
@@ -214,13 +214,10 @@ export default function DmChat({ conversationId, currentUserId, otherUser, initi
           onChange={e => setInput(e.target.value)}
           onKeyDown={onKey}
           placeholder={td.messagePlaceholderDots}
+          aria-label={td.messagePlaceholderDots}
           rows={1}
-          style={{
-            flex: 1, padding: "0.625rem 0.875rem", borderRadius: "1.25rem",
-            border: "1px solid var(--border)", fontSize: "var(--text-lg)",
-            resize: "none", background: "var(--accent)", color: "var(--foreground)",
-            outline: "none", lineHeight: 1.4, maxHeight: "120px", overflowY: "auto",
-          }}
+          className="ddp-input min-w-0 flex-1 resize-none"
+          style={{ lineHeight: 1.4, maxHeight: "120px", overflowY: "auto" }}
           onInput={e => {
             const el = e.currentTarget;
             el.style.height = "auto";
@@ -231,12 +228,11 @@ export default function DmChat({ conversationId, currentUserId, otherUser, initi
           onClick={send}
           disabled={!input.trim() || sending}
           aria-label={td.sendMessageAria}
+          className="ddp-icon-button shrink-0"
           style={{
-            width: "2.5rem", height: "2.5rem", borderRadius: "50%",
             background: input.trim() ? "var(--primary)" : "var(--border)",
             border: "none", cursor: input.trim() ? "pointer" : "default",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            transition: "background 0.15s", flexShrink: 0,
+            transition: "background var(--transition-fast)",
           }}
         >
           <Send className="w-4 h-4" style={{ color: "white" }} />

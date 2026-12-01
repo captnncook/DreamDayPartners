@@ -1,5 +1,6 @@
 "use client";
 
+import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Plus, X } from "lucide-react";
@@ -163,7 +164,7 @@ export default function DreamTeamPage() {
   return (
     <div style={{ maxWidth: "860px", margin: "0 auto", padding: "2rem 1.25rem 4rem" }}>
       <div className="mb-8">
-        <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{t.dreamTeam.title}</h1>
+        <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{t.dreamTeam.title}</h1>
         <p style={{ fontSize: "var(--text-md)", color: "var(--muted)", marginTop: "4px" }}>
           {t.dreamTeam.subtitle}
         </p>
@@ -215,10 +216,9 @@ export default function DreamTeamPage() {
 
       {/* Confirmation dialog */}
       {confirmMember && (
-        <div
+        <SpatialOverlay onDismiss={() => { if (!removing) setConfirmMember(null); }}
           style={{
             position: "fixed", inset: 0, zIndex: 50,
-            background: "rgba(0,0,0,0.45)",
             display: "flex", alignItems: "center", justifyContent: "center",
             padding: "1rem",
           }}
@@ -227,15 +227,12 @@ export default function DreamTeamPage() {
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              background: "var(--card, #fff)",
-              borderRadius: "16px",
               padding: "2rem",
               maxWidth: "380px",
               width: "100%",
-              boxShadow: "0 8px 32px rgba(0,0,0,0.18)",
             }}
           >
-            <h2 style={{ fontSize: "1.125rem", fontWeight: 700, marginBottom: "var(--space-3)" }}>
+            <h2 style={{ fontSize: "1.125rem", marginBottom: "var(--space-3)" }}>
               {t.dreamTeam.removeConfirmTitle}
             </h2>
             <p style={{ fontSize: "0.9rem", color: "var(--muted)", marginBottom: "var(--space-8)", lineHeight: 1.5 }}>
@@ -268,7 +265,7 @@ export default function DreamTeamPage() {
               </button>
             </div>
           </div>
-        </div>
+        </SpatialOverlay>
       )}
     </div>
   );

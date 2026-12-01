@@ -67,14 +67,14 @@ export default function Sidebar({ user }: SidebarProps) {
     .toUpperCase();
 
   return (
-    <aside className="ddp-sidebar" style={{ background: "var(--ink)" }}>
+    <aside className="ddp-sidebar ddp-light-panel">
       {/* Logo */}
       <div className="px-5 py-4" style={{ borderBottom: "1px solid var(--ink-line)" }}>
         <Link href="/dashboard" className="flex items-center gap-2.5">
-          <Image src="/images/logo-wit.svg" alt="DreamDay Platform" width={30} height={30} className="flex-shrink-0" />
+          <Image src="/images/logo.svg" alt="DreamDay Platform" width={30} height={30} className="flex-shrink-0" />
           <div className="min-w-0">
             <div className="font-bold text-sm leading-none" style={{ color: "var(--ink-text)", letterSpacing: "-0.02em" }}>DreamDay</div>
-            <div className="font-serif text-xs leading-none mt-0.5" style={{ color: "var(--gold)", fontSize: "0.7rem" }}>Platform</div>
+            <div className="ddp-display text-xs leading-none mt-0.5" style={{ color: "var(--gold-deep)", fontSize: "0.7rem" }}>Platform</div>
           </div>
         </Link>
       </div>
@@ -91,7 +91,7 @@ export default function Sidebar({ user }: SidebarProps) {
             {user.isPremium && (
               <div
                 className="text-xs font-semibold mt-0.5"
-                style={{ color: "var(--gold)", letterSpacing: "0.02em" }}
+                style={{ color: "var(--gold-deep)", letterSpacing: "0.02em" }}
               >
                 Premium
               </div>
@@ -109,7 +109,7 @@ export default function Sidebar({ user }: SidebarProps) {
             (item.href === "/leveranciers/mijn-profiel" && pathname.startsWith("/leveranciers/"));
           const showBadge = item.href === "/dm" && unreadCount > 0;
           return (
-            <Link key={item.href} href={item.href} className={`ddp-nav-item-dark${active ? " active" : ""}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={`ddp-nav-item${active ? " active" : ""}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <span>{item.label}</span>
               {showBadge && (
                 <span
@@ -138,14 +138,14 @@ export default function Sidebar({ user }: SidebarProps) {
 
       {/* Language + Logout + Website */}
       <div className="px-3 py-3" style={{ borderTop: "1px solid var(--ink-line)" }}>
-        <Link href="/" className="ddp-nav-item-dark w-full text-left">
+        <Link href="/" className="ddp-nav-item w-full text-left">
           {t.nav.toWebsite}
         </Link>
-        <button onClick={toggle} className="ddp-nav-item-dark w-full text-left mt-0.5">
+        <button onClick={toggle} className="ddp-nav-item w-full text-left mt-0.5">
           <Globe className="w-4 h-4 flex-shrink-0" />
           <span>{t.common.switchLang}</span>
         </button>
-        <button onClick={handleLogout} className="ddp-nav-item-dark w-full text-left mt-0.5">
+        <button onClick={handleLogout} className="ddp-nav-item w-full text-left mt-0.5">
           <LogOut className="w-4 h-4 flex-shrink-0" />
           {n.logout}
         </button>

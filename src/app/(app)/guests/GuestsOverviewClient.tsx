@@ -31,7 +31,7 @@ export default function GuestsOverviewClient({
   return (
     <div className="p-8 max-w-3xl mx-auto">
       <div className="mb-8">
-        <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tg.title}</h1>
+        <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tg.title}</h1>
         <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{tg.overviewSubtitle.replace("{n}", String(totalGuests)).replace("{m}", String(totalConfirmed))}</p>
       </div>
 
@@ -44,7 +44,7 @@ export default function GuestsOverviewClient({
           {weddings.map((w) => (
             <Link key={w.id} href={`/weddings/${w.id}/guests`} className="dash-row" style={{ padding: "1.125rem 0.25rem" }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="font-serif" style={{ fontSize: "var(--text-2xl)", fontWeight: 700, color: "var(--foreground)" }}>{w.title}</div>
+                <div className="ddp-display" style={{ fontSize: "var(--text-2xl)", fontWeight: 700, color: "var(--foreground)" }}>{w.title}</div>
                 <div className="flex items-center gap-4 mt-1.5 flex-wrap">
                   {(["confirmed", "invited", "no_response", "declined"] as const).map((status) => {
                     const count = w.counts[status];

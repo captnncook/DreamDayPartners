@@ -122,7 +122,7 @@ export default function TasksPage() {
       <div className="mb-6">
         <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{t.vendors.back}</Link>
         <div className="flex items-center justify-between mt-4 flex-wrap gap-3">
-          <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{t.tasks.title}</h1>
+          <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{t.tasks.title}</h1>
           <button onClick={() => setShowForm(!showForm)} className="ddp-btn-primary">
             {showForm ? t.tasks.cancel : t.tasks.addTaskBtn}
           </button>

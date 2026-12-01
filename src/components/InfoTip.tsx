@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useId, useState, useRef, useEffect } from "react";
 import { Info } from "lucide-react";
 
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
 // zelf de enige uitleg van een term die anders onverklaard blijft.
 export default function InfoTip({ label, text }: Props) {
   const [open, setOpen] = useState(false);
+  const id = useId();
   const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -31,12 +32,19 @@ export default function InfoTip({ label, text }: Props) {
       style={{ position: "relative", display: "inline-flex", alignItems: "center" }}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
+      onKeyDown={event => {
+        if (event.key === "Escape" && open) {
+          event.stopPropagation();
+          setOpen(false);
+        }
+      }}
     >
       <button
         type="button"
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((o) => !o); }}
         aria-label={label}
         aria-expanded={open}
+        aria-describedby={open ? id : undefined}
         style={{
           display: "inline-flex", alignItems: "center", justifyContent: "center",
           width: "var(--tap-target-min)", height: "var(--tap-target-min)",
@@ -46,20 +54,22 @@ export default function InfoTip({ label, text }: Props) {
       >
         <Info style={{ width: "14px", height: "14px" }} />
       </button>
-      {open && (
-        <span
+      <span
+          id={id}
+          className="ddp-spatial-menu ddp-anchored-popover"
+          data-open={open}
+          inert={!open}
           role="tooltip"
           style={{
-            position: "absolute", bottom: "calc(100% + 6px)", left: "50%", transform: "translateX(-50%)",
-            background: "var(--ink)", color: "var(--ink-text, #fff)", fontSize: "var(--text-sm)",
+            position: "absolute", bottom: "calc(100% + 6px)", left: "50%", translate: "-50% 0", transformOrigin: "bottom center",
+            border: "1px solid var(--border)", color: "var(--foreground)", fontSize: "var(--text-sm)",
             padding: "0.5rem 0.75rem", borderRadius: "8px", whiteSpace: "normal", width: "max-content",
-            maxWidth: "220px", textAlign: "left", boxShadow: "0 4px 16px rgba(0,0,0,0.18)", zIndex: 30,
+            maxWidth: "220px", textAlign: "left", zIndex: 30,
             lineHeight: 1.4, fontWeight: 400,
           }}
         >
           {text}
-        </span>
-      )}
+      </span>
     </span>
   );
 }

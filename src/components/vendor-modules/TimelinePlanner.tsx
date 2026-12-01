@@ -1,4 +1,5 @@
 "use client";
+import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState } from "react";
 import { Pencil, Trash2, Download } from "lucide-react";
 import type { TimelineBlockTemplate } from "@/lib/vendorTypeConfigs";
@@ -298,9 +299,9 @@ export default function TimelinePlanner({ blocks: initial, templates, weddingId,
       )}
 
       {showTemplateConfirm && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.35)", zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}>
-          <div style={{ background: "white", borderRadius: "16px", padding: "1.5rem", maxWidth: "380px", width: "100%", boxShadow: "0 24px 64px rgba(0,0,0,0.18)" }}>
-            <h3 style={{ fontWeight: 700, fontSize: "var(--text-xl)", marginBottom: "var(--space-3)" }}>Template toepassen?</h3>
+        <SpatialOverlay onDismiss={() => setShowTemplateConfirm(false)} style={{ position: "fixed", inset: 0, zIndex: 1000, display: "flex", alignItems: "center", justifyContent: "center", padding: "1rem" }}>
+          <div style={{ padding: "1.5rem", maxWidth: "380px", width: "100%", }}>
+            <h3 style={{ fontSize: "var(--text-xl)", marginBottom: "var(--space-3)" }}>Template toepassen?</h3>
             <p style={{ fontSize: "var(--text-md)", color: "var(--muted)", marginBottom: "var(--space-5)" }}>
               Dit voegt {templates.length} tijdblokken toe aan de tijdlijn. Bestaande items worden niet verwijderd.
             </p>
@@ -317,7 +318,7 @@ export default function TimelinePlanner({ blocks: initial, templates, weddingId,
               </button>
             </div>
           </div>
-        </div>
+        </SpatialOverlay>
       )}
 
       <div style={{ display: "grid", gap: "var(--space-3)" }}>

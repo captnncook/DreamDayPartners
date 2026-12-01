@@ -81,7 +81,7 @@ export default function WeddingWizardPage() {
           <div className="flex justify-center">
             <Image src="/images/logo.svg" alt="DreamDay Platform" width={56} height={56} />
           </div>
-          <h1 className="font-serif mt-3" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tw.heading}</h1>
+          <h1 className="ddp-display mt-3" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tw.heading}</h1>
           <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{tw.subheading}</p>
         </div>
 
@@ -143,7 +143,7 @@ export default function WeddingWizardPage() {
                 </div>
               </div>
               {form.partner1 && form.partner2 && (
-                <div className="font-serif p-3 rounded-xl text-center text-sm" style={{ fontWeight: 700, background: "var(--accent)", color: "var(--primary)" }}>
+                <div className="ddp-display p-3 rounded-xl text-center text-sm" style={{ fontWeight: 700, background: "var(--accent)", color: "var(--primary)" }}>
                   {tw.weddingOf.replace("{p1}", form.partner1).replace("{p2}", form.partner2)}
                 </div>
               )}

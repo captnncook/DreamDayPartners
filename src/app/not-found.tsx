@@ -4,9 +4,9 @@ import Image from "next/image";
 export default function NotFound() {
   return (
     <div
+      className="ddp-light-panel"
       style={{
         minHeight: "100vh",
-        background: "linear-gradient(150deg, var(--ink) 0%, var(--ink-mid) 100%)",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -16,16 +16,16 @@ export default function NotFound() {
       }}
     >
       <Link href="/" style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-3)", marginBottom: "var(--space-10)", textDecoration: "none" }}>
-        <Image src="/images/logo-wit.svg" alt="DreamDay Platform" width={28} height={28} />
+        <Image src="/images/logo.svg" alt="DreamDay Platform" width={28} height={28} />
         <span style={{ fontWeight: 700, fontSize: "0.9rem", letterSpacing: "-0.02em", color: "var(--ink-text)" }}>
-          DreamDay<span className="font-serif" style={{ color: "var(--gold)" }}> Platform</span>
+          DreamDay<span className="ddp-display" style={{ color: "var(--gold-deep)" }}> Platform</span>
         </span>
       </Link>
 
-      <div className="font-serif" style={{ fontSize: "6rem", fontWeight: 700, letterSpacing: "-0.02em", color: "var(--gold)", lineHeight: 1, marginBottom: "var(--space-6)" }}>
+      <div className="ddp-display" style={{ fontSize: "6rem", fontWeight: 700, letterSpacing: "-0.02em", color: "var(--gold-deep)", lineHeight: 1, marginBottom: "var(--space-6)" }}>
         404
       </div>
-      <h1 className="font-serif" style={{ fontSize: "var(--text-5xl)", fontWeight: 700, color: "var(--ink-text)", letterSpacing: "-0.01em", marginBottom: "var(--space-5)" }}>
+      <h1 className="ddp-display" style={{ color: "var(--ink-text)", letterSpacing: "-0.01em", marginBottom: "var(--space-5)" }}>
         Deze pagina bestaat niet
       </h1>
       <p style={{ fontSize: "var(--text-xl)", color: "var(--ink-muted)", lineHeight: 1.65, maxWidth: "360px", marginBottom: "2.5rem" }}>
@@ -41,7 +41,7 @@ export default function NotFound() {
         </Link>
         <Link
           href="/leveranciers"
-          className="ddp-btn-outline-ink"
+          className="ddp-btn-secondary"
           style={{ background: "transparent", border: "1px solid var(--ink-line)", color: "var(--ink-text)", fontWeight: 600, padding: "0.75rem 1.75rem", fontSize: "var(--text-lg)", borderRadius: "var(--radius-full)", textDecoration: "none" }}
         >
           Vind leveranciers

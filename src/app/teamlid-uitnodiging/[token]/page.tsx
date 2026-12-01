@@ -98,7 +98,7 @@ export default function TeamInviteAcceptPage() {
 
   return (
     <div style={{ maxWidth: "420px", margin: "0 auto", padding: "3rem 1.25rem" }}>
-      <h1 className="font-serif" style={{ fontSize: "var(--text-5xl)", fontWeight: 700, marginBottom: "var(--space-3)" }}>
+      <h1 className="ddp-display" style={{ marginBottom: "var(--space-3)" }}>
         Uitnodiging voor DreamDay
       </h1>
 

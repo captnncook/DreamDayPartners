@@ -33,7 +33,7 @@ export default function MyTasksClient({ tasks }: { tasks: Task[] }) {
     <div className="p-8 max-w-3xl mx-auto">
       <div className="flex items-end justify-between mb-8 flex-wrap gap-3">
         <div>
-          <h1 className="font-serif" style={{ fontSize: "var(--text-6xl)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--foreground)" }}>{t.tasks.myTasksTitle}</h1>
+          <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{t.tasks.myTasksTitle}</h1>
           <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{t.tasks.openDoneSummary.replace("{n}", String(open.length)).replace("{m}", String(done.length))}</p>
         </div>
       </div>
@@ -57,7 +57,7 @@ export default function MyTasksClient({ tasks }: { tasks: Task[] }) {
                     {task.title}
                   </span>
                   <div className="flex items-center gap-2.5 mt-1 flex-wrap text-xs" style={{ color: "var(--muted)" }}>
-                    <Link href={`/weddings/${task.weddingId}`} className="font-serif" style={{ fontWeight: 700, color: "var(--foreground)" }}>
+                    <Link href={`/weddings/${task.weddingId}`} className="ddp-display" style={{ fontWeight: 700, color: "var(--foreground)" }}>
                       {task.wedding.title}
                     </Link>
                     {!isDone && (

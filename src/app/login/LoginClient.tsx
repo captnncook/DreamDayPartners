@@ -44,14 +44,13 @@ export default function LoginClient({ requireAdminLogin, requireGoogleLink }: { 
 
   return (
     <div
-      className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden"
-      style={{ background: "linear-gradient(150deg, var(--ink) 0%, var(--ink-mid) 100%)" }}
+      className="ddp-light-panel min-h-screen flex items-center justify-center px-4 py-16 relative"
     >
       {/* Logo linksboven — terug naar home */}
       <Link href="/" className="fixed top-4 left-5 md:left-10 inline-flex items-center gap-2 z-20" style={{ textDecoration: "none" }}>
-        <Image src="/images/logo-wit.svg" alt="DreamDay Platform" width={26} height={26} />
+        <Image src="/images/logo.svg" alt="DreamDay Platform" width={26} height={26} />
         <span style={{ fontWeight: 700, fontSize: "0.9rem", letterSpacing: "-0.02em", color: "var(--ink-text)" }}>
-          DreamDay<span className="font-serif" style={{ color: "var(--gold)" }}> Platform</span>
+          DreamDay<span className="ddp-display" style={{ color: "var(--gold-deep)" }}> Platform</span>
         </span>
       </Link>
 
@@ -63,37 +62,18 @@ export default function LoginClient({ requireAdminLogin, requireGoogleLink }: { 
         {t.common.switchLang}
       </button>
 
-      {/* Zachte gouden gloed — geen decoratieve roze blob meer */}
-      <div
-        className="fixed top-0 right-0 w-[460px] h-[460px] rounded-full pointer-events-none"
-        style={{
-          background: "radial-gradient(circle, rgba(201,167,93,0.16) 0%, transparent 70%)",
-          transform: "translate(30%, -30%)",
-        }}
-      />
-
       <div className="w-full max-w-md relative z-10 animate-fade-in-up">
 
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-3 mb-3">
-            <Image src="/images/logo-wit.svg" alt="DreamDay Platform" width={44} height={44} />
-            <div className="text-left">
-              <div className="font-serif text-xl font-bold" style={{ color: "var(--ink-text)" }}>DreamDay</div>
-              <div className="text-sm font-medium" style={{ color: "var(--gold)" }}>Platform</div>
-            </div>
-          </Link>
-          <p className="text-sm" style={{ color: "var(--ink-muted)" }}>
-            {lo.logoTagline}
-          </p>
+        <div className="text-center mb-7">
+          <h1 className="mb-2">{lo.heading}</h1>
+          <p className="text-sm" style={{ color: "var(--muted)" }}>{lo.logoTagline}</p>
         </div>
 
         {/* OAuth buttons — bovenaan, meest voor de hand liggende manier om in te loggen */}
         <div className="flex flex-col gap-2 mb-4">
           <a
             href="/api/auth/google"
-            className="w-full py-2.5 text-sm flex items-center justify-center gap-2.5 no-underline"
-            style={{ textDecoration: "none", background: "var(--surface)", borderRadius: "var(--radius-full)", fontWeight: 600, color: "var(--foreground)" }}
+            className="ddp-btn-secondary w-full"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
               <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -106,8 +86,7 @@ export default function LoginClient({ requireAdminLogin, requireGoogleLink }: { 
           {APPLE_LOGIN_ENABLED && (
             <a
               href="/api/auth/apple"
-              className="w-full py-2.5 text-sm flex items-center justify-center gap-2.5 no-underline"
-              style={{ textDecoration: "none", background: "var(--surface)", borderRadius: "var(--radius-full)", fontWeight: 600, color: "var(--foreground)" }}
+              className="ddp-btn-secondary w-full"
             >
               <svg width="16" height="18" viewBox="0 0 814 1000" fill="currentColor">
                 <path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76 0-103.7 40.8-165.9 40.8s-105-43.4-150.3-109.7C199.4 718 128 583 128 462.9c0-0-96.5-197.9 0-288.2C174.5 128.4 221.2 128 224 128c6.8 0 25.5 2.5 31 4.1 25.3 7.3 51.9 27.7 72.9 44.6 24.9 20.1 49.2 54.3 57.7 87.5 7.7 30.9 9.6 62.9 5.8 95.5 48.8 9.4 115.7 7.5 162.1-45.5 19.3-22.1 35.6-55.1 41.5-86.2z"/>
@@ -125,37 +104,42 @@ export default function LoginClient({ requireAdminLogin, requireGoogleLink }: { 
         </div>
 
         {/* Email + wachtwoord inloggen */}
-        <div style={{ background: "var(--surface)", borderRadius: "var(--radius-lg)", boxShadow: "var(--shadow-md)", padding: "1.75rem" }} className="mt-4">
+        <div className="ddp-card ddp-card-glass mt-4">
           <h2 className="font-semibold text-sm mb-3">{lo.emailPasswordHeading}</h2>
           <form onSubmit={handleRealLogin} className="space-y-3">
-            <input
+            <label className="ddp-auth-field">
+              {lo.emailLabel}
+              <input
               type="email"
               required
               value={emailLogin}
               autoComplete="username"
               onChange={e => { setEmailLogin(e.target.value); setAdminCodeRequired(false); setAdminCode(""); }}
-              placeholder={lo.emailPlaceholder}
               className="ddp-input w-full"
-            />
-            <div className="relative">
+              />
+            </label>
+            <div className="ddp-auth-field">
+              <label htmlFor="login-password">{lo.passwordPlaceholder}</label>
+              <div className="relative">
               <input
+                id="login-password"
                 type={showPassword ? "text" : "password"}
                 required
                 value={passwordLogin}
                 autoComplete="current-password"
                 onChange={e => { setPasswordLogin(e.target.value); setAdminCodeRequired(false); setAdminCode(""); }}
-                placeholder={lo.passwordPlaceholder}
                 className="ddp-input w-full pr-10"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(s => !s)}
                 aria-label={showPassword ? t.signup.hidePassword : t.signup.showPassword}
-                className="absolute right-3 top-1/2 -translate-y-1/2"
+                className="ddp-icon-button absolute right-0 top-1/2 -translate-y-1/2"
                 style={{ color: "var(--muted)" }}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
+              </div>
             </div>
             {adminCodeRequired && (
               <label className="block text-sm font-medium">
@@ -175,7 +159,7 @@ export default function LoginClient({ requireAdminLogin, requireGoogleLink }: { 
               </label>
             )}
             {(realError || requireAdminLogin || requireGoogleLink) && (
-              <div className="text-sm p-2.5 rounded-lg" style={{ background: "var(--danger-bg)", color: "var(--danger)" }}>
+              <div role="alert" className="text-sm p-2.5 rounded-lg" style={{ background: "var(--danger-bg)", color: "var(--danger)" }}>
                 {realError || (requireAdminLogin ? lo.adminOAuthMessage : lo.googleLinkMessage)}
               </div>
             )}
@@ -188,17 +172,15 @@ export default function LoginClient({ requireAdminLogin, requireGoogleLink }: { 
           </form>
         </div>
 
-        {/* Register CTA — donker paneel met gouden knop, consistent met dash-hero */}
-        <div className="dash-hero text-center" style={{ padding: "1.5rem" }}>
-          <Image src="/images/logo-wit.svg" alt="DreamDay" width={36} height={36} className="mx-auto mb-3" />
-          <h2 className="font-serif font-bold mb-1" style={{ fontSize: "var(--text-2xl)", color: "var(--ink-text)" }}>{lo.registerHeading}</h2>
+        {/* Register CTA */}
+        <div className="mt-7 text-center">
+          <h2 className="ddp-display font-bold mb-1" style={{ fontSize: "var(--text-2xl)", color: "var(--ink-text)" }}>{lo.registerHeading}</h2>
           <p className="text-xs mb-4" style={{ color: "var(--ink-muted)" }}>
             {lo.registerSub}
           </p>
           <Link
             href="/aanmelden"
-            className="ddp-btn-gold w-full inline-flex items-center justify-center py-2.5 text-sm font-bold"
-            style={{ background: "var(--gold)", color: "var(--ink)", borderRadius: "var(--radius-full)" }}
+            className="ddp-btn-secondary"
           >
             {lo.registerBtn}
           </Link>
