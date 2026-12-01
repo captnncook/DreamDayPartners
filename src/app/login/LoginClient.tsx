@@ -8,9 +8,11 @@ import { APPLE_LOGIN_ENABLED } from "@/lib/featureFlags";
 import { useLang } from "@/components/LangProvider";
 import { Eye, EyeOff } from "lucide-react";
 
-export default function LoginClient({ requireAdminLogin, requireGoogleLink }: { requireAdminLogin: boolean; requireGoogleLink: boolean }) {
+export default function LoginClient({ requireAdminLogin, requireGoogleLink, googleError }: { requireAdminLogin: boolean; requireGoogleLink: boolean; googleError?: "failed" | "expired" }) {
   const { t, toggle } = useLang();
   const lo = t.login;
+  const loginNotice = requireAdminLogin ? lo.adminOAuthMessage : requireGoogleLink ? lo.googleLinkMessage :
+    googleError === "expired" ? lo.googleExpired : googleError === "failed" ? lo.googleFailed : "";
   const [emailLogin, setEmailLogin] = useState("");
   const [passwordLogin, setPasswordLogin] = useState("");
   const [adminCode, setAdminCode] = useState("");
@@ -158,9 +160,9 @@ export default function LoginClient({ requireAdminLogin, requireGoogleLink }: { 
                 />
               </label>
             )}
-            {(realError || requireAdminLogin || requireGoogleLink) && (
+            {(realError || loginNotice) && (
               <div role="alert" className="text-sm p-2.5 rounded-lg" style={{ background: "var(--danger-bg)", color: "var(--danger)" }}>
-                {realError || (requireAdminLogin ? lo.adminOAuthMessage : lo.googleLinkMessage)}
+                {realError || loginNotice}
               </div>
             )}
             <button type="submit" disabled={realLoading} className="ddp-btn-primary w-full py-2.5 text-sm">

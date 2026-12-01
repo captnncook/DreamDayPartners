@@ -7,8 +7,9 @@ import { beginGoogleOAuth } from "@/lib/google-oauth";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 async function GETImpl(req: NextRequest) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
-  if (!clientId || !process.env.GOOGLE_CLIENT_SECRET || !process.env.NEXT_PUBLIC_APP_URL) {
-    return NextResponse.json({ error: "Google OAuth niet geconfigureerd" }, { status: 503 });
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "");
+  if (!clientId || !process.env.GOOGLE_CLIENT_SECRET || !appUrl) {
+    return NextResponse.redirect(new URL("/login?error=google_configuration", appUrl || req.nextUrl.origin), 303);
   }
 
   const claimToken = req.nextUrl.searchParams.get("claim");
@@ -32,7 +33,7 @@ async function GETImpl(req: NextRequest) {
     const password = form?.get("password");
     const account = await prisma.user.findUnique({ where: { id: linkUser.id }, select: { passwordHash: true } });
     if (typeof password !== "string" || !account?.passwordHash || !(await compare(password, account.passwordHash))) {
-      return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/instellingen?google=failed`, 303);
+      return NextResponse.redirect(`${appUrl}/instellingen?google=failed`, 303);
     }
   }
   const { state, nonce, challenge } = await beginGoogleOAuth({
@@ -41,7 +42,7 @@ async function GETImpl(req: NextRequest) {
 
   const params = new URLSearchParams({
     client_id: clientId,
-    redirect_uri: `${process.env.NEXT_PUBLIC_APP_URL}/api/auth/google/callback`,
+    redirect_uri: `${appUrl}/api/auth/google/callback`,
     response_type: "code",
     scope: "openid email profile",
     prompt: "select_account",
