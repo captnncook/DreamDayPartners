@@ -9,6 +9,12 @@ import { Check, ArrowRight, ChevronDown, LogOut } from "lucide-react";
 import { useLang } from "@/components/LangProvider";
 import type { T } from "@/lib/i18n";
 
+const stepImages = [
+  "/images/Wild Heart Tales-25.webp",
+  "/images/homepage/planning-dashboard.webp",
+  "/images/homepage/wedding-timeline.webp",
+];
+
 type VendorStory = { value: string; label: string; pain: string; solution: string };
 
 /* ─── Sub-components ────────────────────────────────────── */
@@ -180,7 +186,7 @@ export default function LandingPage() {
           </span>
         </Link>
 
-        <div className="hidden md:flex items-center gap-0 flex-1 justify-center">
+        <div className="hidden lg:flex items-center gap-0 flex-1 justify-center">
           {[
             { href: "#hoe-het-werkt", label: l.nav.howItWorks },
             { href: "#prijzen",       label: l.nav.pricing },
@@ -239,8 +245,8 @@ export default function LandingPage() {
       <main>
       {/* ── Hero ─────────────────────────────────────────── */}
       <section className="relative overflow-hidden" style={{ background: "var(--gradient-hero)", minHeight: "min(76dvh, 840px)", display: "flex", alignItems: "center" }}>
-        <div className="w-full px-5 md:px-10 py-20 md:py-28" style={{ maxWidth: "clamp(1200px, 82vw, 1600px)", margin: "0 auto" }}>
-          <div className="flex flex-col lg:flex-row lg:items-center gap-12 lg:gap-16">
+        <div className="w-full px-5 py-12 md:px-10 md:py-16 lg:py-20" style={{ maxWidth: "clamp(1200px, 82vw, 1600px)", margin: "0 auto" }}>
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-12 xl:gap-16">
             {/* Text */}
             <div className="lg:w-1/2 animate-fade-in">
               <h1
@@ -285,15 +291,17 @@ export default function LandingPage() {
             </div>
 
             {/* Hero image */}
-            <div className="lg:w-1/2 animate-fade-in" style={{ animationDelay: "0.2s", position: "relative" }}>
-              <div style={{ borderRadius: "24px", overflow: "hidden", boxShadow: "var(--shadow-lg)", position: "relative" }}>
+            <div className="w-full min-w-0 animate-fade-in lg:w-1/2">
+              <div className={`landing-hero-media landing-hero-media--${audience}`}>
                 <Image
-                  src={audience === "couple" ? "/images/hero-bride-phone.png" : "/images/planner-outdoor.png"}
+                  src={audience === "couple"
+                    ? "/images/Erwin_Annelin_183.webp"
+                    : "/images/Bjorn-en-Newena_14-06-2025_Lisan-Spiegelaar-fotografie_409.webp"}
                   alt={audience === "couple" ? l.hero.imageAlt : l.heroVendor.imageAlt}
-                  width={700}
-                  height={467}
-                  style={{ width: "100%", height: "auto", display: "block" }}
-                  priority
+                  fill
+                  sizes="(min-width: 1440px) 40vw, (min-width: 1024px) 46vw, (min-width: 768px) calc(100vw - 80px), calc(100vw - 40px)"
+                  loading="eager"
+                  fetchPriority="high"
                 />
               </div>
             </div>
@@ -310,34 +318,31 @@ export default function LandingPage() {
       {audience === "couple" && (
       <section className="px-5 py-24 md:py-32" style={{ background: "var(--background)" }}>
         <div style={{ maxWidth: "clamp(1040px, 74vw, 1440px)", margin: "0 auto" }}>
-          <div className="flex flex-col lg:flex-row lg:items-center gap-12 lg:gap-20">
-            <ScrollReveal className="lg:w-2/5 lg:flex-shrink-0">
-              <div style={{ borderRadius: "20px", overflow: "hidden", boxShadow: "0 20px 60px rgba(0,0,0,0.10)" }}>
-                <Image
-                  src="/images/bride-sofa.png"
-                  alt={l.recognition.imageAlt}
-                  width={600}
-                  height={400}
-                  style={{ width: "100%", height: "auto", display: "block" }}
-                />
-              </div>
+          <div className="grid items-center gap-6 lg:grid-cols-[2fr_3fr] lg:gap-x-16 lg:gap-y-4">
+            <ScrollReveal className="lg:col-start-2 lg:row-start-1 lg:self-end">
+              <h2 className="ddp-display" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)" }}>
+                {l.recognition.titleNormal}{" "}
+                <span style={{ color: "var(--muted)", fontWeight: 500 }}>{l.recognition.titleMuted}</span>
+              </h2>
             </ScrollReveal>
-            <div className="lg:flex-1">
-              <ScrollReveal>
-                <h2 className="ddp-display" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-7)" }}>
-                  {l.recognition.titleNormal}{" "}
-                  <span style={{ color: "var(--muted)", fontWeight: 500 }}>{l.recognition.titleMuted}</span>
-                </h2>
-              </ScrollReveal>
-              <ScrollReveal delay={100}>
-                <p style={{ fontSize: "var(--text-2xl)", color: "var(--muted)", lineHeight: 1.75, marginBottom: "var(--space-7)" }}>
-                  {l.recognition.p1}
-                </p>
-                <p style={{ fontSize: "var(--text-2xl)", color: "var(--foreground)", lineHeight: 1.75, fontWeight: 500 }}>
-                  {l.recognition.p2}
-                </p>
-              </ScrollReveal>
-            </div>
+            <ScrollReveal className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+              <Image
+                src="/images/20260509_TheRolinos_TEMP_10045.webp"
+                alt={l.recognition.imageAlt}
+                width={1600}
+                height={1067}
+                sizes="(min-width: 1024px) 38vw, calc(100vw - 40px)"
+                className="landing-recognition-photo"
+              />
+            </ScrollReveal>
+            <ScrollReveal className="lg:col-start-2 lg:row-start-2 lg:self-start" delay={100}>
+              <p style={{ fontSize: "var(--text-2xl)", color: "var(--muted)", lineHeight: 1.75, marginBottom: "var(--space-7)" }}>
+                {l.recognition.p1}
+              </p>
+              <p style={{ fontSize: "var(--text-2xl)", color: "var(--foreground)", lineHeight: 1.75, fontWeight: 500 }}>
+                {l.recognition.p2}
+              </p>
+            </ScrollReveal>
           </div>
         </div>
       </section>
@@ -353,14 +358,18 @@ export default function LandingPage() {
             </h2>
           </ScrollReveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3 lg:gap-6">
             {l.howItWorksSection.steps.map((step, i) => {
-              const img = ["/images/dreamday-button.png", "/images/dashboard-laptop.png", "/images/app-ipad.png"][i];
               return (
                 <ScrollReveal key={step.n} delay={i * 100}>
                   <div style={{ background: "white", borderRadius: "20px", overflow: "hidden", border: "1px solid rgba(0,0,0,0.05)", height: "100%" }}>
-                    <div style={{ position: "relative", height: "200px" }}>
-                      <Image src={img} alt={step.title} fill style={{ objectFit: "cover" }} />
+                    <div className={`landing-step-media${i > 0 ? " landing-step-media--product" : ""}`}>
+                      <Image
+                        src={stepImages[i]}
+                        alt={step.imageAlt}
+                        fill
+                        sizes="(min-width: 1024px) 30vw, (min-width: 768px) 31vw, calc(100vw - 40px)"
+                      />
                     </div>
                     <div style={{ padding: "1.375rem 1.5rem 1.5rem" }}>
                       <h3 style={{ fontSize: "var(--text-2xl)", letterSpacing: "-0.02em", color: "var(--foreground)", marginBottom: "var(--space-3)" }}>{step.title}</h3>
@@ -405,21 +414,20 @@ export default function LandingPage() {
             </div>
 
             {/* Right: image */}
-            <ScrollReveal className="lg:w-80 lg:flex-shrink-0" delay={150}>
-              <div style={{ borderRadius: "20px", overflow: "hidden", boxShadow: "var(--shadow-lg)", position: "sticky", top: "80px" }}>
+            <ScrollReveal className="w-full max-w-[500px] self-center lg:w-80 lg:shrink-0 lg:self-start" delay={150}>
+              <figure className="landing-product-preview">
                 <Image
-                  src="/images/app-ipad.png"
+                  src="/images/homepage/wedding-overview.webp"
                   alt={l.couples.imageAlt}
-                  width={480}
-                  height={360}
-                  style={{ width: "100%", height: "auto", display: "block" }}
+                  width={1028}
+                  height={1080}
+                  sizes="(min-width: 1024px) 320px, (min-width: 540px) 500px, calc(100vw - 40px)"
+                  className="h-auto w-full"
                 />
-                <div style={{ padding: "1.25rem", background: "white" }}>
-                  <p style={{ fontSize: "var(--text-md)", color: "var(--muted)", lineHeight: 1.6, margin: 0 }}>
-                    {l.couples.imageCaption}
-                  </p>
-                </div>
-              </div>
+                <figcaption className="border-t border-border bg-white px-5 py-4 text-sm text-muted">
+                  {l.couples.imageCaption}
+                </figcaption>
+              </figure>
             </ScrollReveal>
           </div>
         </div>
@@ -457,21 +465,20 @@ export default function LandingPage() {
             </div>
 
             {/* Left: image */}
-            <ScrollReveal className="lg:w-80 lg:flex-shrink-0" delay={150}>
-              <div style={{ borderRadius: "20px", overflow: "hidden", boxShadow: "var(--shadow-lg)", position: "sticky", top: "80px" }}>
+            <ScrollReveal className="w-full max-w-[500px] self-center lg:w-80 lg:shrink-0 lg:self-start" delay={150}>
+              <figure className="landing-product-preview">
                 <Image
-                  src="/images/planner-outdoor.png"
+                  src="/images/homepage/vendor-dashboard.webp"
                   alt={l.vendorsSection.imageAlt}
-                  width={480}
-                  height={360}
-                  style={{ width: "100%", height: "auto", display: "block" }}
+                  width={1028}
+                  height={900}
+                  sizes="(min-width: 1024px) 320px, (min-width: 540px) 500px, calc(100vw - 40px)"
+                  className="h-auto w-full"
                 />
-                <div style={{ padding: "1.25rem", background: "white" }}>
-                  <p style={{ fontSize: "var(--text-md)", color: "var(--muted)", lineHeight: 1.6, margin: 0 }}>
-                    {l.vendorsSection.imageCaption}
-                  </p>
-                </div>
-              </div>
+                <figcaption className="border-t border-border bg-white px-5 py-4 text-sm text-muted">
+                  {l.vendorsSection.imageCaption}
+                </figcaption>
+              </figure>
             </ScrollReveal>
           </div>
         </div>
