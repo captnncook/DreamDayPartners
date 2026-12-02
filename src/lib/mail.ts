@@ -226,7 +226,7 @@ export function premiumGrantedEmail(name: string, vendorType: string | null, lan
   };
 }
 
-export function newTaskEmail(taskTitle: string, weddingTitle: string, appUrl: string, lang: Lang = "nl"): { subject: string; html: string } {
+export function newTaskEmail(taskTitle: string, weddingTitle: string, taskUrl: string, lang: Lang = "nl"): { subject: string; html: string } {
   const t = translations[lang].emails.newTask;
   return {
     subject: fmt(t.subject, { taskTitle }),
@@ -236,7 +236,7 @@ export function newTaskEmail(taskTitle: string, weddingTitle: string, appUrl: st
         <p style="margin:0 0 8px;">${fmt(t.body, { weddingTitle })}</p>
         <p style="margin:0;font-size:17px;font-weight:600;color:#1a1a1a;">${taskTitle}</p>
       `,
-      cta: { label: t.cta, url: `${appUrl}/tasks` },
+      cta: { label: t.cta, url: taskUrl },
     }),
   };
 }

@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import DatePicker from "@/components/DatePicker";
 
 interface Props {
@@ -36,6 +38,9 @@ export default function ContractPayment({
   // Bedrag/datum invullen mag door planner, leverancier zelf (weet wat ze
   // rekenen) én bruidspaar — niet alleen door de planner.
   const canEdit = isPlanner || isVendor || isCouple;
+  const canCreateTask = isPlanner || isCouple;
+  const router = useRouter();
+  const dreamDayDialog = useDreamDayDialog();
   const [editing, setEditing] = useState(false);
   const [creatingTaskFor, setCreatingTaskFor] = useState<string | null>(null);
   const [taskCreated, setTaskCreated] = useState<Set<string>>(new Set());
@@ -61,7 +66,7 @@ export default function ContractPayment({
   async function makeTask(label: string, due?: string | null) {
     setCreatingTaskFor(label);
     try {
-      await fetch(`/api/weddings/${weddingId}/tasks`, {
+      const response = await fetch(`/api/weddings/${weddingId}/tasks`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -72,7 +77,15 @@ export default function ContractPayment({
           vendorBookingId: wvId,
         }),
       });
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        void dreamDayDialog(error?.error ?? "De taak kon niet worden aangemaakt.", false);
+        return;
+      }
       setTaskCreated(prev => new Set(prev).add(label));
+      router.push(`/weddings/${weddingId}/tasks`);
+    } catch {
+      void dreamDayDialog("De taak kon niet worden aangemaakt.", false);
     } finally {
       setCreatingTaskFor(null);
     }
@@ -152,10 +165,11 @@ export default function ContractPayment({
                 )}
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-                {!row.paid && (
+                {canCreateTask && !row.paid && (
                   <button
+                    type="button"
                     onClick={() => makeTask(row.label, row.due)}
-                    disabled={creatingTaskFor === row.label || taskCreated.has(row.label)}
+                    disabled={creatingTaskFor !== null || taskCreated.has(row.label)}
                     style={{ fontSize: "var(--text-sm)", color: "var(--primary)", background: "none", border: "none", cursor: "pointer", textDecoration: "underline" }}
                   >
                     {taskCreated.has(row.label) ? "Taak aangemaakt" : creatingTaskFor === row.label ? "Bezig…" : "Maak taak"}

@@ -1,3 +1,4 @@
+import { taskOverviewPath } from "@/lib/task-navigation";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
@@ -48,11 +49,12 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
   });
 
   // Email the assigned user if they have emailNewTask enabled
-  const assignee = task.assignedTo ? await prisma.user.findUnique({ where: { id: task.assignedTo }, select: { email: true, emailNewTask: true } }) : null;
+  const assignee = task.assignedTo ? await prisma.user.findUnique({ where: { id: task.assignedTo }, select: { email: true, emailNewTask: true, role: true } }) : null;
   if (assignee?.emailNewTask && assignee.email) {
     const wedding = await prisma.wedding.findUnique({ where: { id }, select: { title: true } });
     const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
-    const tpl = newTaskEmail(task.title, wedding?.title ?? "je bruiloft", appUrl);
+    const taskPath = assignee.role === "vendor" ? taskOverviewPath : `/weddings/${id}/tasks?edit=${encodeURIComponent(task.id)}`;
+    const tpl = newTaskEmail(task.title, wedding?.title ?? "je bruiloft", appUrl.replace(/\/+$/, "") + taskPath);
     await sendMail({ to: assignee.email, subject: tpl.subject, html: tpl.html });
   }
 
