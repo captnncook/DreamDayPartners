@@ -10,10 +10,10 @@ import { useUnreadDmCount, formatUnreadBadge } from "@/lib/useUnreadDmCount";
 
 interface SidebarProps {
   user: SessionUser;
-  coupleWeddingId?: string | null;
+  tasksHref: string;
 }
 
-export default function Sidebar({ user }: SidebarProps) {
+export default function Sidebar({ user, tasksHref }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { t, toggle } = useLang();
@@ -23,7 +23,7 @@ export default function Sidebar({ user }: SidebarProps) {
   const NAV_ITEMS = [
     { href: "/dashboard",  label: n.dashboard, roles: ["admin", "planner", "team_member", "couple", "vendor"] },
     { href: "/weddings",   label: n.weddings,  roles: ["admin", "planner", "team_member"] },
-    { href: "/tasks",      label: n.myTasks,   roles: ["planner", "team_member", "couple"] },
+    { href: tasksHref,      label: n.myTasks,   roles: ["planner", "team_member", "couple"] },
     { href: "/guests",     label: n.guests,    roles: ["planner", "team_member", "couple"] },
     { href: "/budget",     label: n.budget,    roles: ["planner", "team_member"] },
     { href: "/dm",                        label: "Berichten",        roles: ["planner", "team_member", "couple", "vendor"] },
