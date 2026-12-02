@@ -1392,3 +1392,63 @@ svg.lucide { stroke-width: 1.5; }
   .ddp-chat-detail { height: calc(100dvh - 112px - env(safe-area-inset-bottom, 0px)); }
   .ddp-toast { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Homepagefotografie en uitsneden van de echte applicatie. */
+.landing-hero-media {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.landing-hero-media img {
+  object-fit: cover;
+  object-position: center;
+}
+
+.landing-hero-media--vendor {
+  aspect-ratio: 4 / 3;
+}
+
+.landing-hero-media--vendor img {
+  object-position: center 64%;
+}
+
+.landing-recognition-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.landing-step-media {
+  position: relative;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+}
+
+.landing-step-media img {
+  object-fit: cover;
+}
+
+.landing-step-media--product {
+  background: var(--background);
+}
+
+.landing-step-media--product img {
+  object-fit: contain;
+}
+
+.landing-product-preview {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+  box-shadow: var(--shadow-lg);
+}
+
+@media (min-width: 1024px) {
+  .landing-hero-media--vendor { aspect-ratio: 5 / 4; }
+}

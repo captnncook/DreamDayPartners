@@ -85,13 +85,13 @@ export const translations = {
         title1: "Jullie trouwdag plannen,", titleHighlight: "zonder de chaos.",
         sub: "Je stelt je dream team van leveranciers samen, regelt offertes en facturen en maakt je draaiboek. Allemaal in één app, niet in tien.",
         ctaPrimary: "Begin gratis", ctaSecondary: "Vind je Dream Partner",
-        imageAlt: "Bruid plant haar bruiloft met DreamDay Platform",
+        imageAlt: "Een bruidspaar loopt hand in hand met een bruidsboeket",
       },
       heroVendor: {
         title1: "Al je bruiloften plannen,", titleHighlight: "zonder de chaos.",
         sub: "Draaiboek, communicatie en documenten voor elke bruiloft vanuit één plek, ook als het er twintig tegelijk zijn.",
         ctaPrimary: "Word leverancier", ctaSecondary: "Bekijk de prijzen",
-        imageAlt: "Weddingplanner plant meerdere bruiloften met DreamDay Platform",
+        imageAlt: "Een gedekte bruiloftstafel onder warm licht",
       },
       audience: {
         coupleTitle: "Wij gaan trouwen", coupleDesc: "Stel je dream team samen, regel offertes en maak jullie draaiboek. Voor altijd gratis, echt.", coupleCta: "Begin gratis",
@@ -102,14 +102,14 @@ export const translations = {
         titleNormal: "Een bruiloft plannen.", titleMuted: "Voelt al snel als een tweede baan.",
         p1: "Losse mailtjes, WhatsApp-groepen vol offertes en een Excel-bestand dat steeds minder overzicht geeft. Je wilde trouwen, geen projectmanager worden.",
         p2: "DreamDay Platform brengt rust: alles op één plek, samen geregeld.",
-        imageAlt: "Bruid plant ontspannen haar bruiloft",
+        imageAlt: "Zwart-witfoto van de voorbereidingen bij de bruidsjurk",
       },
       howItWorksSection: {
         label: "Hoe het werkt", title1: "Drie stappen.", title2: "Dat is alles.",
         steps: [
-          { n: "01", title: "Stel je dream team samen", desc: "Kies je leveranciers uit de database, van fotograaf tot bloemist." },
-          { n: "02", title: "Regel alles in de app", desc: "Contact, offertes en facturen op één plek. Losse mailtjes zijn verleden tijd." },
-          { n: "03", title: "Maak je draaiboek", desc: "En geniet van een dag die gewoon soepel verloopt." },
+          { n: "01", imageAlt: "Witte bloemen in een bruidsboeket", title: "Stel je dream team samen", desc: "Kies je leveranciers uit de database, van fotograaf tot bloemist." },
+          { n: "02", imageAlt: "DreamDay-dashboard met de volgende bruiloft", title: "Regel alles in de app", desc: "Contact, offertes en facturen op één plek. Losse mailtjes zijn verleden tijd." },
+          { n: "03", imageAlt: "Ceremonie, taart en groepsfoto’s in het DreamDay-draaiboek", title: "Maak je draaiboek", desc: "En geniet van een dag die gewoon soepel verloopt." },
         ],
       },
       couples: {
@@ -125,7 +125,7 @@ export const translations = {
           { title: "Taken en deadlines op één plek", desc: "Van verloving tot de grote dag zie je in één dashboard hoe ver je bent, niet in drie losse apps." },
           { title: "Gratis. Ja, echt.", desc: "Geen abonnement, geen creditcard, geen addertje onder het gras. Voor bruidsparen blijft dit voor altijd gratis." },
         ],
-        cta: "Begin gratis", imageAlt: "DreamDay app op iPad", imageCaption: "Alle functies beschikbaar op elk apparaat: telefoon, tablet of laptop.",
+        cta: "Begin gratis", imageAlt: "Bruiloftsoverzicht in DreamDay met planning en recente taken", imageCaption: "Jullie draaiboek en taken in het bruiloftsoverzicht.",
       },
       vendorsSection: {
         label: "Voor leveranciers", title1: "Beheer al je bruiloften", title2: "op één plek.",
@@ -138,7 +138,7 @@ export const translations = {
           { title: "Premium profiel", desc: "Laat zien wie je bent en wat je doet in onze catalogus, zodat bruidsparen jou vinden." },
           { title: "Analytisch dashboard", desc: "Zie zwart op wit hoe je ervoor staat en waar winst te halen valt." },
         ],
-        cta: "Word leverancier", imageAlt: "Weddingplanner buiten met tablet", imageCaption: "Altijd up-to-date, ook onderweg op locatie.",
+        cta: "Word leverancier", imageAlt: "DreamDay-leveranciersdashboard met agenda en taken", imageCaption: "Je eerstvolgende bruiloft en openstaande taken bij elkaar.",
       },
       perVendor: {
         label: "Voor elke leveranciersoort", title1: "Wat kost jou nu tijd?", title2: "Kies je vak.",
@@ -1630,13 +1630,13 @@ export const translations = {
         title1: "Plan your wedding,", titleHighlight: "not a second job.",
         sub: "Put together your dream team of vendors, sort out quotes and invoices, and build your run sheet. All in one app, not ten.",
         ctaPrimary: "Start for free", ctaSecondary: "Find your Dream Partner",
-        imageAlt: "Bride planning her wedding with DreamDay Platform",
+        imageAlt: "A couple walking hand in hand with a bridal bouquet",
       },
       heroVendor: {
         title1: "Plan every wedding,", titleHighlight: "not a second job.",
         sub: "Run sheet, communication and documents for every wedding from one place, even if there are twenty running at once.",
         ctaPrimary: "Become a vendor", ctaSecondary: "See pricing",
-        imageAlt: "Wedding planner managing multiple weddings with DreamDay Platform",
+        imageAlt: "A wedding reception table set under warm lighting",
       },
       audience: {
         coupleTitle: "We're getting married", coupleDesc: "Put together your dream team, sort out quotes and build your run sheet. Free, forever, really.", coupleCta: "Start for free",
@@ -1647,14 +1647,14 @@ export const translations = {
         titleNormal: "Planning a wedding.", titleMuted: "Turns into a second job fast.",
         p1: "Loose emails, WhatsApp groups full of quotes, and a spreadsheet giving you less overview by the day. You wanted to get married, not become a project manager.",
         p2: "DreamDay Platform brings calm: everything in one place, sorted together.",
-        imageAlt: "Bride relaxing while planning her wedding",
+        imageAlt: "Black and white photograph of wedding dress preparations",
       },
       howItWorksSection: {
         label: "How it works", title1: "Three steps.", title2: "That's it.",
         steps: [
-          { n: "01", title: "Build your dream team", desc: "Pick your vendors from the database, from photographer to florist." },
-          { n: "02", title: "Handle everything in the app", desc: "Contact, quotes and invoices in one place. Loose emails are history." },
-          { n: "03", title: "Build your run sheet", desc: "And enjoy a day that just runs smoothly." },
+          { n: "01", imageAlt: "White flowers in a bridal bouquet", title: "Build your dream team", desc: "Pick your vendors from the database, from photographer to florist." },
+          { n: "02", imageAlt: "DreamDay dashboard with the next wedding", title: "Handle everything in the app", desc: "Contact, quotes and invoices in one place. Loose emails are history." },
+          { n: "03", imageAlt: "Ceremony, cake and group photos in the DreamDay wedding timeline", title: "Build your run sheet", desc: "And enjoy a day that just runs smoothly." },
         ],
       },
       couples: {
@@ -1670,7 +1670,7 @@ export const translations = {
           { title: "Tasks and deadlines in one place", desc: "From engagement to the big day, see your progress in one dashboard, not three separate apps." },
           { title: "Free. Yes, really.", desc: "No subscription, no credit card, no catch. For couples, this stays free forever." },
         ],
-        cta: "Start for free", imageAlt: "DreamDay app on iPad", imageCaption: "Every feature available on any device: phone, tablet or laptop.",
+        cta: "Start for free", imageAlt: "DreamDay wedding overview with the schedule and recent tasks", imageCaption: "Your schedule and tasks in the wedding overview.",
       },
       vendorsSection: {
         label: "For vendors", title1: "Manage every wedding", title2: "in one place.",
@@ -1683,7 +1683,7 @@ export const translations = {
           { title: "Premium profile", desc: "Show who you are and what you do in our directory, so couples can find you." },
           { title: "Analytics dashboard", desc: "See in black and white how you're doing and where there's room to grow." },
         ],
-        cta: "Become a vendor", imageAlt: "Wedding planner outdoors with a tablet", imageCaption: "Always up to date, even on location.",
+        cta: "Become a vendor", imageAlt: "DreamDay vendor dashboard with upcoming weddings and tasks", imageCaption: "See your next wedding and open tasks together.",
       },
       perVendor: {
         label: "For every kind of vendor", title1: "What's eating your time?", title2: "Pick your trade.",
