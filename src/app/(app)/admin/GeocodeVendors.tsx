@@ -1,16 +1,18 @@
 "use client";
 
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState } from "react";
 import { useLang } from "@/components/LangProvider";
 
 export default function GeocodeVendors() {
+  const dreamDayDialog = useDreamDayDialog();
   const { t } = useLang();
   const tg = t.adminTools.geocode;
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{ total: number; updated: number } | null>(null);
 
   async function run() {
-    if (!confirm(tg.confirmMsg)) return;
+    if (!await dreamDayDialog(tg.confirmMsg)) return;
     setLoading(true);
     setResult(null);
     const res = await fetch("/api/admin/geocode-vendors", { method: "POST" });

@@ -1,4 +1,5 @@
 "use client";
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState } from "react";
 import { Pencil, Trash2, Download } from "lucide-react";
@@ -107,6 +108,7 @@ function exportTimelineCsv(blocks: TimelineBlock[], endOf: (b: TimelineBlock) =>
 }
 
 export default function TimelinePlanner({ blocks: initial, templates, weddingId, wvId, isPlanner, isVendor }: Props) {
+  const dreamDayDialog = useDreamDayDialog();
   const [blocks, setBlocks] = useState(initial);
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -191,7 +193,7 @@ export default function TimelinePlanner({ blocks: initial, templates, weddingId,
 
   async function saveNew() {
     const duration = diffMinutes(form.startTime, form.endTime);
-    if (duration <= 0) { alert("Eindtijd moet na starttijd liggen"); return; }
+    if (duration <= 0) { void dreamDayDialog("Eindtijd moet na starttijd liggen", false); return; }
     setSaving(true);
     const res = await fetch(`/api/weddings/${weddingId}/vendors/${wvId}/schedule`, {
       method: "POST",
@@ -210,7 +212,7 @@ export default function TimelinePlanner({ blocks: initial, templates, weddingId,
 
   async function saveEdit(id: string) {
     const duration = diffMinutes(form.startTime, form.endTime);
-    if (duration <= 0) { alert("Eindtijd moet na starttijd liggen"); return; }
+    if (duration <= 0) { void dreamDayDialog("Eindtijd moet na starttijd liggen", false); return; }
     setSaving(true);
     const res = await fetch(`/api/weddings/${weddingId}/vendors/${wvId}/schedule/${id}`, {
       method: "PATCH",
@@ -227,7 +229,7 @@ export default function TimelinePlanner({ blocks: initial, templates, weddingId,
   }
 
   async function del(id: string) {
-    if (!confirm("Tijdlijn item verwijderen?")) return;
+    if (!await dreamDayDialog("Tijdlijn item verwijderen?")) return;
     const res = await fetch(`/api/weddings/${weddingId}/vendors/${wvId}/schedule/${id}`, { method: "DELETE" });
     if (res.ok) setBlocks(prev => prev.filter(b => b.id !== id));
   }

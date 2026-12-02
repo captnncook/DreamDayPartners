@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/session";
+import { weddingAccessWhere } from "@/lib/wedding-access";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -16,14 +17,14 @@ export default async function AllDraaiboekPage() {
     });
   } else {
     weddings = await prisma.wedding.findMany({
-      where: { teamMembers: { some: { userId: user.id } } },
+      where: weddingAccessWhere(user, "team"),
       include: { draaiboeken: { include: { items: { include: { vendor: true }, orderBy: { sortOrder: "asc" } } } } },
       orderBy: { date: "asc" },
     });
   }
 
   // Een bruidspaar heeft altijd maar één bruiloft — spring de keuzelijst over.
-  if (user.role === "couple" && weddings.length === 1) {
+  if (user.role === "couple" && weddings.length > 0) {
     redirect(`/weddings/${weddings[0].id}/draaiboek`);
   }
 
@@ -52,25 +53,24 @@ export default async function AllDraaiboekPage() {
               </div>
               <Link href={`/weddings/${w.id}/draaiboek`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>Openen</Link>
             </div>
-            {w.draaiboeken.map((d) => (
-              <div key={d.id} className="mb-3">
-                <div className="ddp-section-label mb-1 mt-3">{d.title}</div>
-                <div style={{ borderTop: "1px solid var(--border)" }}>
-                  {d.items.slice(0, 5).map((item) => (
-                    <div key={item.id} className="dash-row" style={{ padding: "0.55rem 0.25rem" }}>
-                      <span className="text-sm font-mono flex-shrink-0" style={{ fontWeight: 700, width: "3rem", color: "var(--gold-deep)" }}>{item.startTime}</span>
-                      <span className="text-sm" style={{ flex: 1, minWidth: 0 }}>{item.title}</span>
-                      {item.vendor && (
-                        <span className="ddp-display text-xs flex-shrink-0" style={{ fontWeight: 700, color: "var(--muted)" }}>{item.vendor.name}</span>
-                      )}
-                    </div>
-                  ))}
+            {(() => {
+              const items = w.draaiboeken.flatMap(schedule => schedule.items)
+                .sort((a, b) => a.startTime.localeCompare(b.startTime));
+              return (
+                <div className="mb-3">
+                  <div className="border-t border-border">
+                    {items.slice(0, 5).map(item => (
+                      <Link key={item.id} href={`/weddings/${w.id}/draaiboek?item=${encodeURIComponent(item.id)}`} className="dash-row">
+                        <span className="w-12 shrink-0 font-mono text-sm">{item.startTime}</span>
+                        <span className="min-w-0 flex-1 text-sm">{item.title}</span>
+                        {item.vendor && <span className="shrink-0 text-xs text-muted">{item.vendor.name}</span>}
+                      </Link>
+                    ))}
+                  </div>
+                  {items.length > 5 && <p className="mt-1 text-xs text-muted">+ {items.length - 5} meer</p>}
                 </div>
-                {d.items.length > 5 && (
-                  <div className="text-xs mt-1.5" style={{ color: "var(--muted-light)" }}>+ {d.items.length - 5} meer</div>
-                )}
-              </div>
-            ))}
+              );
+            })()}
           </section>
         ))
       )}

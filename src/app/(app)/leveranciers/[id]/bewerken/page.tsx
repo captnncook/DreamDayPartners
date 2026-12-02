@@ -1,5 +1,6 @@
 "use client";
 
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -338,6 +339,7 @@ export default function VendorEditPageWrapper() {
 }
 
 function VendorEditPage() {
+  const dreamDayDialog = useDreamDayDialog();
   const { t } = useLang();
   const tv = t.vendorProfile;
   const { id } = useParams<{ id: string }>();
@@ -726,7 +728,7 @@ function VendorEditPage() {
   }
 
   async function handleCancelSubscription() {
-    if (!confirm(tv.cancelConfirm)) return;
+    if (!await dreamDayDialog(tv.cancelConfirm)) return;
     setBillingLoading(true);
     setError("");
     try {

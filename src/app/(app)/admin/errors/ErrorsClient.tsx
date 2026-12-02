@@ -1,5 +1,6 @@
 "use client";
 
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect, useCallback } from "react";
 import { useLang } from "@/components/LangProvider";
 
@@ -26,6 +27,7 @@ function formatTime(iso: string) {
 }
 
 export default function ErrorsClient() {
+  const dreamDayDialog = useDreamDayDialog();
   const { t } = useLang();
   const e = t.adminErrors;
   const [errors, setErrors] = useState<ErrorLogRow[]>([]);
@@ -59,7 +61,7 @@ export default function ErrorsClient() {
   }
 
   async function deleteRow(id: string) {
-    if (!confirm(e.deleteConfirm)) return;
+    if (!await dreamDayDialog(e.deleteConfirm)) return;
     setErrors((prev) => prev.filter((r) => r.id !== id));
     await fetch(`/api/admin/errors/${id}`, { method: "DELETE" });
     load();

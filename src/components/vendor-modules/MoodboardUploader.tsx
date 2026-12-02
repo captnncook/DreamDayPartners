@@ -1,5 +1,6 @@
 "use client";
 
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useRef, useEffect } from "react";
 import { Palette, ExternalLink, Upload, X, Image as ImageIcon } from "lucide-react";
 
@@ -45,6 +46,7 @@ interface Props {
 }
 
 export default function MoodboardUploader({ intakeData, onUpdate, isVendor, isPlanner, weddingId, wvId, editorName, editorIsVendor }: Props) {
+  const dreamDayDialog = useDreamDayDialog();
   const canEdit = isVendor || isPlanner;
   const moodboardUrl = intakeData?.moodboardUrl as string | undefined;
   const moodboardNotes = intakeData?.moodboardNotes as string | undefined;
@@ -78,7 +80,7 @@ export default function MoodboardUploader({ intakeData, onUpdate, isVendor, isPl
       const res = await fetch(`/api/weddings/${weddingId}/files`, { method: "POST", body: formData });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        alert(err.error ?? "Upload mislukt");
+        void dreamDayDialog(err.error ?? "Upload mislukt", false);
         return;
       }
       const { document: uploaded } = await res.json();
@@ -89,8 +91,8 @@ export default function MoodboardUploader({ intakeData, onUpdate, isVendor, isPl
     }
   }
 
-  function removePhoto(id: string) {
-    if (!confirm("Foto verwijderen?")) return;
+  async function removePhoto(id: string) {
+    if (!await dreamDayDialog("Foto verwijderen?")) return;
     onUpdate({ moodboardPhotos: photos.filter(p => p.id !== id) });
   }
 

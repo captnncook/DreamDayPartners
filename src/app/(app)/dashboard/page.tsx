@@ -1,3 +1,4 @@
+import WeddingOverview from "../weddings/[id]/WeddingOverview";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
@@ -27,14 +28,14 @@ export default async function DashboardPage() {
     weddings = await prisma.wedding.findMany({
       where: weddingAccessWhere(user, "portal"),
       include: { owner: { select: { id: true, name: true, role: true } }, teamMembers: { include: { user: { select: { id: true, name: true, role: true } } } } },
-      orderBy: { date: "asc" },
+      orderBy: [{ date: "asc" }, { id: "asc" }],
       take: 50,
     });
   } else {
     weddings = await prisma.wedding.findMany({
       where: weddingAccessWhere(user, "team"),
       include: { owner: { select: { id: true, name: true, role: true } }, teamMembers: { include: { user: { select: { id: true, name: true, role: true } } } } },
-      orderBy: { date: "asc" },
+      orderBy: [{ date: "asc" }, { id: "asc" }],
     });
   }
 
@@ -204,8 +205,11 @@ export default async function DashboardPage() {
     }));
   }
 
+  const coupleWedding = user.role === "couple" ? weddings[0] : undefined;
   return (
-    <DashboardClient
+    <>
+    {coupleWedding && <WeddingOverview id={coupleWedding.id} dashboard />}
+    <DashboardClient showWeddingOverview={Boolean(coupleWedding)}
       user={{ id: user.id, name: user.name, role: user.role }}
       greeting={greetings[user.role] ?? t.dashboardPage.greetingDefault}
       stats={stats}
@@ -218,5 +222,6 @@ export default async function DashboardPage() {
       pastWeddingVendors={pastWeddingVendors}
       vendorWeddingLimitInfo={vendorWeddingLimitInfo}
     />
+    </>
   );
 }

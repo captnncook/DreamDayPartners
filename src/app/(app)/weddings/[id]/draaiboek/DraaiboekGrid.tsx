@@ -1,4 +1,5 @@
 "use client";
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { X, Check, MapPin, Briefcase, Plus } from "lucide-react";
@@ -109,12 +110,10 @@ function lastAudience(): Audience {
 
 function Modal({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
   useEffect(() => {
-    function onKey(e: KeyboardEvent) { if (e.key === "Escape") onClose(); }
-    document.addEventListener("keydown", onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prevOverflow; };
-  }, [onClose]);
+    return () => { document.body.style.overflow = prevOverflow; };
+  }, []);
 
   return (
     <SpatialOverlay onDismiss={onClose}
@@ -143,11 +142,12 @@ function Modal({ onClose, children }: { onClose: () => void; children: React.Rea
   );
 }
 
-function ItemForm({ init, vendors, onSave, onCancel, saving, t }: {
+function ItemForm({ init, vendors, onSave, onCancel, onDelete, saving, t }: {
   init: FormData;
   vendors: WeddingVendorRef[];
   onSave: (d: FormData) => void;
   onCancel: () => void;
+  onDelete?: () => void;
   saving: boolean;
   t: T;
 }) {
@@ -172,7 +172,7 @@ function ItemForm({ init, vendors, onSave, onCancel, saving, t }: {
         <h3 style={{ fontSize: "var(--text-xl)" }}>
           {init.title ? td.editItem : td.addItem}
         </h3>
-        <button onClick={onCancel} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted-light)", padding: "4px", display: "flex" }}>
+        <button onClick={onCancel} aria-label={td.close} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted-light)", padding: "4px", display: "flex" }}>
           <X className="w-5 h-5" />
         </button>
       </div>
@@ -271,6 +271,7 @@ function ItemForm({ init, vendors, onSave, onCancel, saving, t }: {
             <Check className="w-3.5 h-3.5" />{saving ? td.saving : td.save}
           </button>
           <button onClick={onCancel} className="ddp-btn-secondary">{td.cancel}</button>
+          {onDelete && <button onClick={onDelete} className="ddp-btn-ghost" disabled={saving} style={{ color: "var(--danger)" }}>{td.delete}</button>}
         </div>
       </div>
     </Modal>
@@ -281,25 +282,30 @@ type DragState = { type: "move" | "top" | "bot"; id: string; y0: number; s0: num
 
 interface Props {
   items: GridItem[];
+  initialItemId?: string;
   vendors: WeddingVendorRef[];
   canEditItem: (item: GridItem) => boolean;
   isPlanner: boolean;
-  onUpdateItem: (id: string, patch: Record<string, unknown>) => Promise<void>;
-  onDeleteItem: (id: string) => Promise<void>;
-  onAddItem: (data: Record<string, unknown>) => Promise<void>;
+  onUpdateItem: (id: string, patch: Record<string, unknown>) => Promise<boolean>;
+  onDeleteItem: (id: string) => Promise<boolean>;
+  onAddItem: (data: Record<string, unknown>) => Promise<boolean>;
   onDragStateChange?: (dragging: boolean) => void;
 }
 
 export default function DraaiboekGrid({
-  items, vendors, canEditItem, isPlanner,
+  items, vendors, canEditItem, isPlanner, initialItemId,
   onUpdateItem, onDeleteItem, onAddItem, onDragStateChange,
 }: Props) {
-  const { t } = useLang();
+  const dreamDayDialog = useDreamDayDialog();
+  const { t, lang } = useLang();
   const td = t.draaiboek;
   const draftRef = useRef<GridItem[]>(items);
   const [display, setDisplay] = useState<GridItem[]>(items);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [formMode, setFormMode] = useState<"add" | "edit" | null>(null);
+  const initialItem = items.find(item => item.id === initialItemId);
+  const [selected, setSelected] = useState<string | null>(initialItem?.id ?? null);
+  const [formMode, setFormMode] = useState<"add" | "edit" | null>(() => initialItem && canEditItem(initialItem) ? "edit" : null);
+  const saveError = lang === "en" ? "The item could not be saved." : "Het draaiboekitem kon niet worden opgeslagen.";
+  const deleteError = lang === "en" ? "The item could not be deleted." : "Het draaiboekitem kon niet worden verwijderd.";
   const [newTime, setNewTime] = useState("09:00");
   const [saving, setSaving] = useState(false);
   const drag = useRef<DragState | null>(null);
@@ -314,8 +320,9 @@ export default function DraaiboekGrid({
   const onMove = useCallback((e: PointerEvent) => {
     const d = drag.current;
     if (!d) return;
-    didDrag.current = true;
     const dy = e.clientY - d.y0;
+    if (!didDrag.current && Math.abs(dy) < 4) return;
+    didDrag.current = true;
     const dmin = Math.round(dy / PPM / SNAP) * SNAP;
     const next = draftRef.current.map(it => {
       if (it.id !== d.id) return it;
@@ -346,14 +353,25 @@ export default function DraaiboekGrid({
     if (!it) return;
     const origTime = toTime(d.s0);
     if (it.startTime !== origTime || it.duration !== d.d0) {
-      await onUpdateItem(it.id, { startTime: it.startTime, duration: it.duration });
+      try {
+        if (await onUpdateItem(it.id, { startTime: it.startTime, duration: it.duration })) return;
+      } catch {
+        // Restore the displayed position if the server could not save the drag.
+      } finally {
+        setTimeout(() => { didDrag.current = false; }, 10);
+      }
+      const restored = draftRef.current.map(item => item.id === it.id ? { ...item, startTime: origTime, duration: d.d0 } : item);
+      draftRef.current = restored;
+      setDisplay(restored);
+      void dreamDayDialog(saveError, false);
     }
     setTimeout(() => { didDrag.current = false; }, 10);
-  }, [onMove, onUpdateItem, onDragStateChange]);
+  }, [onMove, onUpdateItem, onDragStateChange, dreamDayDialog, saveError]);
 
   function startDrag(e: React.PointerEvent, it: GridItem, type: DragState["type"]) {
-    e.preventDefault();
+    if (e.button !== 0) return;
     e.stopPropagation();
+    didDrag.current = false;
     drag.current = { type, id: it.id, y0: e.clientY, s0: toMin(it.startTime), d0: it.duration };
     onDragStateChange?.(true);
     document.addEventListener("pointermove", onMove);
@@ -362,7 +380,7 @@ export default function DraaiboekGrid({
   }
 
   function handleGridClick(e: React.MouseEvent) {
-    if (didDrag.current) return;
+    if (!isPlanner || didDrag.current) return;
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
     const y = e.clientY - rect.top;
@@ -379,41 +397,45 @@ export default function DraaiboekGrid({
     return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   }
 
-  async function saveNew(f: FormData) {
-    setSaving(true);
-    const dur = Math.max(SNAP, toMin(f.endTime) - toMin(f.startTime));
-    await onAddItem({
-      startTime: f.startTime, duration: dur, title: f.title,
-      location: f.location || undefined,
-      vendorIds: f.audience === "vendors" ? f.vendorIds : [],
-      isPublic: f.audience === "all",
-      notes: f.notes || undefined,
-    });
-    try { localStorage.setItem(LAST_AUDIENCE_KEY, f.audience); } catch {}
-    setSaving(false);
+  function closeItem() {
+    setSelected(null);
     setFormMode(null);
   }
 
-  async function saveEdit(id: string, f: FormData) {
+  async function saveItem(f: FormData, id?: string) {
     setSaving(true);
-    const dur = Math.max(SNAP, toMin(f.endTime) - toMin(f.startTime));
-    await onUpdateItem(id, {
-      startTime: f.startTime, duration: dur, title: f.title,
-      location: f.location || undefined,
-      vendorIds: f.audience === "vendors" ? f.vendorIds : [],
-      isPublic: f.audience === "all",
-      notes: f.notes || undefined,
-    });
-    setSaving(false);
-    setFormMode(null);
-    setSelected(null);
+    try {
+      const patch = {
+        startTime: f.startTime,
+        duration: Math.max(SNAP, toMin(f.endTime) - toMin(f.startTime)),
+        title: f.title,
+        location: f.location || null,
+        vendorIds: f.audience === "vendors" ? f.vendorIds : [],
+        isPublic: f.audience === "all",
+        notes: f.notes || null,
+      };
+      const saved = id ? await onUpdateItem(id, patch) : await onAddItem(patch);
+      if (!saved) throw new Error();
+      try { localStorage.setItem(LAST_AUDIENCE_KEY, f.audience); } catch {}
+      closeItem();
+    } catch {
+      void dreamDayDialog(saveError, false);
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function del(id: string) {
-    if (!confirm(td.confirmDeleteItem)) return;
-    await onDeleteItem(id);
-    setSelected(null);
-    setFormMode(null);
+    if (!await dreamDayDialog(td.confirmDeleteItem)) return;
+    setSaving(true);
+    try {
+      if (!(await onDeleteItem(id))) throw new Error();
+      closeItem();
+    } catch {
+      void dreamDayDialog(deleteError, false);
+    } finally {
+      setSaving(false);
+    }
   }
 
   const lay = getLayout(display);
@@ -429,8 +451,8 @@ export default function DraaiboekGrid({
         <ItemForm
           init={{ startTime: newTime, endTime: addEndTime(), title: "", location: "", audience: lastAudience(), vendorIds: [], notes: "" }}
           vendors={vendors}
-          onSave={saveNew}
-          onCancel={() => setFormMode(null)}
+          onSave={f => saveItem(f)}
+          onCancel={() => { if (!saving) closeItem(); }}
           saving={saving}
           t={t}
         />
@@ -449,40 +471,25 @@ export default function DraaiboekGrid({
             notes: selItem.notes ?? "",
           }}
           vendors={vendors}
-          onSave={f => saveEdit(selItem.id, f)}
-          onCancel={() => setFormMode(null)}
+          onSave={f => saveItem(f, selItem.id)}
+          onDelete={() => del(selItem.id)}
+          onCancel={() => { if (!saving) closeItem(); }}
           saving={saving}
           t={t}
         />
       )}
 
-      {/* Selected item info bar */}
-      {selItem && formMode !== "edit" && (
-        <div className="ddp-card" style={{ padding: "0.875rem 1rem", display: "flex", alignItems: "center", gap: "var(--space-5)", flexWrap: "wrap" }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 600, fontSize: "var(--text-lg)" }}>{selItem.title}</div>
-            <div style={{ fontSize: "var(--text-sm)", color: "var(--muted)", marginTop: "2px", display: "flex", gap: "var(--space-5)", flexWrap: "wrap" }}>
-              <span>{selItem.startTime} – {endMin(selItem.startTime, selItem.duration)}</span>
-              {selItem.location && <span style={{ display: "inline-flex", alignItems: "center", gap: "3px" }}><MapPin className="w-3 h-3" />{selItem.location}</span>}
-              <span style={{ display: "inline-flex", alignItems: "center", gap: "3px", fontWeight: audienceOf(selItem) !== "all" ? 700 : 400, color: audienceOf(selItem) !== "all" ? "var(--gold-deep)" : "var(--muted)" }}>
-                <Briefcase className="w-3 h-3" />{audienceLabel(selItem, vendors, td)}
-              </span>
-            </div>
+      {selItem && formMode === null && (
+        <Modal onClose={closeItem}>
+          <div className="space-y-3">
+            <h2>{selItem.title}</h2>
+            <p>{selItem.startTime} – {endMin(selItem.startTime, selItem.duration)}</p>
+            {selItem.location && <p><MapPin className="mr-1 inline h-4 w-4" />{selItem.location}</p>}
+            <p className="text-muted"><Briefcase className="mr-1 inline h-4 w-4" />{audienceLabel(selItem, vendors, td)}</p>
+            {selItem.notes && <p className="whitespace-pre-wrap">{selItem.notes}</p>}
+            <button onClick={closeItem} className="ddp-btn-secondary">{td.close}</button>
           </div>
-          <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexShrink: 0 }}>
-            {canEditItem(selItem) && (
-              <>
-                <button onClick={() => setFormMode("edit")} className="ddp-btn-secondary" style={{ fontSize: "var(--text-base)", padding: "0.3rem 0.75rem" }}>{td.editBtn}</button>
-                <button onClick={() => del(selItem.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "#ef4444", padding: "4px", display: "flex" }} title={td.delete}>
-                  <X className="w-4 h-4" />
-                </button>
-              </>
-            )}
-            <button onClick={() => { setSelected(null); setFormMode(null); }} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted-light)", padding: "4px", display: "flex" }}>
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Hint + expliciete toevoeg-knop (belangrijk op mobiel, waar precies tikken op het raster lastig is) */}
@@ -532,7 +539,7 @@ export default function DraaiboekGrid({
             borderRadius: "12px",
             border: "1px solid var(--border)",
             overflow: "hidden",
-            cursor: "crosshair",
+            cursor: isPlanner ? "crosshair" : "default",
           }}
         >
           {/* Grid lines */}
@@ -587,11 +594,21 @@ export default function DraaiboekGrid({
             return (
               <div
                 key={item.id}
+                role="button"
+                tabIndex={0}
+                aria-label={item.title}
+                aria-haspopup="dialog"
                 onClick={e => {
                   e.stopPropagation();
                   if (!didDrag.current) {
-                    setSelected(isSel ? null : item.id);
-                    setFormMode(null);
+                    setSelected(item.id);
+                    setFormMode(editable ? "edit" : null);
+                  }
+                }}
+                onKeyDown={event => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    event.currentTarget.click();
                   }
                 }}
                 style={{

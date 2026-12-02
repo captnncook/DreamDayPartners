@@ -1,4 +1,5 @@
 "use client";
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import Link from "next/link";
 import { useState, useRef } from "react";
 import { Upload, FileText, X } from "lucide-react";
@@ -40,6 +41,7 @@ const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(CATEGORIES.ma
 
 
 export default function FileVault({ documents: initial, weddingId, wvId, isPlanner, isVendor }: Props) {
+  const dreamDayDialog = useDreamDayDialog();
   const [docs, setDocs] = useState<Doc[]>(initial);
   const [uploading, setUploading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("offerte");
@@ -63,7 +65,7 @@ export default function FileVault({ documents: initial, weddingId, wvId, isPlann
       const res = await fetch(`/api/weddings/${weddingId}/files`, { method: "POST", body: formData });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        alert(err.error ?? "Upload mislukt");
+        void dreamDayDialog(err.error ?? "Upload mislukt", false);
         return;
       }
       const { document: uploaded } = await res.json();
@@ -75,7 +77,7 @@ export default function FileVault({ documents: initial, weddingId, wvId, isPlann
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Bestand verwijderen?")) return;
+    if (!await dreamDayDialog("Bestand verwijderen?")) return;
     const res = await fetch(`/api/documents/${id}`, { method: "DELETE" });
     if (res.ok) setDocs(prev => prev.filter(d => d.id !== id));
   }

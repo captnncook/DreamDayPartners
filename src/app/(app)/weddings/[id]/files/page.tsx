@@ -1,5 +1,6 @@
 "use client";
 
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -37,6 +38,7 @@ function formatDate(iso: string) {
 }
 
 export default function FilesPage() {
+  const dreamDayDialog = useDreamDayDialog();
   const { t } = useLang();
   const tf = t.files;
   const CATEGORIES = [
@@ -121,7 +123,7 @@ export default function FilesPage() {
   }
 
   async function handleDelete(doc: Document) {
-    if (!confirm(tf.confirmDelete.replace("{name}", doc.name))) return;
+    if (!await dreamDayDialog(tf.confirmDelete.replace("{name}", doc.name))) return;
     const response = await fetch(`/api/weddings/${id}/files/${doc.id}`, { method: "DELETE" });
     if (!response.ok) return;
     setDocuments((prev) => prev.filter((d) => d.id !== doc.id));

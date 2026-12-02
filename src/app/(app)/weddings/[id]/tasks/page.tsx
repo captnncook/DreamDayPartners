@@ -1,9 +1,11 @@
 "use client";
 
+import SpatialOverlay from "@/components/SpatialOverlay";
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, RefreshCw, Circle, X } from "lucide-react";
+import { CheckCircle2, RefreshCw, Circle, Pencil, X } from "lucide-react";
 import { SkeletonCard } from "@/components/Skeleton";
 import DatePicker from "@/components/DatePicker";
 import { useLang } from "@/components/LangProvider";
@@ -13,13 +15,15 @@ type Task = {
   id: string;
   title: string;
   description?: string;
-  dueDate?: string;
+  dueDate?: string | null;
   category: string;
   status: string;
   priority: string;
   assignedUser?: { id: string; name: string } | null;
   vendorBookingId?: string | null;
 };
+
+const emptyForm = { title: "", description: "", dueDate: "", category: "general", priority: "medium", assignedTo: "" };
 
 type Member = { id: string; name: string; label: string };
 
@@ -32,13 +36,16 @@ const PRIORITY_COLOR: Record<string, string> = {
   low:    "var(--muted-light)",
 };
 
-function formatDate(d?: string) {
+function formatDate(d?: string | null) {
   if (!d) return null;
   return new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short" }).format(new Date(d));
 }
 
 export default function TasksPage() {
-  const { t } = useLang();
+  const dreamDayDialog = useDreamDayDialog();
+  const { t, lang } = useLang();
+  const editLabel = lang === "en" ? "Edit task" : "Taak bewerken";
+  const errorLabel = lang === "en" ? "The task could not be saved." : "De taak kon niet worden opgeslagen.";
   const { id } = useParams<{ id: string }>();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
@@ -46,7 +53,9 @@ export default function TasksPage() {
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
   const [sort, setSort] = useState<"deadline" | "priority" | "status">("deadline");
   const [view, setView] = useState<"list" | "timeline">("list");
-  const [form, setForm] = useState({ title: "", description: "", dueDate: "", category: "general", priority: "medium", assignedTo: "" });
+  const [form, setForm] = useState(emptyForm);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [members, setMembers] = useState<Member[]>([]);
 
@@ -64,23 +73,72 @@ export default function TasksPage() {
   }, [id]);
 
   async function seedTasks() {
-    if (!confirm(t.tasks.seedConfirm)) return;
+    if (!await dreamDayDialog(t.tasks.seedConfirm)) return;
     await fetch(`/api/weddings/${id}/tasks/seed`, { method: "POST" });
     load();
   }
 
-  async function handleAdd(e: React.FormEvent) {
+  const openEdit = useCallback((task: Task) => {
+    setShowForm(false);
+    setFormError("");
+    setForm({
+      title: task.title,
+      description: task.description ?? "",
+      dueDate: task.dueDate?.slice(0, 10) ?? "",
+      category: task.category,
+      priority: task.priority,
+      assignedTo: task.assignedUser?.id ?? "",
+    });
+    setEditing(task.id);
+  }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    const url = new URL(window.location.href);
+    const task = tasks.find(item => item.id === url.searchParams.get("edit"));
+    if (!task) return;
+    url.searchParams.delete("edit");
+    window.history.replaceState(window.history.state, "", url);
+    openEdit(task);
+  }, [loading, tasks, openEdit]);
+
+  function closeForm() {
+    setForm(emptyForm);
+    setShowForm(false);
+    setEditing(null);
+    setFormError("");
+  }
+
+  async function saveTask(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    await fetch(`/api/weddings/${id}/tasks`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
-    setForm({ title: "", description: "", dueDate: "", category: "general", priority: "medium", assignedTo: "" });
-    setShowForm(false);
-    setSaving(false);
-    load();
+    setFormError("");
+    try {
+      const prefix = `/api/weddings/${id}/tasks`;
+      const originalAssignee = tasks.find(task => task.id === editing)?.assignedUser;
+      const response = await fetch(editing ? `${prefix}/${editing}` : prefix, {
+        method: editing ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...form,
+          title: form.title.trim(),
+          dueDate: form.dueDate || null,
+          assignedTo: editing && (originalAssignee?.id ?? "") === form.assignedTo ? undefined : form.assignedTo,
+        }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        setFormError(data?.error ?? errorLabel);
+        return;
+      }
+      const { task } = await response.json() as { task: Task };
+      setTasks(current => editing ? current.map(item => item.id === task.id ? task : item) : [...current, task]);
+      closeForm();
+    } catch {
+      setFormError(errorLabel);
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function toggleStatus(task: Task) {
@@ -88,13 +146,13 @@ export default function TasksPage() {
     await fetch(`/api/weddings/${id}/tasks/${task.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...task, status: next }),
+      body: JSON.stringify({ status: next }),
     });
     load();
   }
 
   async function deleteTask(taskId: string) {
-    if (!confirm(t.tasks.deleteConfirm)) return;
+    if (!await dreamDayDialog(t.tasks.deleteConfirm)) return;
     await fetch(`/api/weddings/${id}/tasks/${taskId}`, { method: "DELETE" });
     load();
   }
@@ -117,34 +175,25 @@ export default function TasksPage() {
 
   if (loading) return <div className="p-8 max-w-4xl mx-auto space-y-3">{Array.from({length:5}).map((_,i)=><SkeletonCard key={i} rows={2}/>)}</div>;
 
-  return (
-    <div className="p-8 max-w-4xl mx-auto">
-      <div className="mb-6">
-        <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{t.vendors.back}</Link>
-        <div className="flex items-center justify-between mt-4 flex-wrap gap-3">
-          <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{t.tasks.title}</h1>
-          <button onClick={() => setShowForm(!showForm)} className="ddp-btn-primary">
-            {showForm ? t.tasks.cancel : t.tasks.addTaskBtn}
-          </button>
-        </div>
-      </div>
-
-      {showForm && (
-        <form onSubmit={handleAdd} className="mb-6 space-y-4 p-5" style={{ border: "1px solid var(--border)", borderRadius: "var(--radius-md)" }}>
-          <h3 className="dash-section-title">{t.tasks.newTaskFormTitle}</h3>
-          <input required value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
+  const taskForm = (
+    <form onSubmit={saveTask} className="w-full space-y-4 p-5">
+          <h3 className="dash-section-title">{editing ? editLabel : t.tasks.newTaskFormTitle}</h3>
+          <input required aria-label={t.tasks.namePlaceholder} value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
             placeholder={t.tasks.namePlaceholder} className="ddp-input" />
-          <textarea value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+          <textarea aria-label={t.tasks.descPlaceholder} value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
             placeholder={t.tasks.descPlaceholder} rows={2} className="ddp-input resize-none" />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-medium mb-1">{t.tasks.deadlineLabel}</label>
-              <DatePicker value={form.dueDate} onChange={(v) => setForm((p) => ({ ...p, dueDate: v }))} />
+              <DatePicker label={t.tasks.deadlineLabel} value={form.dueDate} onChange={(v) => setForm((p) => ({ ...p, dueDate: v }))} />
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">{t.tasks.assignLabel}</label>
-              <select value={form.assignedTo} onChange={(e) => setForm((p) => ({ ...p, assignedTo: e.target.value }))} className="ddp-select">
+              <select aria-label={t.tasks.assignLabel} value={form.assignedTo} onChange={(e) => setForm((p) => ({ ...p, assignedTo: e.target.value }))} className="ddp-select">
                 <option value="">{t.tasks.noneOption}</option>
+                {form.assignedTo && !members.some(member => member.id === form.assignedTo) && (
+                  <option value={form.assignedTo}>{tasks.find(task => task.id === editing)?.assignedUser?.name ?? form.assignedTo}</option>
+                )}
                 {members.map((m) => (
                   <option key={m.id} value={m.id}>{m.name} ({m.label})</option>
                 ))}
@@ -152,17 +201,40 @@ export default function TasksPage() {
             </div>
             <div>
               <label className="block text-xs font-medium mb-1">{t.tasks.priorityLabel}</label>
-              <select value={form.priority} onChange={(e) => setForm((p) => ({ ...p, priority: e.target.value }))} className="ddp-select">
+              <select aria-label={t.tasks.priorityLabel} value={form.priority} onChange={(e) => setForm((p) => ({ ...p, priority: e.target.value }))} className="ddp-select">
                 <option value="high">{t.tasks.priority.high}</option>
                 <option value="medium">{t.tasks.priority.medium}</option>
                 <option value="low">{t.tasks.priority.low}</option>
               </select>
             </div>
           </div>
-          <button type="submit" disabled={saving} className="ddp-btn-primary w-full">
-            {saving ? t.tasks.saving : t.tasks.createSubmit}
-          </button>
+          {formError && <p role="alert" style={{ color: "var(--danger)" }}>{formError}</p>}
+          <div className="flex flex-wrap justify-end gap-2">
+            {editing && <button type="button" className="ddp-btn-secondary" onClick={closeForm} disabled={saving}>{t.tasks.cancel}</button>}
+            <button type="submit" disabled={saving} className="ddp-btn-primary">
+              {saving ? t.tasks.saving : editing ? t.draaiboek.save : t.tasks.createSubmit}
+            </button>
+          </div>
         </form>
+  );
+
+  return (
+    <div className="p-8 max-w-4xl mx-auto">
+      <div className="mb-6">
+        <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{t.vendors.back}</Link>
+        <div className="flex items-center justify-between mt-4 flex-wrap gap-3">
+          <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{t.tasks.title}</h1>
+          <button onClick={() => { if (showForm) closeForm(); else setShowForm(true); }} className="ddp-btn-primary">
+            {showForm ? t.tasks.cancel : t.tasks.addTaskBtn}
+          </button>
+        </div>
+      </div>
+
+      {showForm && <div className="ddp-card mb-6 p-0">{taskForm}</div>}
+      {editing && (
+        <SpatialOverlay onDismiss={() => { if (!saving) closeForm(); }} className="fixed inset-0 z-[100] grid place-items-center p-4">
+          <div className="w-full max-w-xl">{taskForm}</div>
+        </SpatialOverlay>
       )}
 
       <div className="flex flex-wrap gap-2 mb-4 items-center">
@@ -189,7 +261,7 @@ export default function TasksPage() {
       </div>
 
       {view === "timeline" ? (
-        <TimelineView tasks={filtered} onToggle={toggleStatus} t={t} />
+        <TimelineView tasks={filtered} onToggle={toggleStatus} onEdit={openEdit} t={t} />
       ) : (
       <div style={{ borderTop: "1px solid var(--border)" }}>
         {filtered.map((task) => {
@@ -235,7 +307,8 @@ export default function TasksPage() {
                 {task.assignedUser && <span style={{ fontWeight: 600 }}>{task.assignedUser.name}</span>}
               </div>
             </div>
-            <button onClick={() => deleteTask(task.id)} className="flex-shrink-0 hover:opacity-70" style={{ color: "var(--muted)", background: "none", border: "none", cursor: "pointer", padding: "2px", display: "flex" }}><X className="w-4 h-4" /></button>
+            <button onClick={() => openEdit(task)} className="ddp-icon-button text-muted" aria-label={`${editLabel}: ${task.title}`} title={editLabel}><Pencil className="h-4 w-4" /></button>
+            <button aria-label={t.tasks.deleteConfirm} onClick={() => deleteTask(task.id)} className="flex-shrink-0 hover:opacity-70" style={{ color: "var(--muted)", background: "none", border: "none", cursor: "pointer", padding: "2px", display: "flex" }}><X className="w-4 h-4" /></button>
           </div>
           );
         })}
@@ -255,7 +328,7 @@ export default function TasksPage() {
   );
 }
 
-function TimelineView({ tasks, onToggle, t }: { tasks: Task[]; onToggle: (task: Task) => void; t: T }) {
+function TimelineView({ tasks, onToggle, onEdit, t }: { tasks: Task[]; onToggle: (task: Task) => void; onEdit: (task: Task) => void; t: T }) {
   const withDate = tasks.filter(t => t.dueDate);
   const noDate = tasks.filter(t => !t.dueDate);
 
@@ -286,7 +359,7 @@ function TimelineView({ tasks, onToggle, t }: { tasks: Task[]; onToggle: (task: 
                       </button>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <span className={`text-sm font-medium ${task.status === "done" ? "line-through" : ""}`}>{task.title}</span>
+                      <button type="button" onClick={() => onEdit(task)} className={`text-left text-sm font-medium ${task.status === "done" ? "line-through" : ""}`}>{task.title}</button>
                       <div className="flex gap-2.5 mt-0.5 text-xs" style={{ color: "var(--muted)" }}>
                         <span style={{ fontSize: "var(--text-xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: priorityColor }}>{priorityLabel}</span>
                         {task.dueDate && <span>{formatDate(task.dueDate)}</span>}

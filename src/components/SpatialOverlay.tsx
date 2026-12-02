@@ -120,7 +120,9 @@ export default function SpatialOverlay({ className, children, onDismiss, onKeyDo
     const panel = overlay?.firstElementChild;
     if (!overlay || !(panel instanceof HTMLElement)) return;
     const currentFocus = document.activeElement;
-    const origin = performance.now() - triggerTime < 1500 ? trigger : undefined;
+    const nestedFocus = currentFocus instanceof HTMLElement && currentFocus.closest(".ddp-spatial-overlay") !== overlay &&
+      currentFocus.closest(".ddp-spatial-overlay") ? currentFocus : null;
+    const origin = nestedFocus ? spatialOrigin(nestedFocus) : performance.now() - triggerTime < 1500 ? trigger : undefined;
     const opener = origin?.element instanceof HTMLElement ? origin.element : currentFocus;
     const locationAtOpen = window.location.href;
     const heading = panel.querySelector<HTMLElement>("h1,h2,h3");

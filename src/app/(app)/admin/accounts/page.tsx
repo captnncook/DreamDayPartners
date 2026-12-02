@@ -1,5 +1,6 @@
 "use client";
 
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Trash2, Mail, Edit2, Check, X, Upload, ChevronDown, Save, Star, Eye, MessageSquare } from "lucide-react";
@@ -27,6 +28,7 @@ const ROLE_COLOR: Record<string, string> = {
 };
 
 export default function AccountsPage() {
+  const dreamDayDialog = useDreamDayDialog();
   const router = useRouter();
   const { t } = useLang();
   const ta = t.adminAccounts;
@@ -76,7 +78,7 @@ export default function AccountsPage() {
   }
 
   async function handleDelete(u: User) {
-    if (!confirm(ta.deleteConfirm.replace("{name}", u.name).replace("{email}", u.email))) return;
+    if (!await dreamDayDialog(ta.deleteConfirm.replace("{name}", u.name).replace("{email}", u.email))) return;
     setSaving(u.id);
     const res = await fetch(`/api/admin/accounts/${u.id}`, { method: "DELETE" });
     if (res.ok) {
@@ -89,7 +91,7 @@ export default function AccountsPage() {
   }
 
   async function handleResetPassword(u: User) {
-    if (!confirm(ta.resetConfirm.replace("{email}", u.email))) return;
+    if (!await dreamDayDialog(ta.resetConfirm.replace("{email}", u.email))) return;
     setSaving(u.id);
     const res = await fetch(`/api/admin/accounts/${u.id}/reset-password`, { method: "POST" });
     setMsg(u.id, res.ok ? ta.emailSentMsg : ta.emailSendError);
@@ -153,7 +155,7 @@ export default function AccountsPage() {
   }
 
   async function handleImpersonate(u: User) {
-    if (!confirm(`Meekijken als ${u.name} (${u.email})?`)) return;
+    if (!await dreamDayDialog(`Meekijken als ${u.name} (${u.email})?`)) return;
     setImpersonating(u.id);
     const res = await fetch("/api/admin/impersonate/start", {
       method: "POST",

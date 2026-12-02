@@ -1,5 +1,6 @@
 "use client";
 
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -15,6 +16,7 @@ type WeddingVendor = {
 };
 
 export default function VendorsPage() {
+  const dreamDayDialog = useDreamDayDialog();
   const { t } = useLang();
   const { id } = useParams<{ id: string }>();
   const [weddingVendors, setWeddingVendors] = useState<WeddingVendor[]>([]);
@@ -156,7 +158,7 @@ export default function VendorsPage() {
   }
 
   async function removeVendor(wv: WeddingVendor) {
-    if (!confirm(t.vendors.removeConfirm.replace("{name}", wv.vendor.name))) return;
+    if (!await dreamDayDialog(t.vendors.removeConfirm.replace("{name}", wv.vendor.name))) return;
     await fetch(`/api/weddings/${id}/vendors/${wv.id}`, { method: "DELETE" });
     load();
   }

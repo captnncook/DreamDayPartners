@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
 import "./globals.css";
 import { LangProvider } from "@/components/LangProvider";
+import DreamDayDialogs from "@/components/DreamDayDialogs";
 import CookieBanner from "@/components/CookieBanner";
 import ClientErrorReporter from "@/components/ClientErrorReporter";
 import { SpatialInteractions } from "@/components/SpatialOverlay";
@@ -43,7 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="nl" className={`${outfit.variable} h-full`}>
       <body className="min-h-full">
-        <LangProvider>{children}</LangProvider>
+        <LangProvider><DreamDayDialogs>{children}</DreamDayDialogs></LangProvider>
         <CookieBanner />
         <ClientErrorReporter />
         <SpatialInteractions />

@@ -5,11 +5,12 @@ import { activeVendorBooking, weddingAccessWhere, timelineVisibilityWhere } from
 import { redirect, notFound } from "next/navigation";
 import DraaiboekClient from "./DraaiboekClient";
 
-export default async function DraaiboekPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DraaiboekPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ item?: string }> }) {
   const user = await getSession();
   if (!user) redirect("/login");
 
   const { id } = await params;
+  const itemId = (await searchParams).item;
 
   const accessWhere = { id: id, ...weddingAccessWhere(user, "portal") };
 
@@ -47,6 +48,8 @@ export default async function DraaiboekPage({ params }: { params: Promise<{ id: 
 
   return (
     <DraaiboekClient
+      key={itemId ?? id}
+      initialItemId={itemId}
       weddingId={id}
       weddingTitle={wedding.title}
       weddingDate={wedding.date.toISOString()}

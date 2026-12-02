@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { setSession } from "@/lib/session";
 import { generateWeddingCode, generateRsvpSlug } from "@/lib/wedding-id";
 import { sendMail, claimWelcomeEmail } from "@/lib/mail";
+import { signupWeddingLocation } from "@/lib/wedding-location";
 import { geocodeCity } from "@/lib/geocode";
 
 export async function completePendingRegistrationViaOAuth(
@@ -25,7 +26,7 @@ export async function completePendingRegistrationViaOAuth(
 
 type RegistrationData = {
   partner1?: string; partner2?: string; date?: string; endDate?: string; venue?: string; venueVendorId?: string;
-  budget?: number; businessName?: string; category?: string; contactPerson?: string; phone?: string; website?: string; city?: string;
+  budget?: number; locationCity?: string; province?: string; businessName?: string; category?: string; contactPerson?: string; phone?: string; website?: string; city?: string;
 };
 
 const accountExists = { ok: false, error: "Dit account bestaat al. Log in en koppel Google via Instellingen." } as const;
@@ -38,6 +39,7 @@ export async function completeGoogleRegistration(
 ): Promise<{ ok: true; redirect: string } | { ok: false; error: string }> {
   const email = identity.email;
   const geo = type === "vendor" ? await geocodeCity(data.city) : {};
+  const location = type === "couple" ? await signupWeddingLocation(data.locationCity, data.province) : {};
   const result = await prisma.$transaction(async tx => {
     const existing = await tx.user.findFirst({
       where: { OR: [{ email: { equals: email, mode: "insensitive" } }, { googleSubject: identity.subject }] },
@@ -65,6 +67,7 @@ export async function completeGoogleRegistration(
       });
       if (existingWedding) {
         await tx.wedding.updateMany({ where: { id: existingWedding.id, owner: { role: "vendor" } }, data: { ownerId: user.id } });
+        if (Object.keys(location).length) await tx.wedding.update({ where: { id: existingWedding.id }, data: location });
         await tx.weddingTeamMember.upsert({
           where: { weddingId_userId: { weddingId: existingWedding.id, userId: user.id } },
           update: {},
@@ -87,6 +90,7 @@ export async function completeGoogleRegistration(
           date: weddingDate,
           endDate: endDate ? new Date(endDate) : null,
           venue: venue || null,
+          ...location,
           coupleEmail1: email,
           coupleEmail2: email2,
           ownerId: user.id,

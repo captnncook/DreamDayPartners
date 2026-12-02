@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/session";
+import { weddingAccessWhere } from "@/lib/wedding-access";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import MyTasksClient from "./MyTasksClient";
@@ -11,7 +12,7 @@ export default async function MyTasksPage() {
   // letterlijk aan henzelf zijn toegewezen — zelfde aanpak als het dashboard,
   // anders lijkt deze pagina onterecht bijna leeg.
   const where = user.role === "couple"
-    ? { wedding: { teamMembers: { some: { userId: user.id } } } }
+    ? { wedding: weddingAccessWhere(user, "team") }
     : { assignedTo: user.id };
 
   const tasks = await prisma.task.findMany({
@@ -27,6 +28,7 @@ export default async function MyTasksPage() {
     priority: t.priority,
     dueDate: t.dueDate?.toISOString() ?? null,
     weddingId: t.weddingId,
+    canEdit: user.role !== "vendor",
     wedding: { title: t.wedding.title },
   }));
 

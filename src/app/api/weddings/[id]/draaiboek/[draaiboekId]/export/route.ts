@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { weddingAccessWhere, timelineVisibilityWhere } from "@/lib/wedding-access";
+import { timelineDays, timelineDayIndex } from "@/lib/wedding-timeline-days";
 import { getSession } from "@/lib/session";
 import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import { DraaiboekPdf, getLogoDataUri } from "./DraaiboekPdf";
@@ -8,7 +9,7 @@ import React, { type ReactElement } from "react";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 async function GETImpl(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string; draaiboekId: string }> }
 ) {
   const user = await getSession();
@@ -21,13 +22,19 @@ async function GETImpl(
   const wedding = await prisma.wedding.findFirst({ where: accessWhere, select: { id: true, title: true, date: true, endDate: true, venue: true } });
   if (!wedding) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
 
-  const draaiboek = await prisma.draaiboek.findFirst({
-    where: { id: draaiboekId, weddingId: id },
+  const days = timelineDays(wedding.date, wedding.endDate);
+  const dayParam = req.nextUrl.searchParams.get("day");
+  const day = dayParam === null ? null : Number(dayParam);
+  if (day !== null && (!Number.isInteger(day) || !days[day])) {
+    return NextResponse.json({ error: "Ongeldige dag" }, { status: 400 });
+  }
+  const schedules = await prisma.draaiboek.findMany({
+    where: { weddingId: id, ...(day === null ? { id: draaiboekId } : {}) },
     include: { items: { where: await timelineVisibilityWhere(user, id), include: { vendor: true }, orderBy: { sortOrder: "asc" } } },
   });
-  if (!draaiboek) return NextResponse.json({ error: "Draaiboek niet gevonden" }, { status: 404 });
-
-  const items = [...draaiboek.items].sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const selected = day === null ? schedules : schedules.filter(schedule => timelineDayIndex(days, schedule.date) === day);
+  if (!selected.length) return NextResponse.json({ error: "Draaiboek niet gevonden" }, { status: 404 });
+  const items = selected.flatMap(schedule => schedule.items).sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   const logoDataUri = await getLogoDataUri();
 
@@ -37,8 +44,8 @@ async function GETImpl(
       weddingDate: wedding.date.toISOString(),
       weddingEndDate: wedding.endDate ? wedding.endDate.toISOString() : null,
       venue: wedding.venue ?? null,
-      draaiboekTitle: draaiboek.title,
-      draaiboekDate: draaiboek.date ? draaiboek.date.toISOString() : null,
+      draaiboekTitle: day === null ? selected[0].title : "Draaiboek",
+      draaiboekDate: day === null ? selected[0].date?.toISOString() ?? null : new Date(days[day]).toISOString(),
       logoDataUri,
       items: items.map((item) => ({
         startTime: item.startTime,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
@@ -39,6 +40,7 @@ function formatDate(iso: string) {
 }
 
 export default function MijnBruiloftenPage() {
+  const dreamDayDialog = useDreamDayDialog();
   const { t } = useLang();
   const tm = t.myWeddings;
   const VENDOR_STATUS_LABELS: Record<string, string> = tm.vendorStatusLabels;
@@ -92,14 +94,14 @@ export default function MijnBruiloftenPage() {
     try {
       const res = await fetch(`/api/vendor/weddings/wedding/${weddingId}/invite`, { method: "POST" });
       if (res.ok) setInvitedIds(prev => new Set(prev).add(weddingId));
-      else { const d = await res.json().catch(() => ({})); alert(d.error ?? tm.inviteFailed); }
+      else { const d = await res.json().catch(() => ({})); void dreamDayDialog(d.error ?? tm.inviteFailed, false); }
     } finally {
       setInvitingId(null);
     }
   }
 
   async function handleDelete(id: string) {
-    if (!confirm(tm.confirmDeleteInvite)) return;
+    if (!await dreamDayDialog(tm.confirmDeleteInvite)) return;
     await fetch(`/api/vendor/weddings/${id}`, { method: "DELETE" });
     setInvites(prev => prev.filter(i => i.id !== id));
   }

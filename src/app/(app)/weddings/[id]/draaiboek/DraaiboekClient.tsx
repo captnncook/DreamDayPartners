@@ -1,12 +1,13 @@
 "use client";
 
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { CalendarPlus, ClipboardList, Plus, Printer } from "lucide-react";
+import { CalendarPlus, Printer } from "lucide-react";
 import DraaiboekGrid, { type GridItem, type WeddingVendorRef } from "./DraaiboekGrid";
-import { eachDay, sameDay } from "@/lib/dateRange";
+import { timelineDays, timelineDayIndex } from "@/lib/wedding-timeline-days";
 import DatePicker from "@/components/DatePicker";
 import { useLang } from "@/components/LangProvider";
 
@@ -32,6 +33,7 @@ interface Props {
   draaiboeken: Draaiboek[];
   teamMembers: TeamMember[];
   vendors: WeddingVendor[];
+  initialItemId?: string;
   currentUser: { id: string; role: string; name: string };
   ownVendorId?: string | null;
 }
@@ -66,31 +68,23 @@ const INPUT_STYLE: React.CSSProperties = {
 };
 
 export default function DraaiboekClient({
-  weddingId, weddingTitle, weddingDate, weddingEndDate, draaiboeken: initial, vendors, currentUser, ownVendorId,
+  weddingId, weddingTitle, weddingDate, weddingEndDate, draaiboeken: initial, vendors, currentUser, ownVendorId, initialItemId,
 }: Props) {
+  const dreamDayDialog = useDreamDayDialog();
   const { t, lang } = useLang();
   const td = t.draaiboek;
-  // Meerdaagse bruiloft: één tab per dag; elk draaiboek hoort bij één dag.
-  // Draaiboeken zonder datum (van vóór deze feature) horen bij dag 1.
-  const days = useMemo(() => eachDay(new Date(weddingDate), new Date(weddingEndDate ?? weddingDate)), [weddingDate, weddingEndDate]);
+  // Toon één tijdlijn per dag. Oude versies blijven intact en zijn samen zichtbaar.
+  const days = useMemo(() => timelineDays(weddingDate, weddingEndDate), [weddingDate, weddingEndDate]);
   const isMultiDay = days.length > 1;
-  const dayIndexOf = useCallback((d: Draaiboek) => {
-    if (!d.date) return 0;
-    const date = new Date(d.date);
-    const idx = days.findIndex(day => sameDay(day, date));
-    return idx === -1 ? 0 : idx;
-  }, [days]);
-
   const [draaiboeken, setDraaiboeken] = useState<Draaiboek[]>(initial);
-  const [activeDayIndex, setActiveDayIndex] = useState(0);
-  const [activeDraaiboekId, setActiveDraaiboekId] = useState<string | null>(() => {
-    if (days.length <= 1) return initial[0]?.id ?? null;
-    const firstOfDay1 = initial.find(d => !d.date || sameDay(days[0], new Date(d.date)));
-    return firstOfDay1?.id ?? null;
+  const [requestedDay, setActiveDayIndex] = useState(() => {
+    const schedule = initial.find(d => d.items.some(item => item.id === initialItemId));
+    return timelineDayIndex(days, schedule?.date);
   });
-  const [showNewDraaiboek, setShowNewDraaiboek] = useState(false);
-  const [newDraaiboekTitle, setNewDraaiboekTitle] = useState("");
-  const [saving, setSaving] = useState(false);
+  const activeDayIndex = Math.min(requestedDay, days.length - 1);
+  const visibleSchedules = useMemo(() => draaiboeken.filter(d => timelineDayIndex(days, d.date) === activeDayIndex), [draaiboeken, days, activeDayIndex]);
+  const visibleItems = useMemo(() => visibleSchedules.flatMap(schedule => schedule.items), [visibleSchedules]);
+  const activeDraaiboekId = visibleSchedules[0]?.id;
 
   const [exporting, setExporting] = useState(false);
   const router = useRouter();
@@ -131,7 +125,6 @@ export default function DraaiboekClient({
       setSavingEndDate(false);
     }
   }
-  const activeDraaiboek = draaiboeken.find(d => d.id === activeDraaiboekId);
   const isPlanner = ["admin", "planner", "team_member", "couple"].includes(currentUser.role);
   const isVendor = currentUser.role === "vendor";
   const draggingRef = useRef(false);
@@ -143,7 +136,6 @@ export default function DraaiboekClient({
     const data = await res.json();
     if (!data.draaiboeken) return;
     setDraaiboeken(data.draaiboeken);
-    setActiveDraaiboekId(prev => (prev && data.draaiboeken.some((d: Draaiboek) => d.id === prev)) ? prev : (data.draaiboeken[0]?.id ?? null));
   }, [weddingId]);
 
   useEffect(() => {
@@ -162,7 +154,7 @@ export default function DraaiboekClient({
     if (!activeDraaiboekId) return;
     setExporting(true);
     try {
-      const res = await fetch(`/api/weddings/${weddingId}/draaiboek/${activeDraaiboekId}/export`);
+      const res = await fetch(`/api/weddings/${weddingId}/draaiboek/${activeDraaiboekId}/export?day=${activeDayIndex}`);
       if (!res.ok) return;
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -184,106 +176,82 @@ export default function DraaiboekClient({
     return false;
   }
 
-  async function createDraaiboek(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    const res = await fetch(`/api/weddings/${weddingId}/draaiboek`, {
+  async function ensureTimeline() {
+    if (activeDraaiboekId) return activeDraaiboekId;
+    const response = await fetch(`/api/weddings/${weddingId}/draaiboek`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: newDraaiboekTitle, date: isMultiDay ? days[activeDayIndex].toISOString() : null }),
+      body: JSON.stringify({ dayIndex: activeDayIndex }),
     });
-    const data = await res.json();
-    if (data.draaiboek) {
-      setDraaiboeken(prev => [{ ...data.draaiboek, items: [] }, ...prev]);
-      setActiveDraaiboekId(data.draaiboek.id);
-    }
-    setNewDraaiboekTitle("");
-    setShowNewDraaiboek(false);
-    setSaving(false);
+    if (!response.ok) return null;
+    const { draaiboek } = await response.json() as { draaiboek: Omit<Draaiboek, "items"> };
+    setDraaiboeken(current => current.some(d => d.id === draaiboek.id) ? current : [...current, { ...draaiboek, items: [] }]);
+    return draaiboek.id;
   }
 
-  async function addItem(patch: Record<string, unknown>) {
-    if (!activeDraaiboekId) return;
-    const res = await fetch(`/api/weddings/${weddingId}/draaiboek/${activeDraaiboekId}/items`, {
+  async function addItem(patch: Record<string, unknown>, sortOrder = visibleItems.length + 1) {
+    const timelineId = await ensureTimeline();
+    if (!timelineId) return false;
+    return postItem(timelineId, patch, sortOrder);
+  }
+
+  async function postItem(timelineId: string, patch: Record<string, unknown>, sortOrder: number) {
+    const res = await fetch(`/api/weddings/${weddingId}/draaiboek/${timelineId}/items`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...patch, sortOrder: (activeDraaiboek?.items.length ?? 0) + 1 }),
+      body: JSON.stringify({ ...patch, sortOrder }),
     });
-    const data = await res.json();
-    if (data.item) {
-      setDraaiboeken(prev =>
-        prev.map(d => d.id === activeDraaiboekId
-          ? { ...d, items: [...d.items, data.item].sort((a, b) => a.sortOrder - b.sortOrder) }
-          : d)
-      );
-    }
+    if (!res.ok) return false;
+    const { item } = await res.json();
+    setDraaiboeken(current => current.map(schedule => schedule.id === timelineId
+      ? { ...schedule, items: [...schedule.items.filter(row => row.id !== item.id), item] }
+      : schedule));
+    return true;
   }
 
   const [insertingTemplate, setInsertingTemplate] = useState(false);
 
   async function insertTemplate() {
-    if (!activeDraaiboekId) return;
-    if (!confirm(td.confirmInsertTemplate)) return;
+    if (!await dreamDayDialog(td.confirmInsertTemplate)) return;
     setInsertingTemplate(true);
     try {
+      const timelineId = await ensureTimeline();
+      if (!timelineId) throw new Error();
       const sorted = [...DRAAIBOEK_TEMPLATE].sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime));
-      const created: GridItem[] = [];
-      let sortOrder = activeDraaiboek?.items.length ?? 0;
-      for (let i = 0; i < sorted.length; i++) {
-        const entry = sorted[i];
-        const next = sorted[i + 1];
+      for (const [index, entry] of sorted.entries()) {
+        const next = sorted[index + 1];
         const duration = next ? Math.max(15, toMinutes(next.startTime) - toMinutes(entry.startTime)) : 30;
-        sortOrder += 1;
-        const res = await fetch(`/api/weddings/${weddingId}/draaiboek/${activeDraaiboekId}/items`, {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ startTime: entry.startTime, duration, title: entry.title, sortOrder }),
-        });
-        const data = await res.json();
-        if (data.item) created.push(data.item);
+        if (!await postItem(timelineId, { ...entry, duration }, visibleItems.length + index + 1)) throw new Error();
       }
-      setDraaiboeken(prev =>
-        prev.map(d => d.id === activeDraaiboekId
-          ? { ...d, items: [...d.items, ...created].sort((a, b) => a.sortOrder - b.sortOrder) }
-          : d)
-      );
+    } catch {
+      void dreamDayDialog(lang === "en" ? "The template could not be fully inserted." : "Het voorbeeld kon niet volledig worden toegevoegd.", false);
     } finally {
       setInsertingTemplate(false);
     }
   }
 
   async function updateItem(itemId: string, patch: Record<string, unknown>) {
-    if (!activeDraaiboekId) return;
-    const res = await fetch(`/api/weddings/${weddingId}/draaiboek/${activeDraaiboekId}/items/${itemId}`, {
+    const timeline = visibleSchedules.find(d => d.items.some(item => item.id === itemId));
+    if (!timeline) return false;
+    const res = await fetch(`/api/weddings/${weddingId}/draaiboek/${timeline.id}/items/${itemId}`, {
       method: "PATCH", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(patch),
     });
-    const data = await res.json();
-    if (data.item) {
-      setDraaiboeken(prev =>
-        prev.map(d => d.id === activeDraaiboekId
-          ? { ...d, items: d.items.map(i => i.id === itemId ? data.item : i).sort((a, b) => a.sortOrder - b.sortOrder) }
-          : d)
-      );
-    }
+    if (!res.ok) return false;
+    const { item } = await res.json();
+    setDraaiboeken(current => current.map(schedule => schedule.id === timeline.id
+      ? { ...schedule, items: schedule.items.map(row => row.id === itemId ? item : row) }
+      : schedule));
+    return true;
   }
 
   async function deleteItem(itemId: string) {
-    if (!activeDraaiboekId) return;
-    await fetch(`/api/weddings/${weddingId}/draaiboek/${activeDraaiboekId}/items/${itemId}`, { method: "DELETE" });
-    setDraaiboeken(prev =>
-      prev.map(d => d.id === activeDraaiboekId
-        ? { ...d, items: d.items.filter(i => i.id !== itemId) }
-        : d)
-    );
-  }
-
-  const visibleDraaiboeken = isMultiDay
-    ? draaiboeken.filter(d => dayIndexOf(d) === activeDayIndex)
-    : draaiboeken;
-
-  function switchDay(idx: number) {
-    setActiveDayIndex(idx);
-    const first = draaiboeken.find(d => dayIndexOf(d) === idx);
-    setActiveDraaiboekId(first?.id ?? null);
-    setShowNewDraaiboek(false);
+    const timeline = visibleSchedules.find(d => d.items.some(item => item.id === itemId));
+    if (!timeline) return false;
+    const response = await fetch(`/api/weddings/${weddingId}/draaiboek/${timeline.id}/items/${itemId}`, { method: "DELETE" });
+    if (!response.ok) return false;
+    setDraaiboeken(current => current.map(schedule => schedule.id === timeline.id
+      ? { ...schedule, items: schedule.items.filter(row => row.id !== itemId) }
+      : schedule));
+    return true;
   }
 
   const dayLabel = (d: Date) =>
@@ -308,11 +276,7 @@ export default function DraaiboekClient({
             <button onClick={exportPdf} disabled={exporting || !activeDraaiboekId} className="ddp-btn-secondary" style={{ whiteSpace: "nowrap" }}>
               <Printer className="inline w-3.5 h-3.5 mr-1" />{exporting ? td.busy : td.exportPdf}
             </button>
-            {isPlanner && (
-              <button onClick={() => setShowNewDraaiboek(!showNewDraaiboek)} className="ddp-btn-secondary">
-                <Plus className="inline w-3.5 h-3.5 mr-1" />{td.newDraaiboekBtn}
-              </button>
-            )}
+
           </div>
         </div>
       </div>
@@ -358,7 +322,7 @@ export default function DraaiboekClient({
             return (
               <button
                 key={idx}
-                onClick={() => switchDay(idx)}
+                onClick={() => setActiveDayIndex(idx)}
                 className="flex-shrink-0 px-4 py-2 rounded-full font-medium whitespace-nowrap"
                 style={{
                   fontSize: "var(--text-base)",
@@ -368,7 +332,7 @@ export default function DraaiboekClient({
                   transition: "background 180ms var(--ease-out), color 180ms var(--ease-out)",
                 }}
               >
-                {td.dayLabel.replace("{n}", String(idx + 1))} · {dayLabel(day)}
+                {td.dayLabel.replace("{n}", String(idx + 1))} · {dayLabel(new Date(`${day}T12:00:00`))}
               </button>
             );
           })}
@@ -376,91 +340,32 @@ export default function DraaiboekClient({
         </div>
       )}
 
-      {/* New draaiboek form */}
-      {showNewDraaiboek && isPlanner && (
-        <form onSubmit={createDraaiboek} className="ddp-card mb-5 flex gap-3">
-          <input required value={newDraaiboekTitle} onChange={e => setNewDraaiboekTitle(e.target.value)}
-            placeholder={td.namePlaceholder} style={{ ...INPUT_STYLE, flex: 1 }} />
-          <button type="submit" disabled={saving} className="ddp-btn-primary">{td.create}</button>
-        </form>
-      )}
-
-      {visibleDraaiboeken.length === 0 ? (
-        <div className="ddp-card text-center py-16" style={{ color: "var(--muted)" }}>
-          <ClipboardList className="w-10 h-10 mx-auto mb-3" style={{ color: "var(--color-rose)" }} />
-          <h2 style={{ fontSize: "var(--text-2xl)", marginBottom: "var(--space-3)" }}>
-            {isMultiDay ? td.noDraaiboekForDay.replace("{n}", String(activeDayIndex + 1)) : td.noDraaiboek}
-          </h2>
-          <p className="text-sm mb-4">
-            {isMultiDay
-              ? td.createForDay.replace("{date}", dayLabel(days[activeDayIndex]))
-              : td.noDraaiboekSub}
-          </p>
-          {isPlanner && (
-            <button onClick={() => setShowNewDraaiboek(true)} className="ddp-btn-primary">{td.createDraaiboekBtn}</button>
-          )}
-        </div>
-      ) : (
-        <div className="flex flex-col lg:flex-row gap-6">
-          {/* Sidebar: version picker */}
-          <div style={{ width: "100%", maxWidth: "200px", flexShrink: 0 }}>
-            <p style={{ fontSize: "var(--text-xs)", fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--muted-light)", marginBottom: "var(--space-5)" }}>{td.versionsLabel}</p>
-            <div className="flex flex-col gap-1.5">
-              {visibleDraaiboeken.map(d => (
-                <button
-                  key={d.id}
-                  onClick={() => setActiveDraaiboekId(d.id)}
-                  style={{
-                    textAlign: "left", padding: "0.75rem 0.875rem", borderRadius: "12px",
-                    border: "1px solid",
-                    borderColor: activeDraaiboekId === d.id ? "var(--gold)" : "var(--border)",
-                    background: activeDraaiboekId === d.id ? "var(--sand)" : "white",
-                    cursor: "pointer",
-                    transition: "background 140ms var(--ease-out), border-color 140ms var(--ease-out), transform 100ms var(--ease-out)",
-                  }}
-                  onMouseDown={(e) => { e.currentTarget.style.transform = "scale(0.98)"; }}
-                  onMouseUp={(e) => { e.currentTarget.style.transform = "scale(1)"; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.transform = "scale(1)"; }}
-                >
-                  <div style={{ fontSize: "var(--text-md)", fontWeight: 600, color: "var(--foreground)" }} className="truncate">{d.title}</div>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span style={{ fontSize: "var(--text-2xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: d.status === "final" ? "var(--gold-deep)" : "var(--muted-light)" }}>
-                      {d.status === "final" ? td.final : td.status.draft}
-                    </span>
-                  </div>
-                </button>
-              ))}
+      {/* Chronologische tijdlijn van de gekozen dag */}
+      <div>
+        {isPlanner && visibleItems.length === 0 && (
+          <section className="ddp-card mb-4 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="mb-1">{td.emptyTitle}</h2>
+              <p className="text-sm text-muted">{td.emptyHint}</p>
             </div>
-          </div>
-
-          {/* Grid */}
-          <div style={{ flex: 1, minWidth: 0 }}>
-            {isPlanner && activeDraaiboek && activeDraaiboek.items.length === 0 && (
-              <div className="mb-4" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--space-6)", flexWrap: "wrap", padding: "1rem 1.25rem", borderRadius: "var(--radius-md)", border: "1px solid var(--border)", background: "var(--sand)" }}>
-                <div>
-                  <div style={{ fontSize: "var(--text-md)", fontWeight: 700, color: "var(--foreground)" }}>{td.emptyTitle}</div>
-                  <div style={{ fontSize: "var(--text-base)", color: "var(--muted)" }}>{td.emptyHint}</div>
-                </div>
-                <button onClick={insertTemplate} disabled={insertingTemplate} className="ddp-btn-secondary" style={{ flexShrink: 0 }}>
-                  {insertingTemplate ? td.busy : td.insertTemplateBtn}
-                </button>
-              </div>
-            )}
-            {activeDraaiboek && (
-              <DraaiboekGrid
-                items={activeDraaiboek.items}
-                vendors={vendors}
-                canEditItem={canEditItem}
-                isPlanner={isPlanner}
-                onUpdateItem={updateItem}
-                onDeleteItem={deleteItem}
-                onAddItem={addItem}
-                onDragStateChange={dragging => { draggingRef.current = dragging; }}
-              />
-            )}
-          </div>
-        </div>
-      )}
+            <button onClick={insertTemplate} disabled={insertingTemplate} className="ddp-btn-secondary">
+              {insertingTemplate ? td.busy : td.insertTemplateBtn}
+            </button>
+          </section>
+        )}
+        <DraaiboekGrid
+          key={activeDayIndex}
+          items={visibleItems}
+          initialItemId={initialItemId}
+          vendors={vendors}
+          canEditItem={canEditItem}
+          isPlanner={isPlanner}
+          onUpdateItem={updateItem}
+          onDeleteItem={deleteItem}
+          onAddItem={addItem}
+          onDragStateChange={dragging => { draggingRef.current = dragging; }}
+        />
+      </div>
 
       {showCalendarLink && (
         <SpatialOverlay onDismiss={() => setShowCalendarLink(false)}
