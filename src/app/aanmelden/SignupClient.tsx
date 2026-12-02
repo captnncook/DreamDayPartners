@@ -7,6 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ArrowLeft, Check, Eye, EyeOff } from "lucide-react";
 import { APPLE_LOGIN_ENABLED } from "@/lib/featureFlags";
+import WeddingLocationFields from "@/components/WeddingLocationFields";
 import DatePicker from "@/components/DatePicker";
 import { VENDOR_CATEGORY_VALUES } from "@/lib/registration-categories";
 import { useLang } from "@/components/LangProvider";
@@ -36,7 +37,7 @@ type StoredProgress = {
   authStep: AuthStep;
   pendingId: string;
   verifiedToken: string;
-  couple: { partner1: string; partner2: string; date: string; endDate: string; venue: string; venueVendorId: string; guestCount: string; email: string };
+  couple: { partner1: string; partner2: string; date: string; endDate: string; venue: string; venueVendorId: string; locationCity?: string; province?: string; guestCount: string; email: string };
   multiDay: boolean;
   vendor: { businessName: string; category: string; contactPerson: string; phone: string; website: string; city: string; email: string };
 };
@@ -80,7 +81,7 @@ function AanmeldenForm({ google }: { google: GoogleSignup | null }) {
   const [saving, setSaving] = useState(false);
 
   const [couple, setCouple] = useState({
-    partner1: "", partner2: "", date: "", endDate: "", venue: "", venueVendorId: "", guestCount: "", email: "",
+    partner1: "", partner2: "", date: "", endDate: "", venue: "", venueVendorId: "", locationCity: "", province: "", guestCount: "", email: "",
   });
   const [multiDay, setMultiDay] = useState(false);
   const [vendor, setVendor] = useState({
@@ -97,7 +98,7 @@ function AanmeldenForm({ google }: { google: GoogleSignup | null }) {
     setAuthStep(googleEmail ? "form" : saved.authStep ?? "form");
     setPendingId(saved.pendingId ?? "");
     setVerifiedToken(saved.verifiedToken ?? "");
-    if (saved.couple) setCouple(saved.couple);
+    if (saved.couple) setCouple(current => ({ ...current, ...saved.couple }));
     setMultiDay(saved.multiDay ?? false);
     if (saved.vendor) setVendor(saved.vendor);
     setProgressReady(true);
@@ -510,6 +511,11 @@ function AanmeldenForm({ google }: { google: GoogleSignup | null }) {
                     {s.venueHint}
                   </p>
                 </Field>
+                <WeddingLocationFields
+                  city={couple.locationCity ?? ""}
+                  province={couple.province ?? ""}
+                  onChange={(locationCity, province) => setCouple(current => ({ ...current, locationCity, province }))}
+                />
                 <Field label={s.guestCountLabel}>
                   <input aria-label={s.guestCountLabel} type="number" min={1} value={couple.guestCount} onChange={e => setCouple({ ...couple, guestCount: e.target.value })} placeholder={s.guestCountPlaceholder} className="ddp-input" />
                 </Field>

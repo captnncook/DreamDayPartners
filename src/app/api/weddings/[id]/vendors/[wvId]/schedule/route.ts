@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getOrCreateTimelineDay } from "@/lib/wedding-timeline";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { authorizeWeddingVendor } from "@/lib/vendorAuth";
@@ -47,16 +48,9 @@ async function POSTHandler(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Verplichte velden ontbreken" }, { status: 400 });
   }
 
-  // Find or create the main draaiboek for this wedding
-  let draaiboek = await prisma.draaiboek.findFirst({
-    where: { weddingId: weddingId },
-    orderBy: { createdAt: "asc" },
-  });
-  if (!draaiboek) {
-    draaiboek = await prisma.draaiboek.create({
-      data: { weddingId: weddingId, title: "Draaiboek", version: "1.0" },
-    });
-  }
+  // Find or create the first day of this wedding's timeline.
+  const draaiboek = await getOrCreateTimelineDay(weddingId);
+  if (!draaiboek) return NextResponse.json({ error: "Draaiboek niet gevonden" }, { status: 404 });
 
   const existing = await prisma.draaiboekItem.count({ where: { draaiboekId: draaiboek.id } });
 

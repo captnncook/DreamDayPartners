@@ -13,7 +13,7 @@ async function GETHandler(_req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   if (!(await canAccessWedding(user, id, "team"))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
 
-  const [teamMembers, weddingVendors] = await Promise.all([
+  const [teamMembers, weddingVendors, wedding] = await Promise.all([
     prisma.weddingTeamMember.findMany({
       where: { weddingId: id },
       include: { user: { select: { id: true, name: true, role: true, vendorType: true } } },
@@ -22,12 +22,18 @@ async function GETHandler(_req: NextRequest, { params }: { params: Promise<{ id:
       where: { weddingId: id, portalAccess: true },
       include: { vendor: { select: { id: true, name: true, category: true, userId: true, contactPerson: true } } },
     }),
+    prisma.wedding.findUnique({
+      where: { id },
+      select: { owner: { select: { id: true, name: true, role: true, vendorType: true } } },
+    }),
   ]);
 
   const members: { id: string; name: string; label: string }[] = [];
   const seen = new Set<string>();
 
-  for (const tm of teamMembers) {
+  const owner = wedding?.owner;
+  const team = owner && owner.role !== "vendor" ? [...teamMembers, { user: owner }] : teamMembers;
+  for (const tm of team) {
     if (!seen.has(tm.user.id)) {
       seen.add(tm.user.id);
       const roleLabel =

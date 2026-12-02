@@ -41,6 +41,7 @@ async function POSTImpl(req: NextRequest) {
 
   const result = await completeGoogleRegistration(type, {
     partner1, partner2: field("partner2"), date, endDate, venue: field("venue"), venueVendorId: field("venueVendorId"),
+    locationCity: field("locationCity"), province: field("province"),
     businessName, category, contactPerson: field("contactPerson"), phone: field("phone"), website: field("website"), city: field("city"),
   }, identity);
   if (!result.ok) return NextResponse.json({ error: result.error }, { status: 409 });

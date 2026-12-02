@@ -150,6 +150,10 @@ export default function DatePicker({
           onChange={(e) => setTypedValue(e.target.value)}
           onBlur={() => {
             setTypedFocused(false);
+            if (!typedValue.trim()) {
+              if (value) onChange("");
+              return;
+            }
             const iso = parseTyped(typedValue);
             if (iso) {
               const d = fromIso(iso)!;

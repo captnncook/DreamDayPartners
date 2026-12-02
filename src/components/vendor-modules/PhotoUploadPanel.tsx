@@ -1,4 +1,5 @@
 "use client";
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useRef, useEffect } from "react";
 import { Upload, X, Camera } from "lucide-react";
 
@@ -48,6 +49,7 @@ interface Props {
 }
 
 export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPlanner, weddingId, wvId }: Props) {
+  const dreamDayDialog = useDreamDayDialog();
   const photos: Photo[] = Array.isArray(intakeData["photos"]) ? (intakeData["photos"] as Photo[]) : [];
   const [uploading, setUploading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("bruidsboeket");
@@ -70,7 +72,7 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
       const res = await fetch(`/api/weddings/${weddingId}/files`, { method: "POST", body: formData });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        alert(err.error ?? "Upload mislukt");
+        void dreamDayDialog(err.error ?? "Upload mislukt", false);
         return;
       }
       const { document: uploaded } = await res.json();
@@ -95,8 +97,8 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
     onUpdate({ photos: photos.map(p => p.id === id ? { ...p, category } : p) });
   }
 
-  function removePhoto(id: string) {
-    if (!confirm("Foto verwijderen?")) return;
+  async function removePhoto(id: string) {
+    if (!await dreamDayDialog("Foto verwijderen?")) return;
     onUpdate({ photos: photos.filter(p => p.id !== id) });
   }
 

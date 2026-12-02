@@ -1,5 +1,6 @@
 "use client";
 
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -57,6 +58,7 @@ function categoryBenchmark(category: string): number | null {
 }
 
 export default function BudgetPage() {
+  const dreamDayDialog = useDreamDayDialog();
   const { id } = useParams<{ id: string }>();
   const { t } = useLang();
   const tb = t.budget;
@@ -78,7 +80,7 @@ export default function BudgetPage() {
   const [saving, setSaving] = useState(false);
 
   async function deleteItem(itemId: string) {
-    if (!confirm(tb.confirmDelete)) return;
+    if (!await dreamDayDialog(tb.confirmDelete)) return;
     await fetch(`/api/weddings/${id}/budget/${itemId}`, { method: "DELETE" });
     load();
   }

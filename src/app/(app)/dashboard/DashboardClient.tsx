@@ -1,5 +1,6 @@
 "use client";
 
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -43,6 +44,7 @@ type MyReview = { ratingQuality: number; ratingCommunication: number; ratingReli
 type PastWeddingVendor = { wvId: string; vendorId: string; name: string; category: string; reviewLinkUrl: string | null; myReview: MyReview | null };
 
 interface Props {
+  showWeddingOverview?: boolean;
   user: { id: string; name: string; role: string };
   greeting: string;
   stats: Stats;
@@ -56,7 +58,8 @@ interface Props {
   vendorWeddingLimitInfo?: { atLimit: boolean; count: number; limit: number } | null;
 }
 
-export default function DashboardClient({ user, greeting, stats, weddings, tasks: initialTasks, vendorRequests = [], taskProgress, coupleSetup, paymentDeadlines = [], pastWeddingVendors = [], vendorWeddingLimitInfo = null }: Props) {
+export default function DashboardClient({ user, greeting, stats, weddings, tasks: initialTasks, vendorRequests = [], taskProgress, coupleSetup, paymentDeadlines = [], pastWeddingVendors = [], vendorWeddingLimitInfo = null, showWeddingOverview = false }: Props) {
+  const dreamDayDialog = useDreamDayDialog();
   const { t, lang } = useLang();
   const router = useRouter();
   const [requests, setRequests] = useState(vendorRequests);
@@ -88,9 +91,12 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
   }
 
   async function deleteTask(taskId: string, weddingId: string) {
-    if (!confirm(t.dashboardPage.confirmDeleteTask)) return;
-    await fetch(`/api/weddings/${weddingId}/tasks/${taskId}`, { method: "DELETE" });
-    setTasks((prev) => prev.filter((t) => t.id !== taskId));
+    if (!await dreamDayDialog(t.dashboardPage.confirmDeleteTask)) return;
+    const response = await fetch(`/api/weddings/${weddingId}/tasks/${taskId}`, { method: "DELETE" });
+    if (response.ok) {
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+      if (showWeddingOverview) router.refresh();
+    }
   }
 
   async function addTask(e: React.FormEvent) {
@@ -108,6 +114,7 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
       setTasks((prev) => [...prev, { ...data.task, weddingTitle: wedding?.title ?? "" }]);
       setNewTaskTitle("");
       setShowNewTask(false);
+      if (showWeddingOverview) router.refresh();
     }
     setSavingTask(false);
   }
@@ -127,7 +134,7 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
   return (
     <div className="px-4 py-6 md:p-8 max-w-3xl mx-auto">
       {/* Header */}
-      <div className="mb-8" style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: "var(--space-5)" }}>
+      {!showWeddingOverview && <div className="mb-8" style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: "var(--space-5)" }}>
         <div>
           <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>
             {greeting}
@@ -147,7 +154,7 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
             <Plus className="w-3.5 h-3.5" /> {t.dashboardPage.addWedding}
           </Link>
         )}
-      </div>
+      </div>}
 
       {/* Admin: accountverzoeken & platformactiviteit */}
       {user.role === "admin" && <AdminOverview t={t} />}
@@ -308,7 +315,7 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
       )}
 
       {/* Countdown (bruidspaar) */}
-      {user.role === "couple" && weddings[0] && (
+      {user.role === "couple" && weddings[0] && !showWeddingOverview && (
         <section className="mb-6">
           <div className="ddp-card text-center" style={{ background: "var(--sand)", borderColor: "var(--gold-light)" }}>
             <p className="ddp-display text-sm mb-1" style={{ color: "var(--muted)" }}>{t.dashboardPage.countdownLabel}</p>
@@ -462,7 +469,7 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
                     </div>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       <Link
-                        href={`/weddings/${task.weddingId}/tasks`}
+                        href={`/weddings/${task.weddingId}/tasks?edit=${encodeURIComponent(task.id)}`}
                         aria-label={`${t.tasks.title}: ${task.title}`}
                         className="ddp-icon-button text-muted"
                       >
@@ -786,6 +793,7 @@ function ReviewModal({
 }
 
 function VendorTasksSection({ weddings, t }: { weddings: Wedding[]; t: T }) {
+  const dreamDayDialog = useDreamDayDialog();
   const [tasks, setTasks] = useState<Array<{ id: string; title: string; dueDate?: string; weddingId: string; weddingTitle: string }>>([]);
   const [loaded, setLoaded] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -818,7 +826,7 @@ function VendorTasksSection({ weddings, t }: { weddings: Wedding[]; t: T }) {
   }
 
   async function deleteTask(id: string, weddingId: string) {
-    if (!confirm(t.dashboardPage.confirmDeleteTask)) return;
+    if (!await dreamDayDialog(t.dashboardPage.confirmDeleteTask)) return;
     await fetch(`/api/weddings/${weddingId}/tasks/${id}`, { method: "DELETE" });
     setTasks(prev => prev.filter(task => task.id !== id));
   }

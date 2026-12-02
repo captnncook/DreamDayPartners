@@ -21,6 +21,7 @@ type Task = {
   priority: string;
   dueDate: string | null;
   weddingId: string;
+  canEdit: boolean;
   wedding: { title: string };
 };
 
@@ -47,15 +48,16 @@ export default function MyTasksClient({ tasks }: { tasks: Task[] }) {
           {[...open, ...done].map((task) => {
             const meta = PRIORITY_META[task.priority] ?? PRIORITY_META.medium;
             const isDone = task.status === "done";
+            const Title = task.canEdit ? Link : "span";
             return (
               <div key={task.id} className="dash-row">
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <span
+                  <Title href={`/weddings/${task.weddingId}/tasks?edit=${encodeURIComponent(task.id)}`}
                     className={isDone ? "line-through" : ""}
                     style={{ fontSize: "var(--text-lg)", fontWeight: isDone ? 400 : meta.weight, color: isDone ? "var(--muted-light)" : "var(--foreground)" }}
                   >
                     {task.title}
-                  </span>
+                  </Title>
                   <div className="flex items-center gap-2.5 mt-1 flex-wrap text-xs" style={{ color: "var(--muted)" }}>
                     <Link href={`/weddings/${task.weddingId}`} className="ddp-display" style={{ fontWeight: 700, color: "var(--foreground)" }}>
                       {task.wedding.title}

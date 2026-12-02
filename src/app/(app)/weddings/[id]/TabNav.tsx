@@ -4,13 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 
-export default function TabNav({ id, isVendor = false, hideTeamTab = false }: { id: string; isVendor?: boolean; hideTeamTab?: boolean }) {
+export default function TabNav({ id, isVendor = false, hideTeamTab = false, overviewHref = `/weddings/${id}` }: { id: string; isVendor?: boolean; hideTeamTab?: boolean; overviewHref?: string }) {
   const pathname = usePathname();
   const { t } = useLang();
   const tb = t.tabs;
 
   const tabs = [
-    { href: `/weddings/${id}`,           label: tb.overview,   always: true },
+    { href: overviewHref,              label: tb.overview,   always: true },
     { href: `/weddings/${id}/tasks`,     label: tb.tasks,      always: false },
     { href: `/weddings/${id}/guests`,    label: tb.guests,     always: false },
     { href: `/weddings/${id}/budget`,    label: tb.budget,     always: false },
@@ -31,6 +31,7 @@ export default function TabNav({ id, isVendor = false, hideTeamTab = false }: { 
             <Link
               key={tab.href}
               href={tab.href}
+              aria-current={isActive ? "page" : undefined}
               className="flex-shrink-0 px-4 py-2 rounded-full font-medium whitespace-nowrap"
               style={{
                 fontSize: "var(--text-base)",

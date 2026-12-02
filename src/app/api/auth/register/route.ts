@@ -4,6 +4,7 @@ import { setSession } from "@/lib/session";
 import { generateWeddingCode, generateRsvpSlug } from "@/lib/wedding-id";
 import { hash } from "bcryptjs";
 import { sendMail, claimWelcomeEmail } from "@/lib/mail";
+import { signupWeddingLocation } from "@/lib/wedding-location";
 import { geocodeCity } from "@/lib/geocode";
 import { seedStarterTasks } from "@/lib/starterTasks";
 
@@ -49,6 +50,7 @@ async function POSTImpl(req: NextRequest) {
     if (!date) {
       return NextResponse.json({ error: "Trouwdatum ontbreekt. Ga terug en vul jullie trouwdatum in." }, { status: 400 });
     }
+    const location = await signupWeddingLocation(data.locationCity, data.province);
     const coupleName = partner1 && partner2 ? `${partner1} & ${partner2}` : partner1 || "Bruidspaar";
 
     const user = await prisma.user.create({
@@ -64,6 +66,7 @@ async function POSTImpl(req: NextRequest) {
     });
     if (existingWedding) {
       await prisma.wedding.updateMany({ where: { id: existingWedding.id, owner: { role: "vendor" } }, data: { ownerId: user.id } });
+      if (Object.keys(location).length) await prisma.wedding.update({ where: { id: existingWedding.id }, data: location });
       await prisma.weddingTeamMember.upsert({
         where: { weddingId_userId: { weddingId: existingWedding.id, userId: user.id } },
         update: {},
@@ -86,6 +89,7 @@ async function POSTImpl(req: NextRequest) {
         date: weddingDate,
         endDate: endDate ? new Date(endDate) : null,
         venue: venue || null,
+        ...location,
         coupleEmail1: pending.email,
         coupleEmail2: email2,
         ownerId: user.id,

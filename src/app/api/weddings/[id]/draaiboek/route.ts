@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { weddingAccessWhere, timelineVisibilityWhere } from "@/lib/wedding-access";
-import { getSession } from "@/lib/session";
+import { getOrCreateTimelineDay } from "@/lib/wedding-timeline";
+import { getSession, isSessionRequestAllowed } from "@/lib/session";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 async function GETHandler(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -30,18 +31,18 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
 
   const { id } = await params;
 
-  const wedding = await prisma.wedding.findFirst({ where: { id, ...weddingAccessWhere(user, "team") }, select: { id: true } });
-  if (!wedding) {
-    return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
-  }
-
-  const { title, version, date } = await req.json();
-
-  const draaiboek = await prisma.draaiboek.create({
-    data: { weddingId: id, title, version: version ?? "1.0", status: "draft", date: date ? new Date(date) : null },
+  if (!isSessionRequestAllowed(req)) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
+  const wedding = await prisma.wedding.findFirst({
+    where: { id, ...weddingAccessWhere(user, "team") },
+    select: { id: true },
   });
+  if (!wedding) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
 
-  return NextResponse.json({ draaiboek }, { status: 201 });
+  const body = await req.json().catch(() => null);
+  const timeline = await getOrCreateTimelineDay(wedding.id, body?.dayIndex ?? 0);
+  if (!timeline) return NextResponse.json({ error: "Ongeldige dag" }, { status: 400 });
+
+  return NextResponse.json({ draaiboek: timeline });
 }
 
 export const GET = withErrorLogging(GETHandler);

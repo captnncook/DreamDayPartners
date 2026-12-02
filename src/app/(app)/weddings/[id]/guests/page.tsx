@@ -1,5 +1,6 @@
 "use client";
 
+import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -24,6 +25,7 @@ type Guest = {
 const EMPTY_GUEST_FORM = { name: "", email: "", phone: "", side: "both", dietary: "", allergies: "", plusOne: false, isChild: false };
 
 export default function GuestsPage() {
+  const dreamDayDialog = useDreamDayDialog();
   const { id } = useParams<{ id: string }>();
   const { t } = useLang();
   const tg = t.guests;
@@ -83,7 +85,7 @@ export default function GuestsPage() {
     setSaving(false);
     if (res.status === 409) {
       const data = await res.json().catch(() => null);
-      if (data?.error === "duplicate" && window.confirm(`${data.message} ${tg.confirmDuplicateSuffix}`)) {
+      if (data?.error === "duplicate" && await dreamDayDialog(`${data.message} ${tg.confirmDuplicateSuffix}`)) {
         return handleAdd(e, true);
       }
       return;
@@ -195,11 +197,11 @@ export default function GuestsPage() {
     const parts = [tg.csvImportedSummary.replace("{n}", String(imported))];
     if (duplicates.length > 0) parts.push(tg.csvDuplicatesSummary.replace("{n}", String(duplicates.length)).replace("{list}", `${duplicates.slice(0, 10).join(", ")}${duplicates.length > 10 ? "…" : ""}`));
     if (skipped.length > 0) parts.push(tg.csvSkippedSummary.replace("{n}", String(skipped.length)).replace("{list}", `${skipped.slice(0, 10).join(", ")}${skipped.length > 10 ? "…" : ""}`));
-    alert(parts.join("\n"));
+    void dreamDayDialog(parts.join("\n"), false);
   }
 
   async function deleteGuest(guestId: string) {
-    if (!confirm(tg.confirmDelete)) return;
+    if (!await dreamDayDialog(tg.confirmDelete)) return;
     await fetch(`/api/weddings/${id}/guests/${guestId}`, { method: "DELETE" });
     load();
   }
