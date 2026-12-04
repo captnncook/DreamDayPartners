@@ -127,13 +127,22 @@ export const translations = {
         ],
         cta: "Begin gratis", imageAlt: "Bruiloftsoverzicht in DreamDay met planning en recente taken", imageCaption: "Jullie draaiboek en taken in het bruiloftsoverzicht.",
       },
+      vendorBenefits: {
+        label: "Voordelen", title: "Meer zichtbaarheid, minder uitzoekwerk",
+        items: [
+          { title: "Gevonden worden", desc: "Laat bruidsparen je vinden op leverancierssoort in de catalogus. Met Premium sta je ook op de kaart." },
+          { title: "Alles per bruiloft bij elkaar", desc: "Bekijk planning, draaiboek, taken en gemaakte afspraken in één overzicht." },
+          { title: "Stem rechtstreeks af", desc: "Chat met het bruidspaar en de andere betrokken leveranciers over de grote dag." },
+          { title: "Bouw aan je profiel", desc: "Bruidsparen kunnen na de bruiloft een review achterlaten op je leveranciersprofiel." },
+        ],
+      },
       vendorsSection: {
         label: "Voor leveranciers", title1: "Beheer al je bruiloften", title2: "op één plek.",
         sub: "Als bloemist, DJ of fotograaf heb je altijd meerdere bruiloften tegelijk lopen. DreamDay Platform geeft je daar één helder overzicht van.",
         features: [
           { title: "Draaiboek & planning", desc: "Je schema staat direct in het portaal. Altijd de laatste versie, nooit gedoe over welke telt." },
           { title: "Direct communiceren", desc: "Chat met de planner en het bruidspaar vanuit dezelfde plek als je bruiloftgegevens." },
-          { title: "Documenten & offertes", desc: "Contracten en offertes upload je veilig in de cloud. Kwijtraken kan niet meer." },
+          { title: "Afspraken terugvinden", desc: "Bewaar ontvangen documenten en gemaakte afspraken in het dossier van de bruiloft." },
           { title: "Meerdere bruiloften", desc: "Beheer al je klantbruiloften vanuit één overzicht, ook als het er twintig tegelijk zijn." },
           { title: "Premium profiel", desc: "Laat zien wie je bent en wat je doet in onze catalogus, zodat bruidsparen jou vinden." },
           { title: "Analytisch dashboard", desc: "Zie zwart op wit hoe je ervoor staat en waar winst te halen valt." },
@@ -383,6 +392,7 @@ export const translations = {
       titleLabel: "Titel *",
       titlePlaceholder: "bijv. Huwelijksinzegening",
       locationPlaceholder: "bijv. Feestzaal",
+      vendorOwnerVisibility: "De leverancier die dit item maakte, blijft het altijd zien.",
       visibleForLabel: "Zichtbaar voor",
       noVendorsLinked: "Nog geen leveranciers gekoppeld aan deze bruiloft.",
       notesPlaceholder: "Extra info",
@@ -1672,13 +1682,22 @@ export const translations = {
         ],
         cta: "Start for free", imageAlt: "DreamDay wedding overview with the schedule and recent tasks", imageCaption: "Your schedule and tasks in the wedding overview.",
       },
+      vendorBenefits: {
+        label: "Benefits", title: "More visibility, less time chasing details",
+        items: [
+          { title: "Get discovered", desc: "Couples can find you by vendor type in the directory. Premium profiles also appear on the map." },
+          { title: "Keep wedding details together", desc: "See the schedule, tasks, run sheet and agreements for each wedding in one place." },
+          { title: "Coordinate directly", desc: "Chat with the couple and the other vendors involved in the wedding." },
+          { title: "Build your profile", desc: "Couples can leave a review on your vendor profile after the wedding." },
+        ],
+      },
       vendorsSection: {
         label: "For vendors", title1: "Manage every wedding", title2: "in one place.",
         sub: "As a florist, DJ or photographer you always have several weddings running at once. DreamDay Platform gives you one clear overview of all of them.",
         features: [
           { title: "Run sheet & planning", desc: "Your schedule lands straight in the portal. Always the latest version, never a fight over which one counts." },
           { title: "Direct communication", desc: "Chat with the planner and the couple from the same place as the wedding details." },
-          { title: "Documents & quotes", desc: "Upload contracts and quotes securely to the cloud. Losing them isn't an option anymore." },
+          { title: "Find your agreements", desc: "Keep documents and agreed details in the wedding file for easy reference." },
           { title: "Multiple weddings", desc: "Manage every client wedding from one overview, even if there are twenty running at once." },
           { title: "Premium profile", desc: "Show who you are and what you do in our directory, so couples can find you." },
           { title: "Analytics dashboard", desc: "See in black and white how you're doing and where there's room to grow." },
@@ -1928,6 +1947,7 @@ export const translations = {
       titleLabel: "Title *",
       titlePlaceholder: "e.g. Wedding ceremony",
       locationPlaceholder: "e.g. Reception hall",
+      vendorOwnerVisibility: "The vendor who created this item can always see it.",
       visibleForLabel: "Visible to",
       noVendorsLinked: "No vendors linked to this wedding yet.",
       notesPlaceholder: "Extra info",

@@ -188,7 +188,7 @@ export default function LandingPage() {
 
         <div className="hidden lg:flex items-center gap-0 flex-1 justify-center">
           {[
-            { href: "#hoe-het-werkt", label: l.nav.howItWorks },
+            { href: "#hoe-het-werkt", label: audience === "vendor" ? l.vendorBenefits.label : l.nav.howItWorks },
             { href: "#prijzen",       label: l.nav.pricing },
             { href: "#faq",           label: l.nav.faq },
             { href: "/leveranciers",  label: l.nav.findVendors },
@@ -348,8 +348,8 @@ export default function LandingPage() {
       </section>
       )}
 
-      {/* ── Hoe het werkt ────────────────────────────────── */}
-      <section id="hoe-het-werkt" className="px-5 py-24 md:py-32" style={{ background: "var(--sand)" }}>
+      {/* ── Hoe het werkt / voordelen ─────────────────────── */}
+      {audience === "couple" ? <section id="hoe-het-werkt" className="px-5 py-24 md:py-32" style={{ background: "var(--sand)" }}>
         <div style={{ maxWidth: "clamp(1040px, 74vw, 1440px)", margin: "0 auto" }}>
           <ScrollReveal>
             <p style={{ fontSize: "var(--text-sm)", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "var(--primary)", marginBottom: "var(--space-5)" }}>{l.howItWorksSection.label}</p>
@@ -381,7 +381,21 @@ export default function LandingPage() {
             })}
           </div>
         </div>
-      </section>
+      </section> : (
+        <section id="hoe-het-werkt" className="bg-sand px-5 py-20 md:py-28">
+          <div className="mx-auto max-w-[1280px]">
+            <h2 className="ddp-display mb-8 text-3xl md:text-4xl">{l.vendorBenefits.title}</h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {l.vendorBenefits.items.map(benefit => (
+                <div className="ddp-card ddp-card-glass" key={benefit.title}>
+                  <h3 className="mb-2 text-xl">{benefit.title}</h3>
+                  <p className="text-sm text-muted">{benefit.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ── Functies voor bruidsparen ─────────────────────── */}
       {audience === "couple" && (

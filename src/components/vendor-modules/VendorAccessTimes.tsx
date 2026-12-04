@@ -52,7 +52,7 @@ export default function VendorAccessTimes({ intakeData, onUpdate, isVendor, isPl
 
   return (
     <div className="ddp-card">
-      <div className="flex items-center justify-between mb-4">
+      <div className="ddp-module-heading">
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4" style={{ color: "var(--primary)" }} />
           <div>

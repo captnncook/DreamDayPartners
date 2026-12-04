@@ -8,20 +8,13 @@ export default async function AllDraaiboekPage() {
   const user = await getSession();
   if (!user) redirect("/login");
 
-  let weddings;
-  if (user.role === "vendor") {
-    const vendor = await prisma.vendor.findFirst({ where: { userId: user.id } });
-    weddings = await prisma.wedding.findMany({
-      where: { vendors: { some: { vendor: { userId: user.id }, portalAccess: true } } },
-      include: { draaiboeken: { include: { items: { where: vendor ? { vendorId: vendor.id } : undefined, include: { vendor: true }, orderBy: { sortOrder: "asc" } } } } },
-    });
-  } else {
-    weddings = await prisma.wedding.findMany({
-      where: weddingAccessWhere(user, "team"),
-      include: { draaiboeken: { include: { items: { include: { vendor: true }, orderBy: { sortOrder: "asc" } } } } },
-      orderBy: { date: "asc" },
-    });
-  }
+  if (user.role === "vendor") redirect("/mijn-bruiloften");
+
+  const weddings = await prisma.wedding.findMany({
+    where: weddingAccessWhere(user, "team"),
+    include: { draaiboeken: { include: { items: { include: { vendor: true }, orderBy: { sortOrder: "asc" } } } } },
+    orderBy: { date: "asc" },
+  });
 
   // Een bruidspaar heeft altijd maar één bruiloft — spring de keuzelijst over.
   if (user.role === "couple" && weddings.length > 0) {
@@ -33,7 +26,7 @@ export default async function AllDraaiboekPage() {
       <div className="mb-8">
         <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>Draaiboeken</h1>
         <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>
-          {user.role === "vendor" ? "Jouw onderdelen in het draaiboek" : "Overzicht van alle draaiboeken"}
+          Overzicht van alle draaiboeken
         </p>
       </div>
 

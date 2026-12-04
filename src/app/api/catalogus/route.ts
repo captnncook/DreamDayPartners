@@ -80,7 +80,7 @@ async function GETImpl(req: NextRequest) {
   // in één keer honderden/duizenden leveranciers kan zijn.
   if (all) {
     const allVendors = await prisma.vendor.findMany({
-      where,
+      where: { ...where, isPremium: true, latitude: { not: null }, longitude: { not: null } },
       select: { id: true, name: true, category: true, city: true, latitude: true, longitude: true, isPremium: true },
       orderBy: [{ isPremium: "desc" }, { name: "asc" }],
     });

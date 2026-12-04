@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession, isSessionRequestAllowed } from "@/lib/session";
-import { canAccessWedding, isWeddingAssignee } from "@/lib/wedding-access";
+import { activeVendorBooking, canAccessWedding, isWeddingAssignee } from "@/lib/wedding-access";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 async function PUTHandler(req: NextRequest, { params }: { params: Promise<{ id: string; taskId: string }> }) {
@@ -39,15 +39,28 @@ async function PUTHandler(req: NextRequest, { params }: { params: Promise<{ id: 
   return NextResponse.json({ task });
 }
 
-async function DELETEHandler(_req: NextRequest, { params }: { params: Promise<{ id: string; taskId: string }> }) {
+async function DELETEHandler(req: NextRequest, { params }: { params: Promise<{ id: string; taskId: string }> }) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id, taskId } = await params;
-  if (!(await canAccessWedding(user, id, "team"))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
-  const scope = { id: taskId, weddingId: id };
-  if (!(await prisma.task.findFirst({ where: scope, select: { id: true } }))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
-  await prisma.task.delete({ where: scope });
+  if (!isSessionRequestAllowed(req)) return Response.json({ error: "Geen toegang" }, { status: 403 });
+  if (!(await canAccessWedding(user, id, "portal"))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
+
+  const deleted = await prisma.task.deleteMany({
+    where: {
+      id: taskId,
+      weddingId: id,
+      sourceFieldKey: user.role === "vendor" ? null : undefined,
+      ...(user.role === "vendor" ? {
+        OR: [
+          { assignedTo: user.id },
+          { vendorBooking: activeVendorBooking(user.id) },
+        ],
+      } : {}),
+    },
+  });
+  if (!deleted.count) return Response.json({ error: "Niet gevonden" }, { status: 404 });
   return NextResponse.json({ ok: true });
 }
 

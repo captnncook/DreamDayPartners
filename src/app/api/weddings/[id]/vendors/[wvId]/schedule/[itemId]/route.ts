@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { authorizeWeddingVendor } from "@/lib/vendorAuth";
+import { timelineEditWhere, timelineVendorItems } from "@/lib/wedding-access";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 type Params = { params: Promise<{ id: string; wvId: string; itemId: string }> };
@@ -14,7 +15,7 @@ async function PATCHHandler(req: NextRequest, { params }: Params) {
   const auth = await authorizeWeddingVendor(user, wvId, weddingId, "collaborate");
   if (!auth.ok) return auth.response;
 
-  const scope = { id: itemId, vendorId: auth.wv.vendorId, draaiboek: { weddingId } };
+  const scope = { id: itemId, draaiboek: { weddingId }, AND: [timelineVendorItems(auth.wv.vendorId, auth.wv.id), await timelineEditWhere(user, weddingId)] };
   if (!(await prisma.draaiboekItem.findFirst({ where: scope, select: { id: true } }))) return NextResponse.json({ error: "Niet gevonden" }, { status: 404 });
 
   const body = await req.json();
@@ -39,7 +40,7 @@ async function DELETEHandler(_req: NextRequest, { params }: Params) {
   const auth = await authorizeWeddingVendor(user, wvId, weddingId, "collaborate");
   if (!auth.ok) return auth.response;
 
-  const scope = { id: itemId, vendorId: auth.wv.vendorId, draaiboek: { weddingId } };
+  const scope = { id: itemId, draaiboek: { weddingId }, AND: [timelineVendorItems(auth.wv.vendorId, auth.wv.id), await timelineEditWhere(user, weddingId)] };
   if (!(await prisma.draaiboekItem.findFirst({ where: scope, select: { id: true } }))) return NextResponse.json({ error: "Niet gevonden" }, { status: 404 });
 
   await prisma.draaiboekItem.delete({ where: scope });

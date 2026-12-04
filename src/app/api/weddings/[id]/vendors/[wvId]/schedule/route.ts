@@ -3,6 +3,7 @@ import { getOrCreateTimelineDay } from "@/lib/wedding-timeline";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { authorizeWeddingVendor } from "@/lib/vendorAuth";
+import { timelineVendorItems, timelineVisibilityWhere } from "@/lib/wedding-access";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 type Params = { params: Promise<{ id: string; wvId: string }> };
@@ -18,7 +19,7 @@ async function GETHandler(_req: NextRequest, { params }: Params) {
   const { wv } = auth;
 
   const items = await prisma.draaiboekItem.findMany({
-    where: { vendorId: wv.vendorId, draaiboek: { weddingId: weddingId } },
+    where: { draaiboek: { weddingId }, AND: [timelineVendorItems(wv.vendorId, wv.id), await timelineVisibilityWhere(user, weddingId)] },
     include: { draaiboek: { select: { id: true, title: true, version: true } } },
     orderBy: { startTime: "asc" },
   });
@@ -58,6 +59,9 @@ async function POSTHandler(req: NextRequest, { params }: Params) {
     data: {
       draaiboekId: draaiboek.id,
       vendorId: wv.vendorId,
+      vendorBookingId: user.role === "vendor" ? wv.id : null,
+      visibleVendorIds: [wv.vendorId],
+      isPublic: false,
       startTime,
       duration: duration ?? 30,
       title,

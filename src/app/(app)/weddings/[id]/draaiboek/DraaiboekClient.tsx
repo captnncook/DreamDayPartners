@@ -6,6 +6,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CalendarPlus, Printer } from "lucide-react";
+import type { TimelineBlockTemplate } from "@/lib/vendorTypeConfigs";
 import DraaiboekGrid, { type GridItem, type WeddingVendorRef } from "./DraaiboekGrid";
 import { timelineDays, timelineDayIndex } from "@/lib/wedding-timeline-days";
 import DatePicker from "@/components/DatePicker";
@@ -35,7 +36,9 @@ interface Props {
   vendors: WeddingVendor[];
   initialItemId?: string;
   currentUser: { id: string; role: string; name: string };
-  ownVendorId?: string | null;
+  ownBookingIds: string[];
+  canCoordinate: boolean;
+  vendorTemplate: TimelineBlockTemplate[];
 }
 
 // Standaard trouwdag-tijdlijn die het bruidspaar met één klik kan invoegen
@@ -68,7 +71,7 @@ const INPUT_STYLE: React.CSSProperties = {
 };
 
 export default function DraaiboekClient({
-  weddingId, weddingTitle, weddingDate, weddingEndDate, draaiboeken: initial, vendors, currentUser, ownVendorId, initialItemId,
+  weddingId, weddingTitle, weddingDate, weddingEndDate, draaiboeken: initial, vendors, currentUser, ownBookingIds, canCoordinate, vendorTemplate, initialItemId,
 }: Props) {
   const dreamDayDialog = useDreamDayDialog();
   const { t, lang } = useLang();
@@ -171,8 +174,8 @@ export default function DraaiboekClient({
   }
 
   function canEditItem(item: DraaiboekItem): boolean {
-    if (isPlanner) return true;
-    if (isVendor) return !!ownVendorId && (item.vendorId === ownVendorId || (item.visibleVendorIds ?? []).includes(ownVendorId));
+    if (isPlanner || canCoordinate) return true;
+    if (isVendor) return Boolean(item.vendorBookingId && ownBookingIds.includes(item.vendorBookingId));
     return false;
   }
 
@@ -215,11 +218,20 @@ export default function DraaiboekClient({
     try {
       const timelineId = await ensureTimeline();
       if (!timelineId) throw new Error();
-      const sorted = [...DRAAIBOEK_TEMPLATE].sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime));
-      for (const [index, entry] of sorted.entries()) {
-        const next = sorted[index + 1];
-        const duration = next ? Math.max(15, toMinutes(next.startTime) - toMinutes(entry.startTime)) : 30;
-        if (!await postItem(timelineId, { ...entry, duration }, visibleItems.length + index + 1)) throw new Error();
+      const template = isVendor
+        ? vendorTemplate.map(({ label: title, defaultDuration }, index, entries) => {
+            const offset = entries.slice(0, index).reduce((total, entry) => total + (entry.defaultDuration ?? 60), 0);
+            const minutes = 9 * 60 + offset;
+            const startTime = `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+            return { startTime, title, duration: defaultDuration ?? 60 };
+          })
+        : DRAAIBOEK_TEMPLATE.map((entry, index) => {
+            const next = DRAAIBOEK_TEMPLATE[index + 1];
+            const duration = next ? Math.max(15, toMinutes(next.startTime) - toMinutes(entry.startTime)) : 30;
+            return { ...entry, duration };
+          });
+      for (const [index, entry] of template.entries()) {
+        if (!await postItem(timelineId, entry, visibleItems.length + index + 1)) throw new Error();
       }
     } catch {
       void dreamDayDialog(lang === "en" ? "The template could not be fully inserted." : "Het voorbeeld kon niet volledig worden toegevoegd.", false);
@@ -342,12 +354,12 @@ export default function DraaiboekClient({
 
       {/* Chronologische tijdlijn van de gekozen dag */}
       <div>
-        {isPlanner && visibleItems.length === 0 && (
+        {(isPlanner ? visibleItems.length === 0 : vendorTemplate.length > 0) && (
           <section className="ddp-card mb-4 flex flex-wrap items-center justify-between gap-4">
-            <div>
+            {visibleItems.length === 0 && <div>
               <h2 className="mb-1">{td.emptyTitle}</h2>
               <p className="text-sm text-muted">{td.emptyHint}</p>
-            </div>
+            </div>}
             <button onClick={insertTemplate} disabled={insertingTemplate} className="ddp-btn-secondary">
               {insertingTemplate ? td.busy : td.insertTemplateBtn}
             </button>
@@ -359,7 +371,7 @@ export default function DraaiboekClient({
           initialItemId={initialItemId}
           vendors={vendors}
           canEditItem={canEditItem}
-          isPlanner={isPlanner}
+          isPlanner={isPlanner || canCoordinate}
           onUpdateItem={updateItem}
           onDeleteItem={deleteItem}
           onAddItem={addItem}

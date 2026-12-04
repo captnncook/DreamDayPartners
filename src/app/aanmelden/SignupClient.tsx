@@ -404,6 +404,12 @@ function AanmeldenForm({ google }: { google: GoogleSignup | null }) {
             </p>
           </div>
 
+          {!google && formStep === 0 && (
+            <Link href="/api/auth/google" className="ddp-btn-secondary mb-5 w-full justify-center">
+              {s.googleBtn}
+            </Link>
+          )}
+
           {account && (
             <div className="mb-6">
               <div className="h-1 rounded-full overflow-hidden" style={{ background: "var(--border)" }}>

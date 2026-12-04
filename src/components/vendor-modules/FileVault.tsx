@@ -20,6 +20,7 @@ interface Props {
   wvId: string;
   isPlanner?: boolean;
   isVendor?: boolean;
+  isCouple?: boolean;
 }
 
 function fmtSize(bytes: number) {
@@ -40,14 +41,14 @@ const CATEGORIES = [
 const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(CATEGORIES.map(c => [c.key, c.label]));
 
 
-export default function FileVault({ documents: initial, weddingId, wvId, isPlanner, isVendor }: Props) {
+export default function FileVault({ documents: initial, weddingId, wvId, isPlanner, isVendor, isCouple }: Props) {
   const dreamDayDialog = useDreamDayDialog();
   const [docs, setDocs] = useState<Doc[]>(initial);
   const [uploading, setUploading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("offerte");
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const canUpload = isPlanner || isVendor;
+  const canUpload = isPlanner || isVendor || isCouple;
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -84,13 +85,13 @@ export default function FileVault({ documents: initial, weddingId, wvId, isPlann
 
   return (
     <div className="card" style={{ padding: "1.5rem" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-6)" }}>
+      <div className="ddp-module-heading">
         <div>
           <h3 className="text-sm font-semibold" style={{ color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
             <FileText className="inline w-4 h-4 mr-1" style={{ verticalAlign: "middle" }} />
             Bestanden
           </h3>
-          <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)", marginTop: "2px" }}>Offertes, facturen en contracten voor deze bruiloft. Gebruik het Draaiboek voor de tijdlijn van de dag.</p>
+          <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)", marginTop: "2px" }}>Bewaar afspraken, inspiratie en documenten voor deze bruiloft.</p>
         </div>
         <Link href={`/weddings/${weddingId}/files`} style={{ fontSize: "var(--text-base)", color: "var(--primary)", textDecoration: "none" }}>Alles →</Link>
       </div>
@@ -137,7 +138,7 @@ export default function FileVault({ documents: initial, weddingId, wvId, isPlann
                 >
                   ↓
                 </a>
-                {canUpload && (
+                {(isPlanner || isVendor) && (
                   <button onClick={() => handleDelete(doc.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex", padding: "2px" }}>
                     <X size={14} />
                   </button>

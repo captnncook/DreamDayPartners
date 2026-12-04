@@ -1,6 +1,7 @@
 "use client";
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import SpatialOverlay from "@/components/SpatialOverlay";
+import Link from "next/link";
 import { useState } from "react";
 import { Pencil, Trash2, Download } from "lucide-react";
 import type { TimelineBlockTemplate } from "@/lib/vendorTypeConfigs";
@@ -141,51 +142,21 @@ export default function TimelinePlanner({ blocks: initial, templates, weddingId,
       }
       currentTime = addMinutes(currentTime, dur);
     }
-    setBlocks(created.sort((a, b) => a.startTime.localeCompare(b.startTime)));
+    setBlocks(previous => [...previous, ...created].sort((a, b) => a.startTime.localeCompare(b.startTime)));
     setLoadingTemplate(false);
   }
 
-  // Deze tijdlijn was een eenmalige kopie zonder terugkoppeling naar het
-  // Draaiboek — wijzigt het bruidspaar later de tijden daar, dan liep de
-  // leverancier gewoon verouderd. Dit haalt de actuele (voor deze
-  // leverancier zichtbare) draaiboek-items op en werkt tijden bij op
-  // titel-match; items die alleen in de eigen tijdlijn staan blijven
-  // ongemoeid, en nieuwe draaiboek-items worden toegevoegd.
+  // De tijdlijn leest dezelfde items als het draaiboek. Vernieuwen haalt
+  // de actuele tijden op zonder gedeelde items te kopiëren of te wijzigen.
   async function syncFromDraaiboek() {
     setSyncingDraaiboek(true);
     try {
-      const res = await fetch(`/api/weddings/${weddingId}/draaiboek`);
-      if (!res.ok) return;
-      const data = await res.json();
-      type DraaiboekItem = { title: string; startTime: string; duration: number; description?: string | null };
-      const items: DraaiboekItem[] = data.draaiboeken?.[0]?.items ?? [];
-      if (items.length === 0) return;
-
-      const next = [...blocks];
-      for (const di of items) {
-        const match = next.find(b => b.title.trim().toLowerCase() === di.title.trim().toLowerCase());
-        if (match) {
-          if (match.startTime !== di.startTime || match.duration !== di.duration) {
-            const r = await fetch(`/api/weddings/${weddingId}/vendors/${wvId}/schedule/${match.id}`, {
-              method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ startTime: di.startTime, duration: di.duration, title: match.title, notes: match.description }),
-            });
-            if (r.ok) { match.startTime = di.startTime; match.duration = di.duration; }
-          }
-        } else {
-          const r = await fetch(`/api/weddings/${weddingId}/vendors/${wvId}/schedule`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ startTime: di.startTime, duration: di.duration, title: di.title, notes: di.description }),
-          });
-          if (r.ok) {
-            const { item } = await r.json();
-            next.push({ id: item.id, startTime: item.startTime, duration: item.duration, title: item.title, description: item.notes ?? null, location: null, phase: null });
-          }
-        }
-      }
-      setBlocks(next.sort((a, b) => a.startTime.localeCompare(b.startTime)));
+      const res = await fetch(`/api/weddings/${weddingId}/vendors/${wvId}/schedule`);
+      if (!res.ok) throw new Error();
+      const { items }: { items: Array<TimelineBlock & { notes?: string | null }> } = await res.json();
+      setBlocks(items.map(item => ({ ...item, description: item.description ?? item.notes })));
+    } catch {
+      void dreamDayDialog("De tijdlijn kon niet worden vernieuwd.", false);
     } finally {
       setSyncingDraaiboek(false);
     }
@@ -242,35 +213,36 @@ export default function TimelinePlanner({ blocks: initial, templates, weddingId,
 
   return (
     <div className="card" style={{ padding: "1.5rem" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-6)" }}>
+      <div className="ddp-module-heading">
         <div>
           <h3 className="text-sm font-semibold" style={{ color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Tijdlijn</h3>
           <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)", marginTop: "2px" }}>Opbouw- en bezorgtijden voor deze bruiloft.</p>
         </div>
-        <div style={{ display: "flex", gap: "var(--space-4)", alignItems: "center" }}>
+        <div className="ddp-module-actions">
+          <Link className="ddp-btn-secondary" href={`/weddings/${weddingId}/draaiboek`}>Draaiboek openen</Link>
           {blocks.length > 0 && (
             <button onClick={() => exportTimelineCsv(blocks, endOf)}
               title="Exporteer tijdlijn als CSV"
-              style={{ display: "flex", alignItems: "center", gap: "var(--space-1)", fontSize: "var(--text-sm)", color: "var(--muted)", background: "none", border: "none", cursor: "pointer" }}>
+              className="ddp-btn-secondary">
               <Download className="w-3.5 h-3.5" /> Exporteren
             </button>
           )}
-          {canEdit && blocks.length > 0 && !adding && !editingId && (
+          {!adding && !editingId && (
             <button onClick={syncFromDraaiboek} disabled={syncingDraaiboek}
-              title="Haalt de actuele tijden uit het Draaiboek en werkt overeenkomende items bij"
-              style={{ fontSize: "var(--text-base)", color: "var(--muted)", background: "none", border: "1px solid var(--border)", borderRadius: "8px", padding: "0.3rem 0.625rem", cursor: "pointer", fontWeight: 600 }}>
+              title="Haalt de actuele tijden uit het draaiboek op"
+              className="ddp-btn-secondary">
               {syncingDraaiboek ? "Synchroniseren…" : "Vernieuwen vanuit draaiboek"}
             </button>
           )}
           {canEdit && templates && templates.length > 0 && blocks.length > 0 && !adding && !editingId && (
             <button onClick={() => setShowTemplateConfirm(true)} disabled={loadingTemplate}
-              style={{ fontSize: "var(--text-base)", color: "var(--primary)", background: "var(--color-blush-soft)", border: "1px solid var(--color-blush)", borderRadius: "8px", padding: "0.3rem 0.625rem", cursor: "pointer", fontWeight: 600 }}>
+              className="ddp-btn-secondary">
               {loadingTemplate ? "Laden…" : "Template"}
             </button>
           )}
           {canEdit && !adding && !editingId && (
             <button onClick={() => { setAdding(true); setForm(emptyForm); }}
-              style={{ fontSize: "var(--text-base)", color: "var(--primary)", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
+              className="ddp-btn-primary">
               + Toevoegen
             </button>
           )}
@@ -329,15 +301,15 @@ export default function TimelinePlanner({ blocks: initial, templates, weddingId,
             {editingId === b.id
               ? <EntryForm form={form} setForm={setForm} saving={saving} onSave={() => saveEdit(b.id)} onCancel={() => setEditingId(null)} saveLabel="Opslaan" />
               : (
-                <div style={{ display: "flex", gap: "var(--space-5)", padding: "0.75rem", background: "var(--blush-soft)", borderRadius: "0.5rem", alignItems: "flex-start" }}>
+                <div className="ddp-vendor-time-row">
                   <div style={{ flexShrink: 0, minWidth: "6.5rem" }}>
                     <span style={{ fontSize: "var(--text-md)", fontWeight: 700, color: "var(--charcoal)" }}>{b.startTime} – {endOf(b)}</span>
                   </div>
-                  <div style={{ flex: 1, fontSize: "var(--text-md)", color: "var(--charcoal)" }}>{b.description || b.title}</div>
+                  <div className="min-w-0 break-words">{b.title}</div>
                   {canEdit && (
                     <div style={{ display: "flex", gap: "var(--space-4)", flexShrink: 0 }}>
-                      <button onClick={() => startEdit(b)} style={{ color: "var(--primary)", background: "none", border: "none", cursor: "pointer", display: "flex" }}><Pencil className="w-3.5 h-3.5" /></button>
-                      <button onClick={() => del(b.id)} style={{ color: "#e53e3e", background: "none", border: "none", cursor: "pointer", display: "flex" }}><Trash2 className="w-3.5 h-3.5" /></button>
+                      <button aria-label="Tijdlijnitem bewerken" onClick={() => startEdit(b)} style={{ color: "var(--primary)", background: "none", border: "none", cursor: "pointer", display: "flex" }}><Pencil className="w-3.5 h-3.5" /></button>
+                      <button aria-label="Tijdlijnitem verwijderen" onClick={() => del(b.id)} style={{ color: "#e53e3e", background: "none", border: "none", cursor: "pointer", display: "flex" }}><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   )}
                 </div>

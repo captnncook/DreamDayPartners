@@ -41,7 +41,7 @@ interface Photo {
 
 interface Props {
   intakeData: Record<string, unknown>;
-  onUpdate: (data: Record<string, unknown>) => void;
+  onUpdate: (data: Record<string, unknown>) => Promise<boolean>;
   isVendor: boolean;
   isPlanner: boolean;
   weddingId: string;
@@ -51,6 +51,7 @@ interface Props {
 export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPlanner, weddingId, wvId }: Props) {
   const dreamDayDialog = useDreamDayDialog();
   const photos: Photo[] = Array.isArray(intakeData["photos"]) ? (intakeData["photos"] as Photo[]) : [];
+  const [captions, setCaptions] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("bruidsboeket");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -82,29 +83,44 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
         category: selectedCategory,
         caption: "",
       };
-      onUpdate({ photos: [...photos, newPhoto] });
+      await savePhotos([...photos, newPhoto]);
+    } catch {
+      void dreamDayDialog("De foto kon niet worden opgeslagen.", false);
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
     }
   }
 
-  function updateCaption(id: string, caption: string) {
-    onUpdate({ photos: photos.map(p => p.id === id ? { ...p, caption } : p) });
+  async function savePhotos(next: Photo[]) {
+    const saved = await onUpdate({ photos: next }).catch(() => false);
+    if (!saved) void dreamDayDialog("De foto kon niet worden opgeslagen.", false);
+    return saved;
+  }
+
+  async function updateCaption(id: string) {
+    if (captions[id] === undefined) return;
+    if (await savePhotos(photos.map(photo => photo.id === id ? { ...photo, caption: captions[id] } : photo))) {
+      setCaptions(current => {
+        const next = { ...current };
+        if (next[id] === captions[id]) delete next[id];
+        return next;
+      });
+    }
   }
 
   function updateCategory(id: string, category: string) {
-    onUpdate({ photos: photos.map(p => p.id === id ? { ...p, category } : p) });
+    void savePhotos(photos.map(photo => photo.id === id ? { ...photo, category } : photo));
   }
 
   async function removePhoto(id: string) {
     if (!await dreamDayDialog("Foto verwijderen?")) return;
-    onUpdate({ photos: photos.filter(p => p.id !== id) });
+    await savePhotos(photos.filter(photo => photo.id !== id));
   }
 
   return (
     <div className="card" style={{ padding: "1.5rem" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-6)" }}>
+      <div className="ddp-module-heading">
         <div>
           <h3 className="text-sm font-semibold" style={{ color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
             <Camera className="inline w-4 h-4 mr-1" style={{ verticalAlign: "middle" }} />
@@ -117,6 +133,7 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
       {canEdit && (
         <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", marginBottom: "var(--space-6)", flexWrap: "wrap" }}>
           <select
+            aria-label="Categorie voor nieuwe foto"
             value={selectedCategory}
             onChange={e => setSelectedCategory(e.target.value)}
             style={{ padding: "0.375rem 0.625rem", borderRadius: "0.375rem", border: "1px solid var(--border)", fontSize: "var(--text-md)", background: "white" }}
@@ -149,7 +166,7 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
               <div key={photo.id} style={{ borderRadius: "0.625rem", overflow: "hidden", border: "1px solid var(--border)", background: "var(--blush-soft)" }}>
                 <PhotoCard fileKey={photo.url}>
                   {canEdit && (
-                    <button onClick={() => removePhoto(photo.id)}
+                    <button aria-label="Foto verwijderen" onClick={() => removePhoto(photo.id)}
                       style={{ position: "absolute", top: "0.25rem", right: "0.25rem", background: "rgba(0,0,0,0.5)", border: "none", borderRadius: "9999px", color: "white", cursor: "pointer", padding: "0.125rem", display: "flex" }}>
                       <X size={12} />
                     </button>
@@ -159,6 +176,7 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
                   {canEdit ? (
                     <>
                       <select
+                        aria-label="Fotocategorie wijzigen"
                         value={photo.category}
                         onChange={e => updateCategory(photo.id, e.target.value)}
                         style={{ width: "100%", fontSize: "var(--text-xs)", padding: "0.2rem", borderRadius: "0.25rem", border: "1px solid var(--border)", background: "white", marginBottom: "var(--space-1)" }}
@@ -167,9 +185,9 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
                       </select>
                       <input
                         placeholder="Opmerking..."
-                        value={photo.caption}
-                        onChange={e => updateCaption(photo.id, e.target.value)}
-                        onBlur={() => onUpdate({ photos })}
+                        value={captions[photo.id] ?? photo.caption}
+                        onChange={e => setCaptions(current => ({ ...current, [photo.id]: e.target.value }))}
+                        onBlur={() => void updateCaption(photo.id)}
                         style={{ width: "100%", fontSize: "var(--text-xs)", padding: "0.2rem 0.375rem", borderRadius: "0.25rem", border: "1px solid var(--border)", background: "white", boxSizing: "border-box" }}
                       />
                     </>

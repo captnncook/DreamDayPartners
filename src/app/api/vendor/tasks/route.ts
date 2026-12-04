@@ -29,7 +29,7 @@ async function POSTImpl(req: NextRequest) {
   if (!wv) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
 
   const task = await prisma.task.create({
-    data: { weddingId, title, assignedTo: user.id, priority: "medium", category: "vendor", dueDate: dueDate ? new Date(dueDate) : null },
+    data: { weddingId, title, vendorBookingId: wv.id, assignedTo: user.id, priority: "medium", category: "vendor", dueDate: dueDate ? new Date(dueDate) : null },
     include: { wedding: { select: { title: true } } },
   });
   return NextResponse.json({ task: { ...task, weddingTitle: task.wedding.title } });

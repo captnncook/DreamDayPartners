@@ -24,6 +24,7 @@ async function POSTHandler(
   const bookings = await prisma.weddingVendor.findMany({
     where: { weddingId, ...(user.role === "vendor" ? activeVendorBooking(user.id) : {}) },
     select: { id: true, vendorId: true },
+    orderBy: { id: "asc" },
   });
   const ownBooking = user.role === "vendor" ? bookings[0] : undefined;
   if (user.role === "vendor" && !ownBooking) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });

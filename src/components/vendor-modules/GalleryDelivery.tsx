@@ -27,7 +27,7 @@ export default function GalleryDelivery({ intakeData, onUpdate, isVendor, isPlan
 
   return (
     <div className="ddp-card">
-      <div className="flex items-center justify-between mb-4">
+      <div className="ddp-module-heading">
         <div className="flex items-center gap-2">
           <ImageIcon className="w-4 h-4" style={{ color: "var(--primary)" }} />
           <h3 className="font-semibold text-sm">Galerij levering</h3>

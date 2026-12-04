@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { authorizeWeddingVendor, canGrantVendorPortalAccess } from "@/lib/vendorAuth";
 import { syncIntakeTasks } from "@/lib/intakeTasks";
 import { bookingGuestData } from "@/lib/wedding-guests";
+import { timelineVendorItems, timelineVisibilityWhere } from "@/lib/wedding-access";
 import { documentReadWhere } from "@/lib/wedding-documents";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
@@ -24,26 +25,22 @@ async function GETHandler(_req: NextRequest, { params }: Params) {
       vendor: true,
       deliverables: { orderBy: { createdAt: "asc" } },
       documents: { where: documentReadWhere(user), orderBy: { createdAt: "desc" } },
-      draaiboekItems: { orderBy: { startTime: "asc" } },
       tasks: { orderBy: { dueDate: "asc" } },
     },
   });
 
-  // Also fetch public draaiboek items for this wedding (visible to all vendors)
-  const publicItems = await prisma.draaiboekItem.findMany({
+  // Combineer gedeelde en gekoppelde items met dezelfde toegangsregels als het draaiboek.
+  const bookingItems = timelineVendorItems(auth.wv.vendorId, wvId);
+  const mergedItems = await prisma.draaiboekItem.findMany({
     where: {
-      isPublic: true,
       draaiboek: { weddingId },
+      AND: [
+        { OR: [{ isPublic: true, vendorBookingId: null }, bookingItems] },
+        await timelineVisibilityWhere(user, weddingId),
+      ],
     },
-    orderBy: { startTime: "asc" },
+    orderBy: [{ draaiboek: { date: "asc" } }, { startTime: "asc" }],
   });
-
-  // Merge: vendor-specific items + public items (deduplicate by id)
-  const vendorItemIds = new Set((wv?.draaiboekItems ?? []).map(i => i.id));
-  const mergedItems = [
-    ...(wv?.draaiboekItems ?? []),
-    ...publicItems.filter(i => !vendorItemIds.has(i.id)),
-  ].sort((a, b) => a.startTime.localeCompare(b.startTime));
 
   const guestData = await bookingGuestData(user, weddingId, wvId);
 

@@ -31,7 +31,7 @@ type Vendor = {
 };
 
 function LeveranciersContent() {
-  const { t, toggle } = useLang();
+  const { t, lang, toggle } = useLang();
   const vc = t.vendorCatalog;
   const CATEGORIES = CATEGORY_VALUES.map((value) => ({ value, label: vc.categories[value] }));
   const CATEGORY_MAP = Object.fromEntries(CATEGORIES.map((c) => [c.value, c.label]));
@@ -53,7 +53,9 @@ function LeveranciersContent() {
   const [pageSize, setPageSize] = useState(60);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState(searchParams.get("category") ?? "");
+  const requestedCategory = searchParams.get("category");
+  const [category, setCategory] = useState(() => CATEGORY_VALUES.find(value => value === requestedCategory) ?? "");
+  const [failed, setFailed] = useState(false);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [view, setView] = useState<"list" | "map">("list");
   const [loggedIn, setLoggedIn] = useState(false);
@@ -75,38 +77,57 @@ function LeveranciersContent() {
   // Terug naar pagina 1 zodra filters wijzigen
   useEffect(() => { setPage(1); }, [category, debouncedSearch]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal: AbortSignal) => {
+    if (!category) return;
     setLoading(true);
-    const params = new URLSearchParams();
-    if (category) params.set("category", category);
+    setFailed(false);
+    const params = new URLSearchParams({ category, page: String(page) });
     if (debouncedSearch) params.set("search", debouncedSearch);
-    params.set("page", String(page));
-    const res = await fetch(`/api/catalogus?${params}`);
-    const data = await res.json();
-    setVendors(data.vendors ?? []);
-    setTotal(data.total ?? 0);
-    setPageSize(data.pageSize ?? 60);
-    setLoading(false);
+    try {
+      const res = await fetch(`/api/catalogus?${params}`, { signal });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      if (signal.aborted) return;
+      setVendors(data.vendors ?? []);
+      setTotal(data.total ?? 0);
+      setPageSize(data.pageSize ?? 60);
+    } catch {
+      if (!signal.aborted) setFailed(true);
+    } finally {
+      if (!signal.aborted) setLoading(false);
+    }
   }, [category, debouncedSearch, page]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal);
+    return () => controller.abort();
+  }, [load]);
 
   // Kaartweergave toont alle matches over elke pagina heen, niet alleen de
   // huidige pagina van 60 — daarom een apart, ongepagineerd verzoek.
   useEffect(() => {
-    if (view !== "map") return;
+    if (view !== "map" || !category) return;
+    const controller = new AbortController();
     setMapLoading(true);
-    const params = new URLSearchParams();
-    if (category) params.set("category", category);
+    const params = new URLSearchParams({ category, all: "1" });
     if (debouncedSearch) params.set("search", debouncedSearch);
-    params.set("all", "1");
-    fetch(`/api/catalogus?${params}`)
-      .then((r) => r.json())
-      .then((data) => setMapVendors(data.vendors ?? []))
-      .finally(() => setMapLoading(false));
+    fetch(`/api/catalogus?${params}`, { signal: controller.signal })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(data => { if (!controller.signal.aborted) setMapVendors(data.vendors ?? []); })
+      .catch(() => { if (!controller.signal.aborted) setMapVendors([]); })
+      .finally(() => { if (!controller.signal.aborted) setMapLoading(false); });
+    return () => controller.abort();
   }, [view, category, debouncedSearch]);
 
-  const hasFilter = !!category || !!search;
+  function chooseCategory(next: typeof category) {
+    setLoading(Boolean(next));
+    setCategory(next);
+    setPage(1);
+    setView("list");
+  }
+
+  const hasFilter = Boolean(search);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   // Premium eerst binnen deze pagina
@@ -154,9 +175,30 @@ function LeveranciersContent() {
             {vc.sub}
           </p>
 
+
+        </div>
+      </div>
+
+      {/* ── Category selection ──────────────────────────── */}
+      <div className="mx-auto max-w-[1440px] px-5 pt-6">
+        <h2 className="ddp-display mb-4 text-xl">{lang === "en" ? "Choose a vendor type" : "Kies een leverancierssoort"}</h2>
+        <div className="flex flex-wrap gap-2">
+          {CATEGORIES.map(c => (
+            <button key={c.value} type="button" aria-pressed={category === c.value}
+              onClick={() => chooseCategory(category === c.value ? "" : c.value)}
+              className={category === c.value ? "ddp-btn-primary" : "ddp-btn-secondary"}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Results ──────────────────────────────────── */}
+      {category && <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-7">
+
           {/* Search bar */}
-          <div className="flex gap-3 mt-6 flex-wrap items-center">
-            <div className="ddp-search" style={{ flex: "1 1 240px", maxWidth: "420px" }}>
+          <div className="flex gap-3 mb-5 flex-wrap items-center">
+            <div className="ddp-search" style={{ flex: "1 1 240px", maxWidth: "420px", minWidth: 0 }}>
               <Search />
               <input
                 type="text"
@@ -169,7 +211,7 @@ function LeveranciersContent() {
             </div>
             {hasFilter && (
               <button
-                onClick={() => { setSearch(""); setCategory(""); }}
+                onClick={() => { setSearch(""); }}
                 className="flex items-center gap-1.5"
                 style={{ background: "transparent", border: "1px solid var(--ink-line)", color: "var(--ink-text)", borderRadius: "var(--radius-full)", padding: "0.6rem 1.125rem", fontSize: "var(--text-base)", fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" }}
               >
@@ -177,33 +219,6 @@ function LeveranciersContent() {
               </button>
             )}
           </div>
-        </div>
-      </div>
-
-      {/* ── Category tabs — over de volle breedte van het scherm, i.p.v.
-           binnen dezelfde kolom als de inhoud eronder ─────────────────── */}
-      <div style={{ background: "var(--surface)", borderBottom: "1px solid var(--border)", padding: "0 1.25rem" }}>
-        <div
-          className="flex overflow-x-auto ddp-cat-tabs-scroll"
-          style={{ width: "100%", scrollbarWidth: "none", paddingRight: "2rem" }}
-        >
-          <button onClick={() => setCategory("")} className={`ddp-cat-tab${!category ? " active" : ""}`}>
-            {vc.all}
-          </button>
-          {CATEGORIES.map((c) => (
-            <button
-              key={c.value}
-              onClick={() => setCategory(category === c.value ? "" : c.value)}
-              className={`ddp-cat-tab${category === c.value ? " active" : ""}`}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Results ──────────────────────────────────── */}
-      <div style={{ maxWidth: "1040px", margin: "0 auto", padding: "1.75rem 1.25rem 4rem" }}>
 
         {/* Results header */}
         {!loading && vendors.length > 0 && (
@@ -233,7 +248,11 @@ function LeveranciersContent() {
           </div>
         )}
 
-        {loading ? (
+        {failed && !loading ? (
+          <p role="alert" className="py-12 text-center text-muted">
+            {lang === "en" ? "Vendor results could not be loaded." : "De leveranciers konden niet worden geladen."}
+          </p>
+        ) : loading ? (
           <div style={{ textAlign: "center", padding: "5rem 0", color: "var(--muted)" }}>
             <p style={{ fontSize: "var(--text-lg)" }}>{vc.loading}</p>
           </div>
@@ -243,7 +262,7 @@ function LeveranciersContent() {
             <p style={{ fontSize: "var(--text-lg)", color: "var(--muted)", marginBottom: "var(--space-8)" }}>
               {vc.noneFoundSub}
             </p>
-            <button onClick={() => { setSearch(""); setCategory(""); }} className="ddp-btn-secondary">
+            <button onClick={() => { setSearch(""); }} className="ddp-btn-secondary">
               {vc.clearAll}
             </button>
           </div>
@@ -258,12 +277,16 @@ function LeveranciersContent() {
                 <p style={{ color: "var(--muted)" }}>{vc.mapLoading}</p>
               </div>
             }>
-              <VendorMap vendors={mapVendors} />
+              {mapVendors.length > 0
+                ? <VendorMap vendors={mapVendors} />
+                : <p className="py-12 text-center text-muted">
+                    {lang === "en" ? "No premium vendors with a map location found." : "Geen premium leveranciers met een kaartlocatie gevonden."}
+                  </p>}
             </Suspense>
           )
         ) : (
           <>
-            <div style={{ borderTop: "1px solid var(--border)" }}>
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3 ddp-vendor-results">
               {sorted.map((v) => <VendorRow key={v.id} vendor={v} showCategory={!category} categoryMap={CATEGORY_MAP} responseTimeLabel={responseTimeLabel} recommendedLabel={vc.recommended} priceFromLabel={vc.priceFrom} onRequestLabel={vc.onRequest} />)}
             </div>
 
@@ -288,7 +311,7 @@ function LeveranciersContent() {
             )}
           </>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

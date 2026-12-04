@@ -3,6 +3,7 @@ import { useState, useCallback } from "react";
 import { getVendorTypeConfig } from "@/lib/vendorTypeConfigs";
 import ContractPayment from "./ContractPayment";
 import IntakeForm from "./IntakeForm";
+import Link from "next/link";
 import TimelinePlanner from "./TimelinePlanner";
 import LogisticsPanel from "./LogisticsPanel";
 import FileVault from "./FileVault";
@@ -102,7 +103,7 @@ export default function DashboardEngine({
   const modules = available.filter((m) => !disabled.includes(m));
   const hasIntake = (config.intakeFields?.length ?? 0) > 0;
   const hasLogistics = (config.logisticsFields?.length ?? 0) > 0 && !disabled.includes("logisticsPanel");
-  const hasTimeline = (config.timelineTemplate?.length ?? 0) > 0 && !disabled.includes("timelinePlanner");
+  const hasTimeline = !isVendor;
   const showFileVault = !modules.includes("documentUpload") && (config.modules ?? []).includes("fileVault");
 
   const patchBooking = useCallback(async (patch: Record<string, unknown>) => {
@@ -118,17 +119,16 @@ export default function DashboardEngine({
   }, [weddingId, wvId]);
 
   const patchIntake = useCallback(async (newData: Record<string, unknown>) => {
-    const merged = { ...intakeData, ...newData };
     const res = await fetch(`/api/weddings/${weddingId}/vendors/${wvId}/intake`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ intakeData: merged }),
+      body: JSON.stringify({ intakePatch: newData }),
     });
-    if (res.ok) {
-      const { booking: updated } = await res.json();
-      setBooking(updated);
-    }
-  }, [weddingId, wvId, intakeData]);
+    if (!res.ok) return false;
+    const { booking: updated } = await res.json();
+    setBooking(updated);
+    return true;
+  }, [weddingId, wvId]);
 
   return (
     <div style={{ display: "grid", gap: "var(--space-6)" }}>
@@ -209,25 +209,31 @@ export default function DashboardEngine({
           intakeData={intakeData}
           onUpdate={patchIntake}
           isVendor={isVendor}
-          isPlanner={isPlanner}
+          isPlanner={canEditIntake}
           weddingId={weddingId}
           wvId={wvId}
         />
       )}
 
       {(modules.includes("documentUpload") || showFileVault) && (
-        <FileVault documents={documents} weddingId={weddingId} wvId={wvId} isPlanner={isPlanner} isVendor={isVendor} />
+        <FileVault documents={documents} weddingId={weddingId} wvId={wvId} isPlanner={isPlanner} isVendor={isVendor} isCouple={userRole === "couple"} />
       )}
 
       {hasTimeline && (
         <TimelinePlanner
           blocks={timelineBlocks}
-          templates={config.timelineTemplate!}
+          templates={disabled.includes("timelinePlanner") ? [] : config.timelineTemplate ?? []}
           weddingId={weddingId}
           wvId={wvId}
-          isPlanner={isPlanner}
+          isPlanner={canEditIntake}
           isVendor={isVendor}
         />
+      )}
+
+      {isVendor && (
+        <Link className="ddp-btn-secondary justify-self-start" href={`/weddings/${weddingId}/draaiboek`}>
+          Open het draaiboek van deze bruiloft
+        </Link>
       )}
 
       {hasLogistics && (
@@ -258,7 +264,7 @@ export default function DashboardEngine({
       )}
 
       {modules.includes("moodboardUploader") && (
-        <MoodboardUploader wvId={wvId} intakeData={intakeData} onUpdate={patchIntake} isVendor={isVendor} isPlanner={isPlanner} weddingId={weddingId} editorName={userName} editorIsVendor={isVendor} />
+        <MoodboardUploader wvId={wvId} intakeData={intakeData} onUpdate={patchIntake} isVendor={isVendor} isPlanner={canEditIntake} weddingId={weddingId} editorName={userName} editorIsVendor={isVendor} />
       )}
 
       {modules.includes("portieCalculator") && (
