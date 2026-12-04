@@ -35,7 +35,7 @@ function FeatureCard({ title, desc, delay = 0 }: { title: string; desc: string; 
 function FaqItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div style={{ borderBottom: "1px solid rgba(0,0,0,0.10)" }}>
+    <div className="border-b border-border last:border-b-0">
       <button
         onClick={() => setOpen(!open)}
         aria-expanded={open}
@@ -605,7 +605,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── FAQ ──────────────────────────────────────────── */}
-      <section id="faq" className="px-5 py-24 md:py-32" style={{ background: "var(--background)" }}>
+      <section id="faq" className="px-5 pb-12 pt-16 md:pb-16 md:pt-24" style={{ background: "var(--background)" }}>
         <div style={{ maxWidth: "680px", margin: "0 auto" }}>
           <ScrollReveal>
             <p style={{ fontSize: "var(--text-sm)", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "var(--primary)", marginBottom: "var(--space-5)" }}>{l.faqSection.label}</p>

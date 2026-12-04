@@ -1,7 +1,7 @@
 "use client";
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import SpatialOverlay from "@/components/SpatialOverlay";
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useLayoutEffect } from "react";
 import { X, Check, MapPin, Briefcase, Plus } from "lucide-react";
 import { useLang } from "@/components/LangProvider";
 import type { T } from "@/lib/i18n";
@@ -11,7 +11,9 @@ const DAY_START = 6 * 60;  // 06:00
 const DAY_END = 23 * 60;   // 23:00
 const SNAP = 5;             // snap to 5 min while dragging
 const TIME_W = 52;
-const HANDLE = 14;
+const HANDLE = 7;
+const ITEM_PADDING = 2 * HANDLE + 2;
+const MIN_ITEM_WIDTH = 148;
 
 function toMin(t: string): number {
   const [h, m] = t.split(":").map(Number);
@@ -19,7 +21,7 @@ function toMin(t: string): number {
 }
 
 function toTime(raw: number): string {
-  const m = Math.max(DAY_START, Math.min(DAY_END - SNAP, raw));
+  const m = Math.max(0, raw);
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 
@@ -67,30 +69,34 @@ export type WeddingVendorRef = {
   vendor: { id: string; name: string; category: string };
 };
 
-function getLayout(items: GridItem[]): Map<string, { col: number; total: number }> {
+function getLayout(items: GridItem[], titleHeights: Record<string, number>) {
   const sorted = [...items].sort((a, b) => toMin(a.startTime) - toMin(b.startTime));
-  const ends: number[] = [];
-  const cols = new Map<string, number>();
+  const result = new Map<string, { col: number; total: number; height: number }>();
+  let ends: number[] = [];
+  let group: Array<{ id: string; col: number; height: number }> = [];
+  let groupEnd = 0;
+  let maxColumns = 1;
 
-  for (const it of sorted) {
-    const s = toMin(it.startTime), e = s + it.duration;
-    let c = ends.findIndex(x => x <= s);
-    if (c < 0) { c = ends.length; ends.push(e); } else { ends[c] = e; }
-    cols.set(it.id, c);
+  function finishGroup() {
+    maxColumns = Math.max(maxColumns, ends.length);
+    for (const entry of group) result.set(entry.id, { ...entry, total: ends.length });
+    ends = [];
+    group = [];
   }
 
-  const res = new Map<string, { col: number; total: number }>();
-  for (const it of sorted) {
-    const s = toMin(it.startTime), e = s + it.duration, c = cols.get(it.id)!;
-    let max = c;
-    for (const ot of sorted) {
-      if (ot.id === it.id) continue;
-      const os = toMin(ot.startTime), oe = os + ot.duration;
-      if (os < e && oe > s) max = Math.max(max, cols.get(ot.id)!);
-    }
-    res.set(it.id, { col: c, total: max + 1 });
+  for (const item of sorted) {
+    const start = toMin(item.startTime) * PPM;
+    const height = Math.max(item.duration * PPM, (titleHeights[item.id] ?? 16) + ITEM_PADDING);
+    const end = start + height;
+    if (start >= groupEnd && group.length) finishGroup();
+    let col = ends.findIndex(previousEnd => previousEnd <= start);
+    if (col === -1) col = ends.length;
+    ends[col] = end;
+    groupEnd = Math.max(groupEnd, end);
+    group.push({ id: item.id, col, height });
   }
-  return res;
+  finishGroup();
+  return { entries: result, maxColumns };
 }
 
 const INP: React.CSSProperties = {
@@ -324,8 +330,25 @@ export default function DraaiboekGrid({
 
   useEffect(() => { draftRef.current = items; setDisplay([...items]); }, [items]);
 
-  const H = (DAY_END - DAY_START) * PPM;
-  const hours = Array.from({ length: (DAY_END - DAY_START) / 60 + 1 }, (_, i) => DAY_START + i * 60);
+  const dayStart = items.reduce((start, item) => Math.min(start, Math.floor(toMin(item.startTime) / 60) * 60), DAY_START);
+  const dayEnd = items.reduce((end, item) => Math.max(end, Math.min(24 * 60, Math.ceil((toMin(item.startTime) + item.duration) / 60) * 60)), DAY_END);
+  const H = (dayEnd - dayStart) * PPM;
+  const hours = Array.from({ length: (dayEnd - dayStart) / 60 + 1 }, (_, i) => dayStart + i * 60);
+  const [titleHeights, setTitleHeights] = useState<Record<string, number>>({});
+
+  useLayoutEffect(() => {
+    if (!showGrid || !containerRef.current) return;
+    const titles = Array.from(containerRef.current.querySelectorAll<HTMLElement>("[data-grid-title]"));
+    const measure = () => {
+      const next = Object.fromEntries(titles.map(title => [title.dataset.gridTitle!, Math.ceil(title.offsetHeight)]));
+      setTitleHeights(previous => Object.keys(previous).length === titles.length &&
+        Object.entries(next).every(([id, height]) => previous[id] === height) ? previous : next);
+    };
+    const observer = new ResizeObserver(measure);
+    titles.forEach(title => observer.observe(title));
+    measure();
+    return () => observer.disconnect();
+  }, [showGrid, display]);
 
   const onMove = useCallback((e: PointerEvent) => {
     const d = drag.current;
@@ -337,18 +360,18 @@ export default function DraaiboekGrid({
     const next = draftRef.current.map(it => {
       if (it.id !== d.id) return it;
       if (d.type === "move") {
-        const ns = Math.max(DAY_START, Math.min(DAY_END - d.d0, d.s0 + dmin));
+        const ns = Math.max(dayStart, Math.min(dayEnd - d.d0, d.s0 + dmin));
         return { ...it, startTime: toTime(ns), duration: d.d0 };
       } else if (d.type === "top") {
-        const ns = Math.max(DAY_START, Math.min(d.s0 + d.d0 - SNAP, d.s0 + dmin));
+        const ns = Math.max(dayStart, Math.min(d.s0 + d.d0 - SNAP, d.s0 + dmin));
         return { ...it, startTime: toTime(ns), duration: Math.max(SNAP, d.s0 + d.d0 - ns) };
       } else {
-        return { ...it, duration: Math.max(SNAP, d.d0 + dmin) };
+        return { ...it, duration: Math.min(dayEnd - d.s0, Math.max(SNAP, d.d0 + dmin)) };
       }
     });
     draftRef.current = next;
     setDisplay([...next]);
-  }, []);
+  }, [dayStart, dayEnd]);
 
   const onUp = useCallback(async (event: PointerEvent) => {
     const d = drag.current;
@@ -395,8 +418,8 @@ export default function DraaiboekGrid({
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
     const y = e.clientY - rect.top;
-    const raw = Math.round((y / PPM + DAY_START) / SNAP) * SNAP;
-    setNewTime(toTime(Math.max(DAY_START, Math.min(DAY_END - 30, raw))));
+    const raw = Math.round((y / PPM + dayStart) / SNAP) * SNAP;
+    setNewTime(toTime(Math.max(dayStart, Math.min(dayEnd - 30, raw))));
     setSelected(null);
     setFormMode("add");
   }
@@ -449,11 +472,13 @@ export default function DraaiboekGrid({
     }
   }
 
-  const lay = getLayout(display);
+  const { entries, maxColumns } = getLayout(display, titleHeights);
+  const gridHeight = display.reduce((height, item) => Math.max(height,
+    (toMin(item.startTime) - dayStart) * PPM + (entries.get(item.id)?.height ?? 0) + 2), H + 10);
   const selItem = selected ? display.find(i => i.id === selected) ?? null : null;
 
   // 10-min grid lines
-  const tenMinLines = Array.from({ length: (DAY_END - DAY_START) / 10 }, (_, i) => i * 10);
+  const tenMinLines = Array.from({ length: (dayEnd - dayStart) / 10 }, (_, i) => i * 10);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-6)" }}>
@@ -475,7 +500,7 @@ export default function DraaiboekGrid({
         <ItemForm
           init={{
             startTime: selItem.startTime,
-            endTime: endMin(selItem.startTime, selItem.duration),
+            endTime: toTime(Math.min(24 * 60 - 1, toMin(selItem.startTime) + selItem.duration)),
             title: selItem.title,
             location: selItem.location ?? "",
             audience: audienceOf(selItem),
@@ -549,13 +574,13 @@ export default function DraaiboekGrid({
       )}
 
       {/* Grid */}
-      {showGrid && <div style={{ display: "flex", userSelect: "none", WebkitUserSelect: "none" } as React.CSSProperties}>
+      {showGrid && <div className="flex min-w-0 overflow-x-auto select-none" role="region" aria-label="Tijdrooster" tabIndex={0}>
         {/* Time labels */}
         <div style={{ width: TIME_W, flexShrink: 0, position: "relative", height: H, pointerEvents: "none" }}>
           {hours.map(min => (
             <div key={min} style={{
               position: "absolute",
-              top: (min - DAY_START) * PPM - 7,
+              top: (min - dayStart) * PPM - 7,
               right: 8,
               fontSize: "var(--text-2xs)",
               fontWeight: 700,
@@ -574,7 +599,8 @@ export default function DraaiboekGrid({
           style={{
             flex: 1,
             position: "relative",
-            height: H,
+            minWidth: maxColumns * MIN_ITEM_WIDTH,
+            height: gridHeight,
             background: "white",
             borderRadius: "12px",
             border: "1px solid var(--border)",
@@ -598,13 +624,13 @@ export default function DraaiboekGrid({
               }} />
             );
           })}
-          <div style={{ position: "absolute", top: (DAY_END - DAY_START) * PPM, left: 0, right: 0, borderTop: "1.5px solid var(--border)", pointerEvents: "none" }} />
+          <div style={{ position: "absolute", top: H, left: 0, right: 0, borderTop: "1.5px solid var(--border)", pointerEvents: "none" }} />
 
           {/* Hour labels on grid */}
           {hours.map(min => (
             <div key={`lbl-${min}`} style={{
               position: "absolute",
-              top: (min - DAY_START) * PPM + 2,
+              top: (min - dayStart) * PPM + 2,
               left: 4,
               fontSize: "var(--text-3xs)",
               color: "#d4cdc8",
@@ -619,11 +645,10 @@ export default function DraaiboekGrid({
           {/* Items */}
           {display.map(item => {
             const sm = toMin(item.startTime);
-            if (sm >= DAY_END || sm + item.duration <= DAY_START) return null;
-            const l = lay.get(item.id);
+            const l = entries.get(item.id);
             if (!l) return null;
-            const top = (sm - DAY_START) * PPM;
-            const height = Math.max(SNAP * PPM, item.duration * PPM);
+            const top = (sm - dayStart) * PPM;
+            const height = l.height;
             const editable = canEditItem(item);
             const movable = editable && moveEnabled;
             const isSel = selected === item.id;
@@ -638,6 +663,7 @@ export default function DraaiboekGrid({
                 role="button"
                 tabIndex={0}
                 aria-label={item.title}
+                title={`${item.startTime} – ${endStr} · ${item.title}`}
                 aria-haspopup="dialog"
                 onClick={e => {
                   e.stopPropagation();
@@ -688,22 +714,18 @@ export default function DraaiboekGrid({
                   style={{
                     position: "absolute",
                     top: HANDLE, bottom: HANDLE, left: 0, right: 0,
-                    padding: "1px 5px",
-                    overflow: "hidden",
+                    padding: "0 6px",
+                    containerType: "inline-size",
                     cursor: movable ? "grab" : "default",
                     touchAction: movable ? "none" : undefined,
                   }}
                 >
-                  <div style={{
-                    fontSize: "var(--text-xs)", fontWeight: 700, lineHeight: 1.3,
-                    overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis",
-                    color: "var(--foreground)",
-                  }}>
+                  <div data-grid-title={item.id} className="text-xs font-medium leading-tight" style={{ overflowWrap: "anywhere" }}>
                     {item.title}
                   </div>
-                  {height > 30 && (
-                    <div style={{ fontSize: "var(--text-3xs)", color: "var(--muted)", lineHeight: 1.3, marginTop: "1px" }}>
-                      {item.startTime}–{endStr}{item.vendor ? ` · ${item.vendor.name}` : ""}
+                  {height >= (titleHeights[item.id] ?? 16) + ITEM_PADDING + 15 && (
+                    <div className="ddp-grid-item-times truncate text-muted">
+                      {item.startTime} – {endStr}{item.vendor ? ` · ${item.vendor.name}` : ""}
                     </div>
                   )}
                 </div>

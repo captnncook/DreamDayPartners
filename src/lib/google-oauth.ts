@@ -62,7 +62,12 @@ export async function verifyGoogleIdentity(idToken: unknown, nonce: string, clie
         (Array.isArray(payload.aud) && payload.aud.length > 1 && payload.azp !== clientId)) return null;
     const email = payload.email.trim().toLowerCase();
     if (!email) return null;
-    return { subject: payload.sub, email, name: typeof payload.name === "string" ? payload.name : "" };
+    return {
+      subject: payload.sub,
+      email,
+      name: typeof payload.name === "string" ? payload.name : "",
+      hostedDomain: typeof payload.hd === "string" ? payload.hd.toLowerCase() : null,
+    };
   } catch {
     return null;
   }

@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import ShieldAvatar from "@/components/ShieldAvatar";
+import VendorContactButton from "@/components/messaging/VendorContactButton";
 import { Search, X, LayoutGrid, Map } from "lucide-react";
 import { useLang } from "@/components/LangProvider";
 
@@ -21,6 +23,7 @@ type Vendor = {
   category: string;
   description?: string;
   isPremium: boolean;
+  canChat?: boolean;
   coverPhotoUrl?: string | null;
   city?: string;
   latitude?: number | null;
@@ -324,14 +327,10 @@ function VendorRow({ vendor, showCategory, categoryMap, responseTimeLabel, recom
   const meta = [vendor.city, showCategory ? catLabel : null].filter(Boolean).join(" · ");
 
   return (
-    <Link href={`/leveranciers/${vendor.id}`} className={`vcat-row${vendor.isPremium ? " premium" : ""}`}>
-      <div className="vcat-photo">
-        {vendor.coverPhotoUrl ? (
-          <Image src={vendor.coverPhotoUrl} alt={vendor.name} fill sizes="84px" style={{ objectFit: "cover" }} />
-        ) : (
-          <Image src="/images/logo.svg" alt="" width={28} height={28} style={{ opacity: 0.5 }} />
-        )}
-      </div>
+    <article className={`vcat-row${vendor.isPremium ? " premium" : ""}`}>
+      <Link href={`/leveranciers/${vendor.id}`} aria-label={vendor.name} className="self-center">
+        <ShieldAvatar photoUrl={vendor.coverPhotoUrl} clipId={vendor.id} size={52} />
+      </Link>
 
       <div style={{ minWidth: 0 }}>
         {vendor.isPremium && (
@@ -339,12 +338,12 @@ function VendorRow({ vendor, showCategory, categoryMap, responseTimeLabel, recom
             {recommendedLabel}
           </div>
         )}
-        <div className="vcat-name">{vendor.name}</div>
+        <Link href={`/leveranciers/${vendor.id}`} className="vcat-name">{vendor.name}</Link>
         {meta && <div className="vcat-meta">{meta}</div>}
       </div>
 
       <div className="vcat-desc">
-        {vendor.description ?? ""}
+        {vendor.description && <p className="line-clamp-3 whitespace-pre-line break-words">{vendor.description}</p>}
         {vendor.isPremium && vendor.specializations && vendor.specializations.length > 0 && (
           <div style={{ marginTop: "var(--space-1)", fontSize: "var(--text-sm)", color: "var(--gold-deep)" }}>
             {vendor.specializations.join(" · ")}
@@ -366,8 +365,11 @@ function VendorRow({ vendor, showCategory, categoryMap, responseTimeLabel, recom
         ) : (
           <div className="label" style={{ fontSize: "var(--text-xs)" }}>{onRequestLabel}</div>
         )}
+        {vendor.canChat && (
+          <VendorContactButton vendorId={vendor.id} name={vendor.name} photoUrl={vendor.coverPhotoUrl} iconOnly />
+        )}
       </div>
-    </Link>
+    </article>
   );
 }
 

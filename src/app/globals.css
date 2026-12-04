@@ -1362,7 +1362,7 @@ svg.lucide { stroke-width: 1.5; }
   opacity: 0;
   transition: grid-template-rows var(--spatial-duration) var(--spatial-ease), opacity var(--transition-base);
 }
-.ddp-disclosure > div { overflow: clip; }
+.ddp-disclosure > div { min-height: 0; overflow: hidden; }
 .ddp-disclosure[data-open="true"] { grid-template-rows: 1fr; opacity: 1; }
 
 .ddp-chat-detail { height: 100dvh; }
@@ -1531,4 +1531,38 @@ svg.lucide { stroke-width: 1.5; }
 
 @media (min-width: 760px) {
   .ddp-vendor-results .vcat-desc { grid-column: 2 / -1; }
+}
+
+.ddp-vendor-chat-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: clamp(.5rem, 3vw, 1.5rem);
+}
+
+.ddp-vendor-chat-panel {
+  width: min(100%, 37.5rem);
+  height: min(42rem, 85dvh);
+  overflow: hidden;
+}
+
+.ddp-vendor-results .vcat-desc {
+  display: block;
+  grid-column: 2 / -1;
+}
+
+.ddp-vendor-results .vcat-price .ddp-icon-button {
+  margin-top: .25rem;
+  margin-left: auto;
+}
+
+.ddp-grid-item-times {
+  font-size: var(--text-2xs);
+  line-height: 15px;
+}
+
+@container (width < 7rem) {
+  .ddp-grid-item-times { display: none; }
 }

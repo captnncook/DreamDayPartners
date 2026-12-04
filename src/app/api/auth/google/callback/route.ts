@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { ADMIN_GOOGLE_EMAIL } from "@/lib/admin-google";
 import { getOAuthSessionContext, setSession } from "@/lib/session";
 import { consumeGoogleOAuth, verifyGoogleIdentity } from "@/lib/google-oauth";
 import { beginGoogleRegistration, clearGoogleRegistration } from "@/lib/google-registration";
@@ -60,6 +61,18 @@ async function GETImpl(req: NextRequest) {
       if (typeof linkFailure === "object" && linkFailure && "code" in linkFailure && linkFailure.code === "P2002") return linkError();
       throw linkFailure;
     }
+  }
+
+  if (identity.email === ADMIN_GOOGLE_EMAIL && !claimToken && !pendingToken) {
+    const admin = await prisma.user.findFirst({
+      where: { role: "admin", email: { equals: ADMIN_GOOGLE_EMAIL, mode: "insensitive" } },
+      select: { id: true },
+    });
+    if (!admin || !(await setSession(admin.id, { verifiedAdminGoogle: identity }))) {
+      return NextResponse.redirect(`${appUrl}/login?error=admin_mfa_required`);
+    }
+    await clearGoogleRegistration();
+    return NextResponse.redirect(`${appUrl}/admin`);
   }
 
   const user = await prisma.user.findUnique({ where: { googleSubject: identity.subject }, select: { id: true, role: true } });

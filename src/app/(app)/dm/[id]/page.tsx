@@ -1,7 +1,7 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { redirect, notFound } from "next/navigation";
-import DmChat from "./DmChat";
+import DmChat from "@/components/messaging/DmChat";
 import { resolveParticipantBadges } from "@/lib/participantBadge";
 import { translations } from "@/lib/i18n";
 
