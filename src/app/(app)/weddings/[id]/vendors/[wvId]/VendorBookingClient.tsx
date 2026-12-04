@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
+import ShieldAvatar from "@/components/ShieldAvatar";
+import VendorContactButton from "@/components/messaging/VendorContactButton";
 import DashboardEngine from "@/components/vendor-modules/DashboardEngine";
 import { formatDateRange } from "@/lib/dateRange";
 import { useLang } from "@/components/LangProvider";
 import type { ComponentProps } from "react";
 
-type OtherVendor = { id: string; name: string; category: string; email: string | null; phone: string | null };
+type OtherVendor = { id: string; name: string; category: string; canChat: boolean };
 
 type Props = {
   weddingId: string;
@@ -17,7 +19,7 @@ type Props = {
   booking: {
     id: string;
     specificDate: string | null;
-    vendor: { id: string; name: string; category: string; city: string | null; email: string | null; setupTime: string | null; teardownTime: string | null };
+    vendor: { id: string; name: string; category: string; city: string | null; photoUrl: string | null; canChat: boolean; setupTime: string | null; teardownTime: string | null };
   };
   otherVendors: OtherVendor[];
   dashboardEngineProps: ComponentProps<typeof DashboardEngine>;
@@ -41,11 +43,9 @@ export default function VendorBookingClient({ weddingId, weddingTitle, weddingDa
 
       {/* Header */}
       <div className="card" style={{ padding: "1.5rem", marginBottom: "var(--space-6)", background: "var(--blush-soft)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-6)" }}>
-          <div style={{ width: "3rem", height: "3rem", borderRadius: "0.75rem", background: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--text-3xl)", fontWeight: 700, color: "var(--primary)", flexShrink: 0 }}>
-            {booking.vendor.name.charAt(0)}
-          </div>
-          <div style={{ flex: 1 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--space-4)" }}>
+          <ShieldAvatar photoUrl={booking.vendor.photoUrl} clipId={booking.vendor.id} size={56} />
+          <div className="min-w-0 flex-1 break-words">
             <h1 style={{ color: "var(--charcoal)", letterSpacing: "-0.02em" }}>
               {booking.vendor.name}
             </h1>
@@ -61,10 +61,8 @@ export default function VendorBookingClient({ weddingId, weddingTitle, weddingDa
               </div>
             )}
           </div>
-          {booking.vendor.email && (
-            <a href={`mailto:${booking.vendor.email}`} style={{ fontSize: "var(--text-base)", color: "var(--primary)", textDecoration: "none" }}>
-              {t.vendors.contact}
-            </a>
+          {booking.vendor.canChat && (
+            <VendorContactButton vendorId={booking.vendor.id} name={booking.vendor.name} photoUrl={booking.vendor.photoUrl} />
           )}
         </div>
       </div>
@@ -80,9 +78,7 @@ export default function VendorBookingClient({ weddingId, weddingTitle, weddingDa
                     <span style={{ fontWeight: 600, color: "var(--foreground)" }}>{v.name}</span>
                     <span style={{ color: "var(--muted)", textTransform: "capitalize" }}> · {v.category}</span>
                   </div>
-                  {v.email && (
-                    <a href={`mailto:${v.email}`} style={{ fontSize: "var(--text-sm)", color: "var(--gold-deep)", fontWeight: 600, textDecoration: "none" }}>{t.vendors.contact}</a>
-                  )}
+                  {v.canChat && <VendorContactButton vendorId={v.id} name={v.name} iconOnly />}
                 </div>
               </div>
             ))}

@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { ArrowLeft, Send } from "lucide-react";
+import { ArrowLeft, Send, X } from "lucide-react";
 import Link from "next/link";
 import ShieldAvatar from "@/components/ShieldAvatar";
 import { useLang } from "@/components/LangProvider";
@@ -19,6 +19,7 @@ interface Props {
   currentUserId: string;
   otherUser: { id: string; name: string; role: string; label?: string; photoUrl?: string | null };
   initialMessages: DmMessage[];
+  onClose?: () => void;
 }
 
 function formatTime(iso: string) {
@@ -29,20 +30,23 @@ function formatTime(iso: string) {
   return new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
 }
 
-export default function DmChat({ conversationId, currentUserId, otherUser, initialMessages }: Props) {
+export default function DmChat({ conversationId, currentUserId, otherUser, initialMessages, onClose }: Props) {
   const { t } = useLang();
   const td = t.dm;
   const ROLE_LABELS = td.roleLabels as Record<string, string>;
   const [messages, setMessages] = useState<DmMessage[]>(initialMessages);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const lastCreatedAt = useRef<string | null>(
     initialMessages.length > 0 ? initialMessages[initialMessages.length - 1].createdAt : null
   );
 
   const scrollToBottom = useCallback(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const list = bottomRef.current?.parentElement;
+    if (list) list.scrollTop = list.scrollHeight;
   }, []);
 
   useEffect(() => { scrollToBottom(); }, [messages, scrollToBottom]);
@@ -88,6 +92,7 @@ export default function DmChat({ conversationId, currentUserId, otherUser, initi
       } catch {}
     };
 
+    void poll();
     const interval = setInterval(poll, 2500);
     return () => clearInterval(interval);
   }, [conversationId]);
@@ -95,7 +100,9 @@ export default function DmChat({ conversationId, currentUserId, otherUser, initi
   async function send() {
     const text = input.trim();
     if (!text || sending) return;
+    inputRef.current?.focus({ preventScroll: true });
     setSending(true);
+    setSendError(false);
     setInput("");
 
     const optimisticTime = new Date().toISOString();
@@ -127,12 +134,15 @@ export default function DmChat({ conversationId, currentUserId, otherUser, initi
         });
         bumpLastCreatedAt(message.createdAt);
       } else {
-        setMessages(prev => prev.filter(m => m.id !== optimisticId));
+        throw new Error();
       }
     } catch {
       setMessages(prev => prev.filter(m => m.id !== optimisticId));
+      setInput(current => current || text);
+      setSendError(true);
+    } finally {
+      setSending(false);
     }
-    setSending(false);
   }
 
   function onKey(e: React.KeyboardEvent) {
@@ -140,16 +150,18 @@ export default function DmChat({ conversationId, currentUserId, otherUser, initi
   }
 
   return (
-    <div className="ddp-chat-detail mx-auto flex max-w-[600px] flex-col">
+    <div className={`mx-auto flex w-full max-w-[600px] min-h-0 flex-col ${onClose ? "h-full" : "ddp-chat-detail"}`}>
       {/* Header */}
       <div style={{
         display: "flex", alignItems: "center", gap: "0.875rem",
         padding: "1rem 1.25rem", borderBottom: "1px solid var(--border)",
         background: "var(--card)", position: "sticky", top: 0, zIndex: 10,
       }}>
-        <Link href="/dm" aria-label={td.backToConversations} className="ddp-icon-button text-muted">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
+        {!onClose && (
+          <Link href="/dm" aria-label={td.backToConversations} className="ddp-icon-button text-muted">
+            <ArrowLeft className="w-5 h-5" />
+          </Link>
+        )}
         {otherUser.role === "vendor" ? (
           <ShieldAvatar photoUrl={otherUser.photoUrl} clipId={otherUser.id} size={30} />
         ) : (
@@ -165,6 +177,11 @@ export default function DmChat({ conversationId, currentUserId, otherUser, initi
           <h1 data-spatial-detail className="text-lg" style={{ fontSize: "var(--type-card)" }}>{otherUser.name}</h1>
           <div style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>{otherUser.label ?? ROLE_LABELS[otherUser.role] ?? otherUser.role}</div>
         </div>
+        {onClose && (
+          <button type="button" onClick={onClose} className="ddp-icon-button ml-auto" aria-label={t.draaiboek.close}>
+            <X className="h-5 w-5" />
+          </button>
+        )}
       </div>
 
       {/* Messages */}
@@ -204,12 +221,15 @@ export default function DmChat({ conversationId, currentUserId, otherUser, initi
         <div ref={bottomRef} />
       </div>
 
+      {sendError && <p role="alert" className="px-5 py-2 text-sm text-danger">Het bericht kon niet worden verstuurd.</p>}
+
       {/* Input */}
       <div style={{
         padding: "0.75rem 1rem", borderTop: "1px solid var(--border)",
         background: "var(--card)", display: "flex", gap: "var(--space-4)", alignItems: "flex-end",
       }}>
         <textarea
+          ref={inputRef}
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={onKey}

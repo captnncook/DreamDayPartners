@@ -14,7 +14,7 @@ async function GETHandler() {
     include: {
       vendors: {
         include: {
-          vendor: { select: { id: true, name: true, category: true, emblemPhoto: true, coverPhoto: true } },
+          vendor: { select: { id: true, name: true, category: true, emblemPhoto: true, coverPhoto: true, photos: true, description: true, priceFrom: true, priceTo: true, userId: true, archivedAt: true } },
         },
       },
     },
@@ -23,7 +23,7 @@ async function GETHandler() {
   if (!wedding) return NextResponse.json({ weddingId: null, team: [] });
 
   // Group by category: keep only the first (primary) vendor per category
-  const byCategory: Record<string, { vendorId: string; wvId: string; name: string; category: string; photoKey: string | null }> = {};
+  const byCategory: Record<string, { vendorId: string; wvId: string; name: string; category: string; photoKey: string | null; description: string | null; priceFrom: number | null; priceTo: number | null; canChat: boolean }> = {};
   for (const wv of wedding.vendors) {
     const cat = wv.vendor.category;
     if (!byCategory[cat]) {
@@ -32,18 +32,19 @@ async function GETHandler() {
         wvId: wv.id,
         name: wv.vendor.name,
         category: cat,
-        photoKey: wv.vendor.emblemPhoto ?? wv.vendor.coverPhoto ?? null,
+        photoKey: wv.vendor.coverPhoto || wv.vendor.photos[0] || wv.vendor.emblemPhoto,
+        description: wv.vendor.description,
+        priceFrom: wv.vendor.priceFrom,
+        priceTo: wv.vendor.priceTo,
+        canChat: Boolean(wv.vendor.userId && !wv.vendor.archivedAt),
       };
     }
   }
 
   const entries = Object.values(byCategory);
-  const team = await Promise.all(entries.map(async (e) => ({
-    vendorId: e.vendorId,
-    wvId: e.wvId,
-    name: e.name,
-    category: e.category,
-    photo: e.photoKey ? await getDownloadUrl(e.photoKey, 3600).catch(() => null) : null,
+  const team = await Promise.all(entries.map(async ({ photoKey, ...entry }) => ({
+    ...entry,
+    photo: photoKey ? await getDownloadUrl(photoKey, 3600).catch(() => null) : null,
   })));
 
   return NextResponse.json({ weddingId: wedding.id, team });

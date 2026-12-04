@@ -38,12 +38,18 @@ const CATEGORIES = [
   { key: "overig", label: "Overig" },
 ];
 
+function isDocument(doc: Pick<Doc, "name" | "mimeType" | "category">) {
+  return !doc.mimeType.toLowerCase().startsWith("image/") &&
+    !["vendor-photo", "moodboard-photo"].includes(doc.category) &&
+    !/\.(?:avif|bmp|gif|heic|heif|ico|jpe?g|png|svg|tiff?|webp)$/i.test(doc.name);
+}
+
 const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(CATEGORIES.map(c => [c.key, c.label]));
 
 
 export default function FileVault({ documents: initial, weddingId, wvId, isPlanner, isVendor, isCouple }: Props) {
   const dreamDayDialog = useDreamDayDialog();
-  const [docs, setDocs] = useState<Doc[]>(initial);
+  const [docs, setDocs] = useState<Doc[]>(initial.filter(isDocument));
   const [uploading, setUploading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("offerte");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -53,6 +59,11 @@ export default function FileVault({ documents: initial, weddingId, wvId, isPlann
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!isDocument({ name: file.name, mimeType: file.type, category: selectedCategory })) {
+      void dreamDayDialog("Voeg afbeeldingen toe bij Foto’s of op het moodboard.", false);
+      e.target.value = "";
+      return;
+    }
     setUploading(true);
 
     const formData = new FormData();
@@ -113,7 +124,7 @@ export default function FileVault({ documents: initial, weddingId, wvId, isPlann
             <Upload size={14} />
             {uploading ? "Uploaden..." : "Bestand uploaden"}
           </button>
-          <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.zip" onChange={handleUpload} style={{ display: "none" }} />
+          <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.zip" onChange={handleUpload} style={{ display: "none" }} />
         </div>
       )}
 

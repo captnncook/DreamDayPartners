@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { selfUserSelect, type SelfUser } from "./public-user";
+import { adminGoogleSessionProof, isExpectedAdminGoogleIdentity, type VerifiedAdminGoogleIdentity } from "./admin-google";
 import { isAdminMfaCurrent, verifyAdminMfa } from "./admin-mfa";
 import { prisma } from "./prisma";
 import { hashToken } from "./token-hash";
@@ -34,7 +35,18 @@ async function loadSession() {
     },
   });
   if (!session || session.expiresAt <= new Date()) return null;
-  if (session.user.role === "admin" && !isAdminMfaCurrent(session.userId, session.adminMfaKeyHash)) return null;
+  if (session.user.role === "admin") {
+    const proof = session.adminMfaKeyHash;
+    if (proof?.startsWith("google:")) {
+      const account = await prisma.user.findUnique({
+        where: { id: session.userId },
+        select: { googleSubject: true },
+      });
+      if (adminGoogleSessionProof(session.userId, session.user.email, account?.googleSubject ?? null) !== proof) return null;
+    } else if (!isAdminMfaCurrent(session.userId, proof)) {
+      return null;
+    }
+  }
   return session;
 }
 
@@ -68,19 +80,37 @@ export async function getImpersonationStatus() {
 
 export async function setSession(
   userId: string,
-  options: { expectedPasswordHash?: string; adminCode?: string } = {},
+  options: { expectedPasswordHash?: string; adminCode?: string; verifiedAdminGoogle?: VerifiedAdminGoogleIdentity } = {},
 ): Promise<boolean> {
   const cookieStore = await cookies();
   const previousHash = currentHash(cookieStore);
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_TTL);
   const created = await prisma.$transaction(async (tx) => {
-    const [user] = await tx.$queryRaw<{ passwordHash: string | null; role: string }[]>`
-      SELECT "passwordHash", role FROM "users" WHERE id = ${userId} FOR UPDATE
+    const [user] = await tx.$queryRaw<{ passwordHash: string | null; role: string; email: string; googleSubject: string | null }[]>`
+      SELECT "passwordHash", role, email, "googleSubject" FROM "users" WHERE id = ${userId} FOR UPDATE
     `;
     if (!user || (options.expectedPasswordHash !== undefined && user.passwordHash !== options.expectedPasswordHash)) return false;
     let adminMfaKeyHash: string | null = null;
-    if (user.role === "admin") {
+    if (options.verifiedAdminGoogle) {
+      const identity = options.verifiedAdminGoogle;
+      const { subject } = identity;
+      if (user.role !== "admin" || !isExpectedAdminGoogleIdentity(identity) ||
+          user.email.toLowerCase() !== identity.email ||
+          (user.googleSubject !== null && user.googleSubject !== subject)) return false;
+      adminMfaKeyHash = adminGoogleSessionProof(userId, user.email, subject);
+      if (!adminMfaKeyHash) return false;
+
+      // Bind on first successful login and keep the link unique across accounts.
+      if (user.googleSubject === null) {
+        try {
+          await tx.user.update({ where: { id: userId }, data: { googleSubject: subject } });
+        } catch (error) {
+          if (typeof error === "object" && error && "code" in error && error.code === "P2002") return false;
+          throw error;
+        }
+      }
+    } else if (user.role === "admin") {
       if (!options.expectedPasswordHash || !options.adminCode) return false;
       adminMfaKeyHash = await verifyAdminMfa(tx, userId, options.adminCode);
       if (!adminMfaKeyHash) return false;

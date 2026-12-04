@@ -14,6 +14,9 @@ const VENDOR_LIST_SELECT = {
   description: true,
   isPremium: true,
   coverPhoto: true,
+  emblemPhoto: true,
+  photos: true,
+  userId: true,
   city: true,
   latitude: true,
   longitude: true,
@@ -137,10 +140,14 @@ async function GETImpl(req: NextRequest) {
 
   // Generate signed URLs for cover photos
   const vendorsWithCover = await Promise.all(
-    vendors.map(async (v) => ({
-      ...v,
-      coverPhotoUrl: v.coverPhoto ? await getDownloadUrl(v.coverPhoto, 86400) : null,
-    }))
+    vendors.map(async ({ userId, coverPhoto, emblemPhoto, photos, ...vendor }) => {
+      const photo = coverPhoto || photos[0] || emblemPhoto;
+      return {
+        ...vendor,
+        canChat: Boolean(userId && userId !== user?.id),
+        coverPhotoUrl: photo ? await getDownloadUrl(photo, 86400).catch(() => null) : null,
+      };
+    }),
   );
 
   return NextResponse.json({ vendors: vendorsWithCover, total, page, pageSize: PAGE_SIZE });

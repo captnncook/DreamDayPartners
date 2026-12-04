@@ -4,6 +4,7 @@ import { weddingAccessWhere, bookingAccessWhere, timelineVendorItems } from "@/l
 import type { Prisma } from "@prisma/client";
 import { redirect, notFound } from "next/navigation";
 import { bookingGuestData } from "@/lib/wedding-guests";
+import { getDownloadUrl } from "@/lib/r2";
 import { documentReadWhere } from "@/lib/wedding-documents";
 import { syncIntakeTasks } from "@/lib/intakeTasks";
 import VendorBookingClient from "./VendorBookingClient";
@@ -98,10 +99,18 @@ export default async function VendorBookingPage({
   const otherVendorBookings = user.role === "vendor"
     ? await prisma.weddingVendor.findMany({
         where: { weddingId, id: { not: wvId }, portalAccess: true },
-        select: { vendor: { select: { id: true, name: true, category: true, email: true, phone: true } } },
+        select: { vendor: { select: { id: true, name: true, category: true, userId: true, archivedAt: true } } },
       })
     : [];
-  const otherVendors = otherVendorBookings.map((wv) => wv.vendor);
+  const otherVendors = otherVendorBookings.map(({ vendor }) => ({
+    id: vendor.id,
+    name: vendor.name,
+    category: vendor.category,
+    canChat: Boolean(vendor.userId && vendor.userId !== user.id && !vendor.archivedAt),
+  }));
+
+  const photoKey = booking.vendor.coverPhoto || booking.vendor.photos[0] || booking.vendor.emblemPhoto;
+  const photoUrl = photoKey ? await getDownloadUrl(photoKey, 3600).catch(() => null) : null;
 
   const isBookingSerializer = (b: typeof booking) => ({
     status: b.status,
@@ -163,7 +172,8 @@ export default async function VendorBookingPage({
           name: booking.vendor.name,
           category: booking.vendor.category,
           city: booking.vendor.city,
-          email: booking.vendor.email,
+          photoUrl,
+          canChat: Boolean(booking.vendor.userId && booking.vendor.userId !== user.id && !booking.vendor.archivedAt),
           setupTime: booking.vendor.setupTime,
           teardownTime: booking.vendor.teardownTime,
         },

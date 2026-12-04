@@ -4,6 +4,7 @@ import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import VendorContactButton from "@/components/messaging/VendorContactButton";
 import Image from "next/image";
 import { MapPin, Globe, Phone, Mail, ArrowLeft, Check, ChevronDown, Pencil, User, X } from "lucide-react";
 import { getVendorProfileSection } from "@/lib/vendorProfileSections";
@@ -480,7 +481,10 @@ export default function VendorProfilePage() {
 
             {/* Contact */}
             <section className="mb-8 pt-6" style={{ borderTop: "1px solid var(--border)" }}>
-              <h2 className="dash-section-title mb-3">Contact</h2>
+              <div className="ddp-module-heading">
+                <h2 className="dash-section-title">Contact</h2>
+                {vendor.userId && !isVendorOwner && <VendorContactButton vendorId={vendor.id} name={vendor.name} photoUrl={coverUrl ?? photoUrls[0]} />}
+              </div>
               <div className="flex flex-col gap-2.5">
                 {vendor.contactPerson && <ContactRow icon={<User className="w-4 h-4" />} label={vendor.contactPerson} />}
                 {vendor.email && (

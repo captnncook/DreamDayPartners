@@ -1,5 +1,6 @@
 "use client";
 
+import VendorContactButton from "@/components/messaging/VendorContactButton";
 import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -14,7 +15,7 @@ const SLOT_CATEGORIES = [
   "fotocabine", "bruidsmode", "herenmode", "juwelier",
 ] as const;
 
-type TeamMember = { vendorId: string; wvId: string; name: string; category: string; photo: string | null };
+type TeamMember = { vendorId: string; wvId: string; name: string; category: string; photo: string | null; description: string | null; priceFrom: number | null; priceTo: number | null; canChat: boolean };
 
 const SHIELD_PATH = "M50 4 L92 20 L92 62 C92 88 72 108 50 118 C28 108 8 88 8 62 L8 20 Z";
 
@@ -39,8 +40,6 @@ function ShieldCard({
   const href = member
     ? (weddingId ? `/weddings/${weddingId}/vendors/${member.wvId}` : `/leveranciers/${member.vendorId}`)
     : `/leveranciers?category=${category}`;
-  const label = member ? member.name : slotLabel;
-  const [firstName, ...rest] = label.split(" ");
 
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "10px", position: "relative" }}>
@@ -111,13 +110,17 @@ function ShieldCard({
         <div style={{ textAlign: "center", lineHeight: 1.25 }}>
           {member ? (
             <>
-              <div style={{ fontSize: "var(--text-base)", color: "var(--muted)", fontWeight: 400 }}>{firstName}</div>
-              <div style={{ fontSize: "var(--text-lg)", fontWeight: 700, color: "var(--foreground)" }}>
-                {rest.join(" ") || firstName}
-              </div>
+              <div className="break-words text-lg text-foreground">{member.name}</div>
               <div style={{ fontSize: "var(--text-xs)", color: "var(--primary)", fontWeight: 600, marginTop: "2px", textTransform: "uppercase", letterSpacing: "0.04em" }}>
                 {slotLabel}
               </div>
+              {member.description && <p className="my-2 line-clamp-3 break-words text-sm text-muted">{member.description}</p>}
+              {member.priceFrom !== null && (
+                <p className="mt-1 text-sm text-muted">
+                  {t.vendorCatalog.priceFrom} €{member.priceFrom.toLocaleString("nl-NL")}
+                  {member.priceTo !== null && member.priceTo > member.priceFrom && ` – €${member.priceTo.toLocaleString("nl-NL")}`}
+                </p>
+              )}
             </>
           ) : (
             <>
@@ -129,6 +132,7 @@ function ShieldCard({
           )}
         </div>
       </Link>
+      {member?.canChat && <VendorContactButton vendorId={member.vendorId} name={member.name} photoUrl={member.photo} iconOnly />}
     </div>
   );
 }
