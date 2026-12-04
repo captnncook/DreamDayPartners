@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/session";
+import { getSession, isSessionRequestAllowed } from "@/lib/session";
 import { authorizeWeddingVendor } from "@/lib/vendorAuth";
 import { syncIntakeTasks } from "@/lib/intakeTasks";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
@@ -11,14 +11,29 @@ async function PATCHHandler(req: NextRequest, { params }: Params) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
+  if (!isSessionRequestAllowed(req)) return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
+
   const { id: weddingId, wvId } = await params;
   const auth = await authorizeWeddingVendor(user, wvId, weddingId, "collaborate");
   if (!auth.ok) return auth.response;
 
   const body = await req.json();
-  const updated = await prisma.weddingVendor.update({
-    where: { id: wvId },
-    data: { intakeData: body.intakeData },
+  const patch = body.intakePatch;
+  if (patch !== undefined && (!patch || typeof patch !== "object" || Array.isArray(patch))) {
+    return NextResponse.json({ error: "Ongeldige intakegegevens" }, { status: 400 });
+  }
+  const updated = await prisma.$transaction(async tx => {
+    if (patch !== undefined) {
+      // Bewerken vanuit verschillende modules mag de andere intakevelden niet overschrijven.
+      await tx.$executeRaw`
+        UPDATE wedding_vendors
+        SET "intakeData" = (CASE WHEN jsonb_typeof("intakeData") = 'object'
+          THEN "intakeData" ELSE '{}'::jsonb END) || ${JSON.stringify(patch)}::jsonb
+        WHERE id = ${wvId}
+      `;
+      return tx.weddingVendor.findUniqueOrThrow({ where: { id: wvId } });
+    }
+    return tx.weddingVendor.update({ where: { id: wvId }, data: { intakeData: body.intakeData } });
   });
 
   await syncIntakeTasks(wvId);

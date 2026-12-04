@@ -827,7 +827,11 @@ function VendorTasksSection({ weddings, t }: { weddings: Wedding[]; t: T }) {
 
   async function deleteTask(id: string, weddingId: string) {
     if (!await dreamDayDialog(t.dashboardPage.confirmDeleteTask)) return;
-    await fetch(`/api/weddings/${weddingId}/tasks/${id}`, { method: "DELETE" });
+    const response = await fetch(`/api/weddings/${weddingId}/tasks/${id}`, { method: "DELETE" }).catch(() => null);
+    if (!response?.ok) {
+      void dreamDayDialog("De taak kon niet worden verwijderd.", false);
+      return;
+    }
     setTasks(prev => prev.filter(task => task.id !== id));
   }
 

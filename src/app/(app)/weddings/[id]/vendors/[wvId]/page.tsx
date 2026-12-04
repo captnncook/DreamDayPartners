@@ -1,6 +1,6 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { weddingAccessWhere, bookingAccessWhere } from "@/lib/wedding-access";
+import { weddingAccessWhere, bookingAccessWhere, timelineVendorItems } from "@/lib/wedding-access";
 import type { Prisma } from "@prisma/client";
 import { redirect, notFound } from "next/navigation";
 import { bookingGuestData } from "@/lib/wedding-guests";
@@ -30,10 +30,6 @@ export default async function VendorBookingPage({
     where: { id: wvId, weddingId, ...bookingAccessWhere(user) },
     include: {
       vendor: true,
-      draaiboekItems: {
-        orderBy: { startTime: "asc" },
-        include: { draaiboek: { select: { title: true } } },
-      },
       tasks: { orderBy: { dueDate: "asc" } },
       documents: { where: documentReadWhere(user), orderBy: { createdAt: "desc" } },
     },
@@ -120,12 +116,17 @@ export default async function VendorBookingPage({
     requiredIntakeKeys: b.requiredIntakeKeys,
   });
 
-  const serializedBlocks = booking.draaiboekItems.map(item => ({
+  const timelineItems = user.role === "vendor" ? [] : await prisma.draaiboekItem.findMany({
+    where: { draaiboek: { weddingId }, ...timelineVendorItems(booking.vendorId, booking.id) },
+    orderBy: [{ draaiboek: { date: "asc" } }, { startTime: "asc" }],
+  });
+
+  const serializedBlocks = timelineItems.map(item => ({
     id: item.id,
     startTime: item.startTime,
     duration: item.duration,
     title: item.title,
-    description: item.description,
+    description: item.description ?? item.notes,
     location: item.location,
     phase: item.phase,
   }));

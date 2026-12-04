@@ -35,14 +35,19 @@ export type GridItem = {
   visibleVendorIds?: string[];
   notes?: string;
   isPublic?: boolean;
+  vendorBookingId?: string | null;
   vendor?: { id: string; name: string; category: string } | null;
 };
 
 type Audience = "all" | "vendors" | "private";
 
+function audienceVendorIds(item: GridItem): string[] {
+  return item.visibleVendorIds?.length ? item.visibleVendorIds : item.vendorId ? [item.vendorId] : [];
+}
+
 function audienceOf(item: GridItem): Audience {
-  if (item.isPublic) return "all";
-  if ((item.visibleVendorIds?.length ?? 0) > 0) return "vendors";
+  if (item.isPublic && !item.vendorBookingId) return "all";
+  if (audienceVendorIds(item).length > 0) return "vendors";
   return "private";
 }
 
@@ -50,7 +55,7 @@ function audienceLabel(item: GridItem, vendors: WeddingVendorRef[], td: T["draai
   const audience = audienceOf(item);
   if (audience === "all") return td.audienceAll;
   if (audience === "private") return td.audiencePrivate;
-  const ids = item.visibleVendorIds ?? [];
+  const ids = audienceVendorIds(item);
   const names = ids.map(id => vendors.find(v => v.vendor.id === id)?.vendor.name).filter(Boolean) as string[];
   if (names.length === 0) return td.audienceSpecificVendor;
   if (names.length === 1) return names[0];
@@ -142,8 +147,10 @@ function Modal({ onClose, children }: { onClose: () => void; children: React.Rea
   );
 }
 
-function ItemForm({ init, vendors, onSave, onCancel, onDelete, saving, t }: {
+function ItemForm({ init, canShare, vendorOwned = false, vendors, onSave, onCancel, onDelete, saving, t }: {
   init: FormData;
+  canShare: boolean;
+  vendorOwned?: boolean;
   vendors: WeddingVendorRef[];
   onSave: (d: FormData) => void;
   onCancel: () => void;
@@ -196,10 +203,11 @@ function ItemForm({ init, vendors, onSave, onCancel, onDelete, saving, t }: {
           <input value={f.location} onChange={e => set("location", e.target.value)} placeholder={td.locationPlaceholder} style={{ ...INP, marginTop: "var(--space-1)" }} />
         </label>
 
-        <div>
+        {canShare && <div>
           <p style={{ fontSize: "var(--text-sm)", fontWeight: 600, marginBottom: "0.4rem" }}>{td.visibleForLabel}</p>
+          {vendorOwned && <p className="mb-2 text-sm text-muted">{td.vendorOwnerVisibility}</p>}
           <div style={{ display: "flex", flexDirection: "column", border: "1px solid var(--border)", borderRadius: "10px", overflow: "hidden" }}>
-            {AUDIENCE_OPTIONS.map((opt, i) => {
+            {AUDIENCE_OPTIONS.filter(opt => !vendorOwned || opt.value !== "all").map((opt, i) => {
               const active = f.audience === opt.value;
               return (
                 <button
@@ -255,7 +263,7 @@ function ItemForm({ init, vendors, onSave, onCancel, onDelete, saving, t }: {
               })}
             </div>
           )}
-        </div>
+        </div>}
 
         <label style={{ fontSize: "var(--text-sm)", fontWeight: 600 }}>
           {td.notes}<br />
@@ -307,6 +315,8 @@ export default function DraaiboekGrid({
   const saveError = lang === "en" ? "The item could not be saved." : "Het draaiboekitem kon niet worden opgeslagen.";
   const deleteError = lang === "en" ? "The item could not be deleted." : "Het draaiboekitem kon niet worden verwijderd.";
   const [newTime, setNewTime] = useState("09:00");
+  const [showGrid, setShowGrid] = useState(false);
+  const [moveEnabled, setMoveEnabled] = useState(false);
   const [saving, setSaving] = useState(false);
   const drag = useRef<DragState | null>(null);
   const didDrag = useRef(false);
@@ -340,7 +350,7 @@ export default function DraaiboekGrid({
     setDisplay([...next]);
   }, []);
 
-  const onUp = useCallback(async () => {
+  const onUp = useCallback(async (event: PointerEvent) => {
     const d = drag.current;
     if (!d) return;
     drag.current = null;
@@ -353,23 +363,24 @@ export default function DraaiboekGrid({
     if (!it) return;
     const origTime = toTime(d.s0);
     if (it.startTime !== origTime || it.duration !== d.d0) {
-      try {
-        if (await onUpdateItem(it.id, { startTime: it.startTime, duration: it.duration })) return;
-      } catch {
-        // Restore the displayed position if the server could not save the drag.
-      } finally {
-        setTimeout(() => { didDrag.current = false; }, 10);
+      if (event.type !== "pointercancel") {
+        const saved = await onUpdateItem(it.id, { startTime: it.startTime, duration: it.duration }).catch(() => false);
+        if (saved) {
+          setTimeout(() => { didDrag.current = false; }, 10);
+          return;
+        }
+        void dreamDayDialog(saveError, false);
       }
+      // Restore the original position after cancellation or an unsuccessful save.
       const restored = draftRef.current.map(item => item.id === it.id ? { ...item, startTime: origTime, duration: d.d0 } : item);
       draftRef.current = restored;
       setDisplay(restored);
-      void dreamDayDialog(saveError, false);
     }
     setTimeout(() => { didDrag.current = false; }, 10);
   }, [onMove, onUpdateItem, onDragStateChange, dreamDayDialog, saveError]);
 
   function startDrag(e: React.PointerEvent, it: GridItem, type: DragState["type"]) {
-    if (e.button !== 0) return;
+    if (!moveEnabled || e.button !== 0) return;
     e.stopPropagation();
     didDrag.current = false;
     drag.current = { type, id: it.id, y0: e.clientY, s0: toMin(it.startTime), d0: it.duration };
@@ -380,7 +391,7 @@ export default function DraaiboekGrid({
   }
 
   function handleGridClick(e: React.MouseEvent) {
-    if (!isPlanner || didDrag.current) return;
+    if (!isPlanner || !moveEnabled || didDrag.current) return;
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
     const y = e.clientY - rect.top;
@@ -450,6 +461,7 @@ export default function DraaiboekGrid({
       {formMode === "add" && (
         <ItemForm
           init={{ startTime: newTime, endTime: addEndTime(), title: "", location: "", audience: lastAudience(), vendorIds: [], notes: "" }}
+          canShare={isPlanner}
           vendors={vendors}
           onSave={f => saveItem(f)}
           onCancel={() => { if (!saving) closeItem(); }}
@@ -467,9 +479,11 @@ export default function DraaiboekGrid({
             title: selItem.title,
             location: selItem.location ?? "",
             audience: audienceOf(selItem),
-            vendorIds: selItem.visibleVendorIds ?? (selItem.vendorId ? [selItem.vendorId] : []),
+            vendorIds: audienceVendorIds(selItem),
             notes: selItem.notes ?? "",
           }}
+          canShare={isPlanner}
+          vendorOwned={Boolean(selItem.vendorBookingId)}
           vendors={vendors}
           onSave={f => saveItem(f, selItem.id)}
           onDelete={() => del(selItem.id)}
@@ -495,9 +509,17 @@ export default function DraaiboekGrid({
       {/* Hint + expliciete toevoeg-knop (belangrijk op mobiel, waar precies tikken op het raster lastig is) */}
       {!formMode && !selItem && (
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)", fontStyle: "italic" }}>
-            {td.gridHint}
-          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="ddp-btn-secondary" aria-pressed={showGrid}
+              onClick={() => { setShowGrid(!showGrid); setMoveEnabled(false); }}>
+              {showGrid ? "Lijst tonen" : "Tijdrooster tonen"}
+            </button>
+            {showGrid && display.some(canEditItem) && (
+              <button type="button" className="ddp-btn-secondary" aria-pressed={moveEnabled} onClick={() => setMoveEnabled(!moveEnabled)}>
+                {moveEnabled ? "Verslepen vergrendelen" : "Verslepen ontgrendelen"}
+              </button>
+            )}
+          </div>
           <button
             onClick={() => { setNewTime("09:00"); setSelected(null); setFormMode("add"); }}
             className="ddp-btn-secondary"
@@ -508,8 +530,26 @@ export default function DraaiboekGrid({
         </div>
       )}
 
+      {!showGrid && (
+        <div className="ddp-card ddp-card-glass overflow-hidden">
+          {display.length === 0 && <p className="text-sm text-muted">{td.emptyTitle}</p>}
+          {[...display].sort((a, b) => a.startTime.localeCompare(b.startTime)).map(item => (
+            <button key={item.id} type="button" aria-haspopup="dialog" className="ddp-schedule-row"
+              onClick={() => { setSelected(item.id); setFormMode(canEditItem(item) ? "edit" : null); }}>
+              <span className="ddp-schedule-time">{item.startTime} – {endMin(item.startTime, item.duration)}</span>
+              <span className="min-w-0">
+                <span className="block break-words">{item.title}</span>
+                <span className="block text-xs text-muted break-words">
+                  {[item.location, audienceLabel(item, vendors, td)].filter(Boolean).join(" · ")}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Grid */}
-      <div style={{ display: "flex", userSelect: "none", WebkitUserSelect: "none" } as React.CSSProperties}>
+      {showGrid && <div style={{ display: "flex", userSelect: "none", WebkitUserSelect: "none" } as React.CSSProperties}>
         {/* Time labels */}
         <div style={{ width: TIME_W, flexShrink: 0, position: "relative", height: H, pointerEvents: "none" }}>
           {hours.map(min => (
@@ -585,11 +625,12 @@ export default function DraaiboekGrid({
             const top = (sm - DAY_START) * PPM;
             const height = Math.max(SNAP * PPM, item.duration * PPM);
             const editable = canEditItem(item);
+            const movable = editable && moveEnabled;
             const isSel = selected === item.id;
             const endStr = endMin(item.startTime, item.duration);
             const hasVendor = !!item.vendor;
-            const borderColor = hasVendor ? "var(--color-blush)" : "#c4b5fd";
-            const bgColor = hasVendor ? "var(--color-blush-soft)" : "#f5f3ff";
+            const borderColor = hasVendor ? "var(--primary)" : "var(--gold-deep)";
+            const bgColor = hasVendor ? "var(--sand)" : "var(--surface)";
 
             return (
               <div
@@ -623,12 +664,12 @@ export default function DraaiboekGrid({
                   zIndex: isSel ? 10 : 2,
                   overflow: "hidden",
                   boxShadow: isSel ? "0 2px 12px rgba(0,0,0,0.15)" : undefined,
-                  cursor: editable ? "grab" : "pointer",
+                  cursor: movable ? "grab" : "pointer",
                   transition: drag.current?.id === item.id ? "none" : "box-shadow 0.15s",
                 }}
               >
                 {/* Top resize handle */}
-                {editable && (
+                {movable && (
                   <div
                     onPointerDown={e => startDrag(e, item, "top")}
                     title={td.adjustStartTime}
@@ -643,14 +684,14 @@ export default function DraaiboekGrid({
 
                 {/* Body — drag to move */}
                 <div
-                  onPointerDown={editable ? e => startDrag(e, item, "move") : undefined}
+                  onPointerDown={movable ? e => startDrag(e, item, "move") : undefined}
                   style={{
                     position: "absolute",
                     top: HANDLE, bottom: HANDLE, left: 0, right: 0,
                     padding: "1px 5px",
                     overflow: "hidden",
-                    cursor: editable ? "grab" : "default",
-                    touchAction: editable ? "none" : undefined,
+                    cursor: movable ? "grab" : "default",
+                    touchAction: movable ? "none" : undefined,
                   }}
                 >
                   <div style={{
@@ -668,7 +709,7 @@ export default function DraaiboekGrid({
                 </div>
 
                 {/* Bottom resize handle */}
-                {editable && (
+                {movable && (
                   <div
                     onPointerDown={e => startDrag(e, item, "bot")}
                     title={td.adjustEndTime}
@@ -684,7 +725,7 @@ export default function DraaiboekGrid({
             );
           })}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

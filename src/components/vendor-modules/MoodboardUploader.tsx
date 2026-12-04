@@ -36,7 +36,7 @@ function MoodboardPhotoCard({ photo, onRemove, canEdit }: { photo: MoodboardPhot
 
 interface Props {
   intakeData: Record<string, unknown>;
-  onUpdate: (data: Record<string, unknown>) => void;
+  onUpdate: (data: Record<string, unknown>) => Promise<boolean>;
   isVendor: boolean;
   isPlanner?: boolean;
   weddingId: string;
@@ -84,7 +84,9 @@ export default function MoodboardUploader({ intakeData, onUpdate, isVendor, isPl
         return;
       }
       const { document: uploaded } = await res.json();
-      onUpdate({ moodboardPhotos: [...photos, { id: uploaded.id, fileKey: uploaded.fileKey }], moodboardEditedBy: editorLabel });
+      if (!await onUpdate({ moodboardPhotos: [...photos, { id: uploaded.id, fileKey: uploaded.fileKey }], moodboardEditedBy: editorLabel })) throw new Error();
+    } catch {
+      void dreamDayDialog("De foto kon niet worden opgeslagen.", false);
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -100,7 +102,7 @@ export default function MoodboardUploader({ intakeData, onUpdate, isVendor, isPl
 
   return (
     <div className="ddp-card" style={{ padding: "1.5rem" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-6)" }}>
+      <div className="ddp-module-heading">
         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
           <Palette className="w-4 h-4" style={{ color: "var(--primary)" }} />
           <h3 className="text-sm font-semibold" style={{ color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>Moodboard & Stijl</h3>

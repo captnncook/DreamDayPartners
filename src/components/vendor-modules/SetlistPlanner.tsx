@@ -54,7 +54,7 @@ export default function SetlistPlanner({ intakeData, onUpdate, isVendor, isPlann
 
   return (
     <div className="ddp-card">
-      <div className="flex items-center justify-between mb-4">
+      <div className="ddp-module-heading">
         <div className="flex items-center gap-2">
           <Music className="w-4 h-4" style={{ color: "var(--primary)" }} />
           <h3 className="font-semibold text-sm">Setlist & Muziekwensen</h3>

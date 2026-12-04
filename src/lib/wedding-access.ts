@@ -45,11 +45,40 @@ export async function weddingThreadWhere(user: WeddingActor, weddingId: string):
   return { weddingId, type: "vendor", vendorId: { in: bookings.map(({ vendorId }) => vendorId) } };
 }
 
+export async function timelineVendorAccess(user: WeddingActor, weddingId: string) {
+  const bookings = user.role === "vendor" ? await prisma.weddingVendor.findMany({
+    where: { weddingId, ...activeVendorBooking(user.id) },
+    select: { id: true, vendorId: true, vendor: { select: { category: true, isPremium: true, disabledModules: true } } },
+    orderBy: { id: "asc" },
+  }) : [];
+  return {
+    bookings,
+    canCoordinate: bookings.some(({ vendor }) => ["weddingplanner", "ceremoniemeester"].includes(vendor.category)),
+  };
+}
+
 export async function timelineVisibilityWhere(user: WeddingActor, weddingId: string): Promise<Prisma.DraaiboekItemWhereInput> {
   if (user.role !== "vendor") return {};
-  const bookings = await prisma.weddingVendor.findMany({ where: { weddingId, ...activeVendorBooking(user.id) }, select: { vendorId: true } });
+  const { bookings, canCoordinate } = await timelineVendorAccess(user, weddingId);
+  if (canCoordinate) return {};
   const ids = bookings.map(({ vendorId }) => vendorId);
-  return ids.length ? { OR: [{ isPublic: true }, { vendorId: { in: ids } }, { visibleVendorIds: { hasSome: ids } }] } : { id: { in: [] } };
+  if (!ids.length) return { id: { in: [] } };
+  return { OR: [
+    { isPublic: true, vendorBookingId: null },
+    { vendorBookingId: { in: bookings.map(({ id }) => id) } },
+    { vendorId: { in: ids } },
+    { visibleVendorIds: { hasSome: ids } },
+  ] };
+}
+
+export async function timelineEditWhere(user: WeddingActor, weddingId: string): Promise<Prisma.DraaiboekItemWhereInput> {
+  if (user.role !== "vendor") return {};
+  const { bookings, canCoordinate } = await timelineVendorAccess(user, weddingId);
+  return canCoordinate ? {} : { vendorBookingId: { in: bookings.map(({ id }) => id) } };
+}
+
+export function timelineVendorItems(vendorId: string, bookingId: string): Prisma.DraaiboekItemWhereInput {
+  return { OR: [{ vendorBookingId: bookingId }, { vendorId }, { visibleVendorIds: { has: vendorId } }] };
 }
 
 export async function isWeddingAssignee(assignee: unknown, weddingId: string) {

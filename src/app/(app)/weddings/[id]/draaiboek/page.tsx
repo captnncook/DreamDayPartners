@@ -1,8 +1,9 @@
 import { getSession } from "@/lib/session";
 import { toPublicUser } from "@/lib/public-user";
 import { prisma } from "@/lib/prisma";
-import { activeVendorBooking, weddingAccessWhere, timelineVisibilityWhere } from "@/lib/wedding-access";
+import { activeVendorBooking, timelineVendorAccess, weddingAccessWhere, timelineVisibilityWhere } from "@/lib/wedding-access";
 import { redirect, notFound } from "next/navigation";
+import { getVendorTypeConfig } from "@/lib/vendorTypeConfigs";
 import DraaiboekClient from "./DraaiboekClient";
 
 export default async function DraaiboekPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ item?: string }> }) {
@@ -32,9 +33,7 @@ export default async function DraaiboekPage({ params, searchParams }: { params: 
     orderBy: { createdAt: "desc" },
   });
 
-  const ownBooking = user.role === "vendor" ? await prisma.weddingVendor.findFirst({
-    where: { weddingId: id, ...activeVendorBooking(user.id) }, select: { vendorId: true },
-  }) : null;
+  const { bookings, canCoordinate } = await timelineVendorAccess(user, id);
 
   const teamMembers = await prisma.weddingTeamMember.findMany({
     where: { weddingId: id },
@@ -42,9 +41,14 @@ export default async function DraaiboekPage({ params, searchParams }: { params: 
   });
 
   const vendors = await prisma.weddingVendor.findMany({
-    where: { weddingId: id, ...(user.role === "vendor" ? activeVendorBooking(user.id) : {}) },
+    where: { weddingId: id, ...(user.role === "vendor" && !canCoordinate ? activeVendorBooking(user.id) : {}) },
     include: { vendor: { select: { id: true, name: true, category: true } } },
   });
+
+  const ownBooking = bookings[0];
+  const vendorTemplate = ownBooking && !(ownBooking.vendor.isPremium && ownBooking.vendor.disabledModules.includes("timelinePlanner"))
+    ? getVendorTypeConfig(ownBooking.vendor.category).timelineTemplate ?? []
+    : [];
 
   return (
     <DraaiboekClient
@@ -58,7 +62,9 @@ export default async function DraaiboekPage({ params, searchParams }: { params: 
       teamMembers={JSON.parse(JSON.stringify(teamMembers))}
       vendors={JSON.parse(JSON.stringify(vendors))}
       currentUser={toPublicUser(user)}
-      ownVendorId={ownBooking?.vendorId ?? null}
+      ownBookingIds={bookings.map(({ id }) => id)}
+      canCoordinate={canCoordinate}
+      vendorTemplate={vendorTemplate}
     />
   );
 }
