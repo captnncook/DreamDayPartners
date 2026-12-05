@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-metadata";
 import Link from "next/link";
 import PublicPageShell from "@/components/PublicPageShell";
 import { BLOG_POSTS } from "@/lib/blogPosts";
 
-export const metadata: Metadata = {
-  title: "Blog",
-  description: "Praktische artikelen over bruiloften plannen: draaiboeken, budgetten, leveranciers kiezen en de lessen van honderden trouwdagen.",
-};
+export const metadata = publicMetadata(
+  "/blog", "Blog",
+  "Praktische artikelen over bruiloften plannen: draaiboeken, budgetten, leveranciers kiezen en de lessen van honderden trouwdagen.",
+);
 
 function formatDate(iso: string) {
   return new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));

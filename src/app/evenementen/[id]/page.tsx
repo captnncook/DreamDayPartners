@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { publicMetadata } from "@/lib/public-metadata";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -5,8 +7,7 @@ import PublicPageShell from "@/components/PublicPageShell";
 import { EVENT_KINDS, eventDates } from "@/lib/event-labels";
 import { fixtureVendorFilter } from "@/lib/fixture-vendors";
 
-export default async function EventDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+const getEvent = cache(async (id: string) => {
   const event = await prisma.weddingEvent.findUnique({
     where: { id },
     include: { exhibits: {
@@ -16,6 +17,18 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
     } },
   });
   if (!event) notFound();
+  return event;
+});
+
+type Props = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  const event = await getEvent((await params).id);
+  return publicMetadata(`/evenementen/${event.id}`, event.title, event.description?.trim() || `${event.title} in ${event.location}. Bekijk de deelnemende trouwleveranciers.`);
+}
+
+export default async function EventDetailPage({ params }: Props) {
+  const event = await getEvent((await params).id);
   return (
     <PublicPageShell title={event.title} prose={false} intro={`${EVENT_KINDS[event.kind] ?? EVENT_KINDS.overig} · ${eventDates(event.startsOn.toISOString().slice(0, 10), event.endsOn.toISOString().slice(0, 10))} · ${event.location}`} spatialDetail>
       <Link href="/evenementen" className="text-sm text-gold-deep">← Alle evenementen</Link>
