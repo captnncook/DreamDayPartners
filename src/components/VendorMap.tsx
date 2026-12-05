@@ -21,7 +21,7 @@ type Vendor = {
   id: string;
   name: string;
   category: string;
-  city?: string;
+  city?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   isPremium: boolean;

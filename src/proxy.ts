@@ -28,7 +28,8 @@ function isRateLimited(ip: string): boolean {
 }
 
 export default function proxy(req: NextRequest) {
-  const vendorId = req.nextUrl.pathname.split("/")[3];
+  const isCatalogPage = req.nextUrl.pathname.startsWith("/leveranciers");
+  const vendorId = isCatalogPage ? undefined : req.nextUrl.pathname.split("/")[3];
   if (vendorId) {
     try {
       if (isHiddenFixtureVendor(decodeURIComponent(vendorId))) {
@@ -44,7 +45,8 @@ export default function proxy(req: NextRequest) {
     req.headers.get("x-real-ip") ??
     "unknown";
 
-  if (isRateLimited(ip)) {
+  // Server-rendered catalog pages expose the same listings as the public API.
+  if (isRateLimited(`${isCatalogPage ? "page" : "api"}:${ip}`)) {
     return NextResponse.json(
       { error: "Te veel verzoeken. Probeer het over een minuut opnieuw." },
       { status: 429, headers: { "Retry-After": "60" } }
@@ -55,5 +57,5 @@ export default function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/catalogus/:path*"],
+  matcher: ["/api/catalogus/:path*", "/leveranciers", "/leveranciers/:id"],
 };

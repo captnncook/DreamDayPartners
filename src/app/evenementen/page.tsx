@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-metadata";
 import { connection } from "next/server";
 import Link from "next/link";
 import PublicPageShell from "@/components/PublicPageShell";
@@ -6,10 +6,10 @@ import WeddingEventList from "@/components/WeddingEventList";
 import { listWeddingEvents } from "@/lib/wedding-events";
 import { eventToday } from "@/lib/event-labels";
 
-export const metadata: Metadata = {
-  title: "Evenementen",
-  description: "Bekijk bruidsbeurzen en open dagen en vind de leveranciers die er aanwezig zijn.",
-};
+export const metadata = publicMetadata(
+  "/evenementen", "Evenementen",
+  "Bekijk bruidsbeurzen en open dagen en vind de leveranciers die er aanwezig zijn.",
+);
 
 export default async function EventsPage() {
   await connection();
