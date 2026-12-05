@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import HomeEvents from "@/components/HomeEvents";
 import ScrollReveal from "@/components/ScrollReveal";
 import { Check, ArrowRight, ChevronDown, LogOut } from "lucide-react";
 import { useLang } from "@/components/LangProvider";
@@ -191,6 +192,7 @@ export default function LandingPage() {
             { href: "#hoe-het-werkt", label: audience === "vendor" ? l.vendorBenefits.label : l.nav.howItWorks },
             { href: "#prijzen",       label: l.nav.pricing },
             { href: "#faq",           label: l.nav.faq },
+            { href: "/evenementen",   label: "Evenementen" },
             { href: "/leveranciers",  label: l.nav.findVendors },
           ].map((n) => (
             <a key={n.href} href={n.href} className="ddp-btn-ghost" style={{ fontSize: "var(--text-base)", fontWeight: 500, color: "var(--foreground)", padding: "0.35rem 0.7rem" }}>
@@ -605,6 +607,8 @@ export default function LandingPage() {
       </section>
 
       {/* ── FAQ ──────────────────────────────────────────── */}
+      <HomeEvents />
+
       <section id="faq" className="px-5 pb-12 pt-16 md:pb-16 md:pt-24" style={{ background: "var(--background)" }}>
         <div style={{ maxWidth: "680px", margin: "0 auto" }}>
           <ScrollReveal>

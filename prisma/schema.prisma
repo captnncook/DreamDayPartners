@@ -46,8 +46,21 @@ model User {
   sessions             Session[] @relation("SessionOwner")
   impersonatingSessions Session[] @relation("SessionTarget")
   adminMfaState        AdminMfaState?
+  vendorTypeChange     VendorTypeChange?
 
   @@map("users")
+}
+
+model VendorTypeChange {
+  userId       String   @id
+  tokenHash    String   @unique
+  email        String
+  previousType String?
+  proposedType String
+  expiresAt    DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("vendor_type_changes")
 }
 
 model Session {
@@ -113,6 +126,7 @@ model DirectConversationParticipant {
   user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([conversationId, userId])
+  @@index([userId])
   @@map("direct_conversation_participants")
 }
 
@@ -126,6 +140,7 @@ model DirectMessage {
   conversation DirectConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User               @relation(fields: [senderId], references: [id])
 
+  @@index([conversationId, createdAt])
   @@map("direct_messages")
 }
 
@@ -146,6 +161,7 @@ model Wedding {
   latitude     Float?
   longitude    Float?
   rsvpToken    String   @unique @default(uuid())
+  lastActivityAt DateTime @default(now())
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -203,6 +219,7 @@ model WeddingTeamMember {
 
 model Vendor {
   id            String   @id @default(uuid())
+  eventAppearances WeddingEventVendor[]
   name          String
   category      String
   contactPerson String?
@@ -289,6 +306,31 @@ model Vendor {
   @@index([category])
   @@index([isPremium])
   @@map("vendors")
+}
+
+model WeddingEvent {
+  id          String   @id @default(uuid())
+  title       String
+  kind        String
+  startsOn    DateTime @db.Date
+  endsOn      DateTime @db.Date
+  location    String
+  description String?
+  exhibits    WeddingEventVendor[]
+
+  @@index([startsOn])
+  @@map("wedding_events")
+}
+
+model WeddingEventVendor {
+  eventId  String
+  vendorId String
+  event    WeddingEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  vendor   Vendor       @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, vendorId])
+  @@index([vendorId])
+  @@map("wedding_event_vendors")
 }
 
 model VenueRoom {

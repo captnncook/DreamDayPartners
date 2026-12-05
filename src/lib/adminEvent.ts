@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 export type AdminEventType =
   | "password_reset"
   | "email_change"
+  | "wedding_deleted"
   | "vendor_type_change"
   | "claim_approved"
   | "claim_rejected"

@@ -6,6 +6,7 @@ import { deleteFile, getDownloadUrl } from "./r2";
 const noStore = { "Cache-Control": "private, no-store" };
 
 export function documentReadWhere(user: WeddingActor): Prisma.DocumentWhereInput {
+  if (user.role === "admin") return {};
   if (user.role === "vendor") {
     return {
       wedding: weddingAccessWhere(user, "portal"),
@@ -26,12 +27,13 @@ export function documentReadWhere(user: WeddingActor): Prisma.DocumentWhereInput
   };
 }
 
-function documentDeleteWhere(user: WeddingActor): Prisma.DocumentWhereInput {
+export function documentManageWhere(user: WeddingActor, metadataOnly = false): Prisma.DocumentWhereInput {
+  if (user.role === "admin") return {};
   return { AND: [
     documentReadWhere(user),
     { OR: [
       { uploadedBy: user.id },
-      { visibility: { in: ["team", "vendor", "couple"] }, wedding: weddingAccessWhere(user, "manage") },
+      { visibility: { in: ["team", "vendor", "couple"] }, wedding: weddingAccessWhere(user, metadataOnly && user.role === "couple" ? "couple" : "manage") },
     ] },
   ] };
 }
@@ -64,7 +66,7 @@ export async function downloadWeddingDocument(user: WeddingActor, selector: { id
 }
 
 export async function deleteWeddingDocument(user: WeddingActor, selector: { id: string; weddingId?: string }) {
-  const where = { AND: [selector, documentDeleteWhere(user)] };
+  const where = { AND: [selector, documentManageWhere(user)] };
   const doc = await prisma.document.findFirst({ where, include: { vendorBooking: { select: { weddingId: true } } } });
   if (!doc || !isWeddingObject(doc) || !(await hasUniqueObject(doc.fileKey))) {
     return Response.json({ error: "Niet gevonden" }, { status: 404 });

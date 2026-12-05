@@ -154,6 +154,7 @@ export default async function VendorBookingPage({
     mimeType: d.mimeType,
     fileSize: d.fileSize,
     category: d.category,
+    uploadedBy: d.uploadedBy,
     createdAt: d.createdAt.toISOString(),
   }));
 

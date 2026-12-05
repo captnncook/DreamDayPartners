@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLang } from "@/components/LangProvider";
 
-export default function TabNav({ id, isVendor = false, hideTeamTab = false, overviewHref = `/weddings/${id}` }: { id: string; isVendor?: boolean; hideTeamTab?: boolean; overviewHref?: string }) {
+export default function TabNav({ id, isVendor = false, isAdmin = false, hideTeamTab = false, overviewHref = `/weddings/${id}` }: { id: string; isVendor?: boolean; isAdmin?: boolean; hideTeamTab?: boolean; overviewHref?: string }) {
   const pathname = usePathname();
   const { t } = useLang();
   const tb = t.tabs;
@@ -17,6 +17,10 @@ export default function TabNav({ id, isVendor = false, hideTeamTab = false, over
     { href: `/weddings/${id}/draaiboek`, label: tb.draaiboek,  always: true },
     { href: `/weddings/${id}/vendors`,   label: tb.vendors,    always: false },
     { href: `/weddings/${id}/team`,      label: tb.team,       always: !hideTeamTab },
+    ...(isAdmin ? [
+      { href: `/weddings/${id}/files`, label: "Bestanden", always: true },
+      { href: `/weddings/${id}/messages`, label: "Bruiloftsberichten", always: true },
+    ] : []),
   ].filter((tab) => tab.always || !isVendor);
 
   return (

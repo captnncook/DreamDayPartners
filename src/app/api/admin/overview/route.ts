@@ -6,6 +6,7 @@ import { withErrorLogging } from "@/lib/apiErrorLogging";
 const EVENT_LABELS: Record<string, string> = {
   password_reset: "Wachtwoordreset",
   email_change: "E-mailwijziging",
+  wedding_deleted: "Bruiloft verwijderd",
   vendor_type_change: "Leverancierstype gewijzigd",
   claim_approved: "Claim goedgekeurd",
   claim_rejected: "Claim afgewezen",
