@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { getSession, isSessionRequestAllowed } from "@/lib/session";
 import { canAccessGuests } from "@/lib/wedding-guests";
-import { guestInput, guestText } from "@/lib/guest-input";
+import { guestEmail, guestInput, guestText } from "@/lib/guest-input";
+import { confirmGuests } from "@/lib/guest-confirmations";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 export const POST = withErrorLogging(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
@@ -29,6 +30,16 @@ export const POST = withErrorLogging(async (request: Request, { params }: { para
   const invalid = entries.flatMap((entry, index) => entry ? [] : [index + 1]);
   if (invalid.length) return Response.json({ error: `Controleer naam en e-mailadres bij gast ${invalid.slice(0, 10).join(", ")}.` }, { status: 400 });
 
+  const notification = body?.notify;
+  const contactEmail = notification?.kind === "family" ? guestEmail(notification.contactEmail) : null;
+  if (notification !== undefined && (!["family", "group"].includes(notification?.kind) ||
+      entries.length < 2 || entries.length > 20 || groups.size !== 1 ||
+      entries.some(entry => !entry?.groupName || entry.groupType !== notification.kind) ||
+      (notification.kind === "family" && (!contactEmail || entries[0]?.email !== contactEmail)) ||
+      (notification.kind === "group" && entries.some(entry => !entry?.email)))) {
+    return Response.json({ error: "Controleer de contactgegevens van de familie of groep." }, { status: 400 });
+  }
+
   const result = await prisma.$transaction(async tx => {
     await tx.$queryRaw`SELECT id FROM weddings WHERE id = ${id} FOR UPDATE`;
     const existing = await tx.guest.findMany({ where: { weddingId: id }, select: { name: true, groupName: true, groupType: true, groupId: true } });
@@ -46,7 +57,11 @@ export const POST = withErrorLogging(async (request: Request, { params }: { para
       return [{ ...entry, groupId }];
     });
     if (data.length) await tx.guest.createMany({ data });
-    return { imported: data.length, skipped: entries.length - data.length };
+    return { added: data, skipped: entries.length - data.length };
   });
-  return Response.json(result, { status: 201 });
+  if (notification && result.added.length) {
+    const wedding = await prisma.wedding.findUnique({ where: { id }, select: { title: true, date: true, venue: true } });
+    if (wedding) await confirmGuests(wedding, result.added, contactEmail, "guest-list");
+  }
+  return Response.json({ imported: result.added.length, skipped: result.skipped }, { status: 201 });
 });

@@ -11,8 +11,10 @@ export default async function AllGuestsPage() {
   const weddings = await prisma.wedding.findMany({
     where: guestWeddingWhere(user, "read"),
     include: { guests: { select: { rsvpStatus: true } } },
-    orderBy: { date: "asc" },
+    orderBy: [{ date: "asc" }, { id: "asc" }],
   });
+
+  if (weddings[0] && (user.role === "couple" || weddings.length === 1)) redirect(`/weddings/${weddings[0].id}/guests`);
 
   const totalGuests = weddings.reduce((s, w) => s + w.guests.length, 0);
   const totalConfirmed = weddings.reduce((s, w) => s + w.guests.filter((g) => g.rsvpStatus === "confirmed").length, 0);

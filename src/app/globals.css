@@ -1598,3 +1598,24 @@ svg.lucide { stroke-width: 1.5; }
   .ddp-upload-status[data-status="done"] svg { animation: none; }
   .ddp-upload-status progress::-webkit-progress-value { transition: none; }
 }
+
+.ddp-upload-trigger {
+  min-height: 44px;
+  min-width: min(100%, 12rem);
+  justify-content: center;
+  cursor: pointer;
+}
+.ddp-upload-trigger[data-status="busy"] { cursor: progress; }
+.ddp-upload-trigger progress { flex: 0 1 5rem; }
+.ddp-upload-spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid rgb(255 255 255 / 35%);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: ddp-upload-spin .8s linear infinite;
+}
+@keyframes ddp-upload-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ddp-upload-spinner { animation: none; }
+}

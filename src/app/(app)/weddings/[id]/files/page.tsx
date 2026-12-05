@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Palette, ClipboardList, Receipt, FileSignature, FolderOpen, Image as ImageIcon, FileText, File, X } from "lucide-react";
 import { SkeletonCard } from "@/components/Skeleton";
-import UploadZone, { useFileUpload, uploadForm, UploadFeedback } from "@/components/UploadZone";
+import UploadZone, { useFileUpload, uploadForm } from "@/components/UploadZone";
 import { useLang } from "@/components/LangProvider";
 
 type Document = {
@@ -86,7 +86,6 @@ export default function FilesPage() {
     if (saved) setSelected([]);
     if (success) {
       setForm({ name: "", category: "inspiratie" });
-      setShowUpload(false);
     }
   }
 
@@ -139,7 +138,7 @@ export default function FilesPage() {
         <form onSubmit={handleUpload} className="ddp-card mb-6 grid gap-4">
           <h3 className="dash-section-title">{tf.uploadFormTitle}</h3>
           <UploadZone accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.odt,.ods" label="Bestanden kiezen" selection={selected}
-            onFiles={files => { setSelected(files); setForm(current => ({ ...current, name: "" })); }} state={upload.state} />
+            onFiles={files => { upload.reset(); setSelected(files); setForm(current => ({ ...current, name: "" })); }} state={upload.state} />
           <div className="grid gap-3 sm:grid-cols-2">
             {selected.length === 1 && <label className="text-sm">{tf.nameLabel}
               <input value={form.name} onChange={event => setForm(current => ({ ...current, name: event.target.value }))} placeholder={selected[0].name} className="ddp-input" />
@@ -152,7 +151,7 @@ export default function FilesPage() {
           </div>
           <button type="submit" className="ddp-btn-primary justify-self-start" disabled={!selected.length || upload.state?.busy}>{tf.uploadSubmit}</button>
         </form>
-      ) : <div className="mb-4"><UploadFeedback state={upload.state} /></div>}
+      ) : null}
 
       {/* Category filter */}
       <div className="flex gap-2 flex-wrap mb-6">

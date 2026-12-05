@@ -54,26 +54,20 @@ export function useFileUpload() {
     }
     return errors.length === 0;
   }
-  return { state, run };
+  return { state, run, reset: () => setState(undefined) };
 }
 
-export function UploadFeedback({ state }: { state?: UploadState }) {
-  if (!state) return null;
+function UploadLabel({ state }: { state: UploadState }) {
   const { busy, errors, total, completed, percent } = state;
-  return (
-    <div className="space-y-2" aria-live="polite">
-      <div className="ddp-upload-status" data-status={busy ? "busy" : errors.length ? "error" : "done"}>
-        {busy ? <span>{total === 1 ? `${percent}%` : `${completed}/${total}`}</span>
-          : errors.length ? <span>{completed}/{total} geüpload</span>
-            : <><Check size={18} aria-hidden="true" /><span>{total === 1 ? "Geüpload" : `${total}/${total} geüpload`}</span></>}
-        {busy && <progress aria-label="Uploadvoortgang" max={100} value={total === 1 ? percent : completed / total * 100} />}
-      </div>
-      {errors.map((error, index) => <p key={index} className="text-sm text-danger">{error}</p>)}
-    </div>
-  );
+  if (busy) return <>
+    <span>{total === 1 ? `${percent}%` : `${completed}/${total}`}</span>
+    <progress aria-label="Uploadvoortgang" max={100} value={total === 1 ? percent : completed / total * 100} />
+  </>;
+  if (errors.length) return <span>{completed}/{total} geüpload</span>;
+  return <><Check size={18} aria-hidden="true" /><span>{total === 1 ? "Geüpload" : `${total}/${total} geüpload`}</span></>;
 }
 
-export default function UploadZone({ onFiles, accept, label, disabled, multiple = true, selection = [], state }: {
+export default function UploadZone({ onFiles, accept, label, disabled, multiple = true, selection = [], state, processing, complete }: {
   onFiles: (files: File[]) => void;
   accept: string;
   label: string;
@@ -81,12 +75,15 @@ export default function UploadZone({ onFiles, accept, label, disabled, multiple 
   multiple?: boolean;
   selection?: File[];
   state?: UploadState;
+  processing?: boolean;
+  complete?: boolean;
 }) {
   const id = useId();
   const depth = useRef(0);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
-  const busy = disabled || state?.busy;
+  const busy = disabled || state?.busy || processing;
+  const feedback = state || processing || complete;
   const matches = (file: File) => accept.split(",").some(pattern => {
     const type = pattern.trim().toLowerCase();
     return type.startsWith(".") ? file.name.toLowerCase().endsWith(type) :
@@ -125,13 +122,19 @@ export default function UploadZone({ onFiles, accept, label, disabled, multiple 
         }}>
         <Upload size={19} aria-hidden="true" />
         <p>{dragging ? "Laat los om bestanden te selecteren" : "Sleep bestanden naar dit venster"}</p>
-        <input id={id} type="file" className="sr-only peer" accept={accept} multiple={multiple} disabled={busy}
+        <input id={id} aria-label={label} type="file" className="sr-only peer" accept={accept} multiple={multiple} disabled={busy}
           onChange={event => { select(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
-        <label htmlFor={id} className="ddp-btn-secondary cursor-pointer peer-focus-visible:outline" aria-disabled={busy}>{label}</label>
+        <label htmlFor={id} title={label}
+          className={`ddp-upload-trigger ddp-btn-secondary peer-focus-visible:outline ${feedback ? "ddp-upload-status" : ""}`}
+          data-status={feedback ? state?.busy || processing ? "busy" : state?.errors.length ? "error" : "done" : undefined}
+          aria-disabled={busy} aria-live="polite">
+          {state ? <UploadLabel state={state} /> : processing ? <><span className="ddp-upload-spinner" aria-hidden="true" /><span>Gastenlijst verwerken…</span></> : complete
+            ? <><Check size={18} aria-hidden="true" /><span>Geïmporteerd</span></> : label}
+        </label>
         {selection.length > 0 && <p className="text-sm break-all">{selection.length === 1 ? selection[0].name : `${selection.length} bestanden geselecteerd`}</p>}
       </div>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      <UploadFeedback state={state} />
+      {state?.errors.map((issue, index) => <p role="alert" key={index} className="text-sm text-danger">{issue}</p>)}
     </div>
   );
 }

@@ -26,6 +26,7 @@ function PhotoCard({ fileKey, children }: { fileKey: string; children: React.Rea
 }
 
 const CATEGORIES = [
+  { key: "", label: "Zonder categorie" },
   { key: "bruidsboeket", label: "Bruidsboeket" },
   { key: "corsages", label: "Corsages" },
   { key: "ceremonie", label: "Ceremonie" },
@@ -54,7 +55,6 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
   const photos: Photo[] = Array.isArray(intakeData["photos"]) ? (intakeData["photos"] as Photo[]) : [];
   const [captions, setCaptions] = useState<Record<string, string>>({});
   const upload = useFileUpload();
-  const [selectedCategory, setSelectedCategory] = useState("bruidsboeket");
 
   const canEdit = isVendor || isPlanner;
 
@@ -67,7 +67,7 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
       const result = await uploadForm<{ document: { id: string; fileKey: string } }>(`/api/weddings/${weddingId}/files`, form, progress);
       return result.document;
     }, async documents => {
-      const photosToAdd = documents.map(doc => ({ id: doc.id, url: doc.fileKey, category: selectedCategory, caption: "" }));
+      const photosToAdd = documents.map(doc => ({ id: doc.id, url: doc.fileKey, category: "", caption: "" }));
       if (!await onUpdate({ photos: photosToAdd }, "photos")) throw new Error("De foto’s konden niet worden opgeslagen.");
     });
   }
@@ -112,14 +112,6 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
 
       {canEdit && (
         <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", marginBottom: "var(--space-6)", flexWrap: "wrap" }}>
-          <select
-            aria-label="Categorie voor nieuwe foto"
-            value={selectedCategory}
-            onChange={e => setSelectedCategory(e.target.value)}
-            style={{ padding: "0.375rem 0.625rem", borderRadius: "0.375rem", border: "1px solid var(--border)", fontSize: "var(--text-md)", background: "white" }}
-          >
-            {CATEGORIES.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
-          </select>
           <UploadZone accept="image/*,.heic,.heif" label="Foto’s kiezen" onFiles={handleUpload} state={upload.state} />
         </div>
       )}

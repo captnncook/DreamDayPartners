@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { X, Pencil, Paperclip } from "lucide-react";
 import { SkeletonCard, SkeletonBlock } from "@/components/Skeleton";
-import UploadZone, { useFileUpload, uploadForm, UploadFeedback } from "@/components/UploadZone";
+import UploadZone, { useFileUpload, uploadForm } from "@/components/UploadZone";
 import { useLang } from "@/components/LangProvider";
 
 type BudgetItem = {
@@ -355,7 +355,7 @@ export default function BudgetPage() {
               </label>
             )}
             <UploadZone accept=".pdf,.doc,.docx,.odt" label="Factuur kiezen" disabled={saving} multiple={false}
-              selection={file ? [file] : []} onFiles={([file]) => setFile(file)} state={invoiceUpload.state} />
+              selection={file ? [file] : []} onFiles={([file]) => { invoiceUpload.reset(); setFile(file); }} state={invoiceUpload.state} />
             {(invoiceOptions.length > 0 || form.invoiceDocumentId) && (
               <label className="grid gap-1 text-sm">Bestaande factuur koppelen
                 <select className="ddp-select" value={form.invoiceDocumentId}
@@ -380,8 +380,6 @@ export default function BudgetPage() {
           </button>
         </form>
       )}
-
-      {!showForm && invoiceUpload.state && <div className="mb-4"><UploadFeedback state={invoiceUpload.state} /></div>}
 
       {Object.entries(byCategory).map(([category, items]) => {
         const catEstimated = items.reduce((s, i) => s + i.estimated, 0);

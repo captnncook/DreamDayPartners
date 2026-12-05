@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { hashToken } from "@/lib/token-hash";
 
 const limits = {
+  rsvp: { windowSeconds: 15 * 60, ip: 40, account: 8 },
   login: { windowSeconds: 15 * 60, ip: 40, account: 12 },
   "forgot-password": { windowSeconds: 30 * 60, ip: 20, account: 3 },
   "reset-password": { windowSeconds: 15 * 60, ip: 30, account: 0 },
