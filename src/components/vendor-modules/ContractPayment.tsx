@@ -61,18 +61,17 @@ export default function ContractPayment({
   async function makeTask(label: string, due?: string | null) {
     setCreatingTaskFor(label);
     try {
-      await fetch(`/api/weddings/${weddingId}/tasks`, {
+      const response = await fetch(`/api/weddings/${weddingId}/tasks`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: `${label} betalen aan ${vendorName}`,
-          dueDate: due || null,
+          dueDate: due?.slice(0, 10) || null,
           category: "budget",
-          priority: "medium",
           vendorBookingId: wvId,
         }),
       });
-      setTaskCreated(prev => new Set(prev).add(label));
+      if (response.ok) setTaskCreated(prev => new Set(prev).add(label));
     } finally {
       setCreatingTaskFor(null);
     }

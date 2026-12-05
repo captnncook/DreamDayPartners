@@ -55,7 +55,6 @@ export async function syncIntakeTasks(wvId: string): Promise<void> {
           description: `${wv.vendor.name} heeft dit nodig om jullie goed te kunnen helpen. Klik op deze taak om het direct in te vullen.`,
           category: "vendor_intake",
           status: "open",
-          priority: "medium",
           vendorBookingId: wvId,
           sourceFieldKey: key,
         },

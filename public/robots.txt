@@ -11,7 +11,6 @@ Disallow: /admin/
 Disallow: /instellingen
 Disallow: /mijn-bruiloften
 Disallow: /dream-team
-Disallow: /tasks
 Disallow: /guests
 Disallow: /budget
 Disallow: /draaiboek

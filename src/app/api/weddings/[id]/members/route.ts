@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
-import { canAccessWedding } from "@/lib/wedding-access";
+import { weddingTaskAccess } from "@/lib/wedding-tasks";
 import { prisma } from "@/lib/prisma";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
@@ -11,7 +11,7 @@ async function GETHandler(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
   const { id } = await params;
-  if (!(await canAccessWedding(user, id, "team"))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
+  if (!(await weddingTaskAccess(user, id))?.manage) return Response.json({ error: "Niet gevonden" }, { status: 404 });
 
   const [teamMembers, weddingVendors, wedding] = await Promise.all([
     prisma.weddingTeamMember.findMany({

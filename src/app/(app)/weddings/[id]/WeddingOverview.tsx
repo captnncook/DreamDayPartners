@@ -1,6 +1,6 @@
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { activeVendorBooking, timelineVisibilityWhere, weddingAccessWhere } from "@/lib/wedding-access";
+import { activeVendorBooking, weddingAccessWhere } from "@/lib/wedding-access";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import VendorDashboardInline from "@/components/VendorDashboardInline";
@@ -13,7 +13,7 @@ function daysUntil(date: Date) {
   return Math.ceil((new Date(date).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
 }
 
-export default async function WeddingOverview({ id, dashboard = false }: { id: string; dashboard?: boolean }) {
+export default async function WeddingOverview({ id, dashboard = false, preparation }: { id: string; dashboard?: boolean; preparation?: React.ReactNode }) {
   const user = await getSession();
   if (!user) redirect("/login");
 
@@ -43,14 +43,7 @@ export default async function WeddingOverview({ id, dashboard = false }: { id: s
             },
           },
         },
-        budget: { include: { items: true } },
-        tasks: {
-          include: { assignedUser: { select: { id: true, name: true } } },
-          orderBy: { dueDate: "asc" },
-          take: 5,
-        },
-        guests: { select: { id: true, rsvpStatus: true } },
-        _count: { select: { guests: true, tasks: true } },
+
       },
     });
   } catch (err) {
@@ -72,19 +65,6 @@ export default async function WeddingOverview({ id, dashboard = false }: { id: s
   }
 
   const days = daysUntil(wedding.date);
-  const totalBudget = wedding.budget?.totalAmount ?? 0;
-  const spent = wedding.budget?.items.reduce((s, i) => s + (i.actual ?? 0), 0) ?? 0;
-  const budgetPct = totalBudget > 0 ? Math.min(100, Math.round((spent / totalBudget) * 100)) : 0;
-  const tasksDone = wedding.tasks.filter((t) => t.status === "done").length;
-  const tasksOpen = wedding.tasks.filter((t) => t.status !== "done").length;
-  const guestConfirmed = wedding.guests.filter((g) => g.rsvpStatus === "confirmed").length;
-  const timelineItems = await prisma.draaiboekItem.findMany({
-    where: { draaiboek: { weddingId: id }, ...await timelineVisibilityWhere(user, id) },
-    include: { vendor: { select: { name: true } } },
-    orderBy: [{ draaiboek: { date: { sort: "asc", nulls: "first" } } }, { startTime: "asc" }, { id: "asc" }],
-    take: 8,
-  });
-
   const isVendor = user.role === "vendor";
   const ownStatus = isVendor ? wedding.vendors.find((wv) => wv.vendor.id === ownVendorId)?.status ?? null : null;
   // Het volledige Dream Team-overzicht (alle leveranciers op deze bruiloft,
@@ -132,126 +112,13 @@ export default async function WeddingOverview({ id, dashboard = false }: { id: s
       {/* Tabs */}
       <TabNav id={id} overviewHref={dashboard ? "/dashboard" : undefined} isVendor={isVendor} hideTeamTab={isVendor && !showDreamTeam && !showTeamDiscoveryLink} />
 
+      {preparation}
+
       {/* Content grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className={dashboard ? "grid gap-4" : "grid grid-cols-1 lg:grid-cols-3 gap-8"}>
 
         {/* Main column */}
-        <div className="lg:col-span-2">
-
-          {/* Inline stats — geen kaartgrid */}
-          {!isVendor && (
-            <div className="flex flex-wrap gap-x-8 gap-y-3 mb-8 pb-5" style={{ borderBottom: "1px solid var(--border)" }}>
-              {[
-                { value: guestConfirmed, label: `${tw.confirmed} · ${tw.of} ${wedding._count.guests} ${tw.guests}` },
-                { value: tasksOpen, label: `${tw.tasksOpen} · ${tasksDone} ${tw.completed}` },
-                { value: wedding.vendors.length, label: tw.vendors },
-              ].map((stat) => (
-                <div key={stat.label}>
-                  <span className="ddp-display" style={{ fontSize: "var(--text-5xl)", fontWeight: 700, color: "var(--foreground)", letterSpacing: "-0.01em" }}>{stat.value}</span>
-                  <span style={{ display: "block", fontSize: "var(--text-xs)", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.06em", marginTop: "1px" }}>{stat.label}</span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Draaiboek preview */}
-          {(!isVendor || timelineItems.length > 0) && (
-            <section className="mb-8">
-              <div className="flex items-baseline justify-between mb-1">
-                <h3 className="dash-section-title">{tw.runSheet}</h3>
-                <Link href={`/weddings/${id}/draaiboek`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>
-                  {tw.full}
-                </Link>
-              </div>
-              <div style={{ borderTop: "1px solid var(--border)" }}>
-                {timelineItems.length === 0 && <p className="py-4 text-sm text-muted">{t.draaiboek.emptyTitle}</p>}
-                {timelineItems.map((item) => (
-                  <Link key={item.id} href={`/weddings/${id}/draaiboek?item=${encodeURIComponent(item.id)}`} className="dash-row" style={{ padding: "0.6rem 0.25rem" }}>
-                    <span className="font-mono text-sm flex-shrink-0" style={{ fontWeight: 700, width: "3.25rem", color: "var(--gold-deep)" }}>{item.startTime}</span>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium truncate">{item.title}</div>
-                      {item.location && <div className="text-xs truncate" style={{ color: "var(--muted)" }}>{item.location}</div>}
-                    </div>
-                    {item.vendor && (
-                      <span className="ddp-display text-xs flex-shrink-0" style={{ fontWeight: 700, color: "var(--muted)" }}>{item.vendor.name}</span>
-                    )}
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Taken — niet voor vendors */}
-          {!isVendor && (
-            <section className="mb-8">
-              <div className="flex items-baseline justify-between mb-1">
-                <h3 className="dash-section-title">{tw.recentTasks}</h3>
-                <Link href={`/weddings/${id}/tasks`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>
-                  {tw.allTasks}
-                </Link>
-              </div>
-              <div style={{ borderTop: "1px solid var(--border)" }}>
-                {wedding.tasks.length === 0 && (
-                  <p className="text-sm text-center py-6" style={{ color: "var(--muted)" }}>{tw.noTasks}</p>
-                )}
-                {wedding.tasks.slice(0, 4).map((task) => {
-                  const isDone = task.status === "done";
-                  const content = (
-                    <>
-                      <span
-                        className={`flex-1 text-sm truncate${isDone ? " line-through" : ""}`}
-                        style={{ color: isDone ? "var(--muted-light)" : "var(--foreground)", fontWeight: isDone ? 400 : 500 }}
-                      >
-                        {task.title}
-                      </span>
-                      {task.status === "in_progress" && (
-                        <span style={{ fontSize: "var(--text-xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--gold-deep)", flexShrink: 0 }}>{t.tasks.status.in_progress}</span>
-                      )}
-                      {task.assignedUser && (
-                        <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0" style={{ background: "var(--gold)", color: "var(--ink)", fontSize: "var(--text-2xs)" }}>
-                          {task.assignedUser.name.charAt(0)}
-                        </div>
-                      )}
-                    </>
-                  );
-                  return (
-                    <div key={task.id} className="dash-row" style={{ padding: "0.6rem 0.25rem" }}>
-                      <Link href={`/weddings/${id}/tasks?edit=${encodeURIComponent(task.id)}`} className="flex min-w-0 flex-1 items-center gap-2">
-                        {content}
-                      </Link>
-                      {task.vendorBookingId && (
-                        <Link href={`/weddings/${id}/vendors/${task.vendorBookingId}`} className="text-sm text-muted">{tw.vendors}</Link>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {/* Budget — niet voor vendors */}
-          {!isVendor && wedding.budget && (
-            <section className="mb-8">
-              <div className="flex items-baseline justify-between mb-1">
-                <h3 className="dash-section-title">{tw.budget}</h3>
-                <Link href={`/weddings/${id}/budget`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>
-                  {tw.details}
-                </Link>
-              </div>
-              <div className="pt-3" style={{ borderTop: "1px solid var(--border)" }}>
-                <div className="flex justify-between mb-2" style={{ fontSize: "var(--text-md)" }}>
-                  <span style={{ fontWeight: 700, color: budgetPct > 90 ? "var(--gold-deep)" : "var(--foreground)" }}>
-                    €{spent.toLocaleString(lang === "en" ? "en-GB" : "nl-NL")}
-                  </span>
-                  <span style={{ color: "var(--muted)" }}>{tw.of} €{totalBudget.toLocaleString(lang === "en" ? "en-GB" : "nl-NL")}</span>
-                </div>
-                <div style={{ height: "3px", borderRadius: "999px", background: "var(--border)", overflow: "hidden" }}>
-                  <div style={{ height: "100%", width: `${budgetPct}%`, background: budgetPct > 90 ? "var(--gold-deep)" : "var(--ink)" }} />
-                </div>
-                <div className="text-right mt-1.5" style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>{budgetPct}{tw.used}</div>
-              </div>
-            </section>
-          )}
+        <div className={dashboard ? "min-w-0" : "min-w-0 lg:col-span-2"}>
 
           {/* Leveranciers — alleen voor bruidspaar/planner/teamlid en de weddingplanner-leverancier */}
           {showDreamTeam && (

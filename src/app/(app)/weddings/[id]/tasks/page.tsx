@@ -18,24 +18,20 @@ type Task = {
   dueDate?: string | null;
   category: string;
   status: string;
-  priority: string;
+  canEdit: boolean;
+  canUpdateStatus: boolean;
+  vendorBooking?: { vendor: { name: string } } | null;
   assignedUser?: { id: string; name: string } | null;
   vendorBookingId?: string | null;
 };
 
-const emptyForm = { title: "", description: "", dueDate: "", category: "general", priority: "medium", assignedTo: "" };
+const emptyForm = { title: "", description: "", dueDate: "", category: "general", assignedTo: "" };
 
 type Member = { id: string; name: string; label: string };
 
 // Statusicoon is functioneel: klikbaar als status-toggle
 const STATUS_ICON_MAP: Record<string, React.ElementType> = { open: Circle, in_progress: RefreshCw, done: CheckCircle2 };
 const STATUS_ICON_COLOR: Record<string, string> = { open: "var(--muted-light)", in_progress: "var(--gold-deep)", done: "var(--ink)" };
-const PRIORITY_COLOR: Record<string, string> = {
-  high:   "var(--gold-deep)",
-  medium: "var(--muted)",
-  low:    "var(--muted-light)",
-};
-
 function formatDate(d?: string | null) {
   if (!d) return null;
   return new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short" }).format(new Date(d));
@@ -51,26 +47,46 @@ export default function TasksPage() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [filter, setFilter] = useState<"all" | "open" | "done">("all");
-  const [sort, setSort] = useState<"deadline" | "priority" | "status">("deadline");
+  const [sort, setSort] = useState<"deadline" | "status">("deadline");
   const [view, setView] = useState<"list" | "timeline">("list");
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [isVendor, setIsVendor] = useState(false);
+  const [canAssign, setCanAssign] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [templates, setTemplates] = useState<Array<{ title: string; description: string }>>([]);
   const [members, setMembers] = useState<Member[]>([]);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/weddings/${id}/tasks`);
-    const data = await res.json();
-    setTasks(data.tasks ?? []);
-    setLoading(false);
+    try {
+      const res = await fetch(`/api/weddings/${id}/tasks`);
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setTasks(data.tasks ?? []);
+      setIsVendor(data.isVendor);
+      setCanAssign(data.canAssign);
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void load(); }, [load]);
 
   useEffect(() => {
-    fetch(`/api/weddings/${id}/members`).then(r => r.json()).then(d => setMembers(d.members ?? []));
-  }, [id]);
+    if (canAssign) {
+      fetch(`/api/weddings/${id}/members`).then(r => r.ok ? r.json() : null)
+        .then(d => setMembers(d?.members ?? [])).catch(() => {});
+    }
+    if (isVendor) {
+      fetch("/api/vendor/task-templates").then(r => r.ok ? r.json() : null)
+        .then(d => setTemplates(d?.templates ?? [])).catch(() => {});
+    }
+  }, [id, canAssign, isVendor]);
 
   async function seedTasks() {
     if (!await dreamDayDialog(t.tasks.seedConfirm)) return;
@@ -79,6 +95,7 @@ export default function TasksPage() {
   }
 
   const openEdit = useCallback((task: Task) => {
+    if (!task.canEdit) return;
     setShowForm(false);
     setFormError("");
     setForm({
@@ -86,7 +103,6 @@ export default function TasksPage() {
       description: task.description ?? "",
       dueDate: task.dueDate?.slice(0, 10) ?? "",
       category: task.category,
-      priority: task.priority,
       assignedTo: task.assignedUser?.id ?? "",
     });
     setEditing(task.id);
@@ -123,7 +139,7 @@ export default function TasksPage() {
           ...form,
           title: form.title.trim(),
           dueDate: form.dueDate || null,
-          assignedTo: editing && (originalAssignee?.id ?? "") === form.assignedTo ? undefined : form.assignedTo,
+          assignedTo: !canAssign || (isVendor && !editing) || (editing && (originalAssignee?.id ?? "") === form.assignedTo) ? undefined : form.assignedTo,
         }),
       });
       if (!response.ok) {
@@ -142,22 +158,24 @@ export default function TasksPage() {
   }
 
   async function toggleStatus(task: Task) {
+    if (!task.canUpdateStatus) return;
     const next = task.status === "open" ? "in_progress" : task.status === "in_progress" ? "done" : "open";
-    await fetch(`/api/weddings/${id}/tasks/${task.id}`, {
+    const response = await fetch(`/api/weddings/${id}/tasks/${task.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: next }),
     });
-    load();
+    if (response.ok) void load();
+    else void dreamDayDialog(errorLabel, false);
   }
 
   async function deleteTask(taskId: string) {
     if (!await dreamDayDialog(t.tasks.deleteConfirm)) return;
-    await fetch(`/api/weddings/${id}/tasks/${taskId}`, { method: "DELETE" });
-    load();
+    const response = await fetch(`/api/weddings/${id}/tasks/${taskId}`, { method: "DELETE" });
+    if (response.ok) void load();
+    else void dreamDayDialog("De taak kon niet worden verwijderd.", false);
   }
 
-  const PRIORITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
   const STATUS_ORDER: Record<string, number> = { in_progress: 0, open: 1, done: 2 };
 
   const filtered = tasks
@@ -169,25 +187,41 @@ export default function TasksPage() {
         if (!b.dueDate) return -1;
         return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
       }
-      if (sort === "priority") return (PRIORITY_ORDER[a.priority] ?? 1) - (PRIORITY_ORDER[b.priority] ?? 1);
       return (STATUS_ORDER[a.status] ?? 1) - (STATUS_ORDER[b.status] ?? 1);
     });
 
-  if (loading) return <div className="p-8 max-w-4xl mx-auto space-y-3">{Array.from({length:5}).map((_,i)=><SkeletonCard key={i} rows={2}/>)}</div>;
+  if (loading) return <div className="px-4 py-6 md:p-8 max-w-4xl mx-auto space-y-3">{Array.from({length:5}).map((_,i)=><SkeletonCard key={i} rows={2}/>)}</div>;
+
+  if (loadError) return <p role="alert" className="p-6">Deze takenlijst kon niet worden geladen.</p>;
 
   const taskForm = (
     <form onSubmit={saveTask} className="w-full space-y-4 p-5">
           <h3 className="dash-section-title">{editing ? editLabel : t.tasks.newTaskFormTitle}</h3>
-          <input required aria-label={t.tasks.namePlaceholder} value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
+          {isVendor && !editing && (
+            <div className="space-y-2">
+              <p className="text-sm text-muted">Deze taak verschijnt automatisch bij het bruidspaar.</p>
+              {templates.length > 0 && (
+                <select className="ddp-select" aria-label="Standaardtaak gebruiken" value=""
+                  onChange={event => {
+                    const template = templates[Number(event.target.value)];
+                    if (event.target.value && template) setForm(previous => ({ ...previous, ...template }));
+                  }}>
+                  <option value="">Standaardtaak gebruiken</option>
+                  {templates.map((template, index) => <option key={index} value={index}>{template.title}</option>)}
+                </select>
+              )}
+            </div>
+          )}
+          <input required maxLength={200} aria-label={t.tasks.namePlaceholder} value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
             placeholder={t.tasks.namePlaceholder} className="ddp-input" />
           <textarea aria-label={t.tasks.descPlaceholder} value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
             placeholder={t.tasks.descPlaceholder} rows={2} className="ddp-input resize-none" />
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium mb-1">{t.tasks.deadlineLabel}</label>
-              <DatePicker label={t.tasks.deadlineLabel} value={form.dueDate} onChange={(v) => setForm((p) => ({ ...p, dueDate: v }))} />
+              <DatePicker inline label={t.tasks.deadlineLabel} value={form.dueDate} onChange={(v) => setForm((p) => ({ ...p, dueDate: v }))} />
             </div>
-            <div>
+            {canAssign && (!isVendor || editing) && (<div>
               <label className="block text-xs font-medium mb-1">{t.tasks.assignLabel}</label>
               <select aria-label={t.tasks.assignLabel} value={form.assignedTo} onChange={(e) => setForm((p) => ({ ...p, assignedTo: e.target.value }))} className="ddp-select">
                 <option value="">{t.tasks.noneOption}</option>
@@ -198,15 +232,7 @@ export default function TasksPage() {
                   <option key={m.id} value={m.id}>{m.name} ({m.label})</option>
                 ))}
               </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium mb-1">{t.tasks.priorityLabel}</label>
-              <select aria-label={t.tasks.priorityLabel} value={form.priority} onChange={(e) => setForm((p) => ({ ...p, priority: e.target.value }))} className="ddp-select">
-                <option value="high">{t.tasks.priority.high}</option>
-                <option value="medium">{t.tasks.priority.medium}</option>
-                <option value="low">{t.tasks.priority.low}</option>
-              </select>
-            </div>
+            </div>)}
           </div>
           {formError && <p role="alert" style={{ color: "var(--danger)" }}>{formError}</p>}
           <div className="flex flex-wrap justify-end gap-2">
@@ -219,7 +245,7 @@ export default function TasksPage() {
   );
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
+    <div className="px-4 py-6 md:p-8 max-w-4xl mx-auto">
       <div className="mb-6">
         <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{t.vendors.back}</Link>
         <div className="flex items-center justify-between mt-4 flex-wrap gap-3">
@@ -248,7 +274,6 @@ export default function TasksPage() {
             className="text-xs rounded-lg px-2 py-1.5 border"
             style={{ borderColor: "var(--border)", background: "white", cursor: "pointer" }}>
             <option value="deadline">{t.tasks.sortDeadline}</option>
-            <option value="priority">{t.tasks.sortPriority}</option>
             <option value="status">{t.tasks.sortStatus}</option>
           </select>
           <button onClick={() => setView(v => v === "list" ? "timeline" : "list")}
@@ -267,16 +292,14 @@ export default function TasksPage() {
         {filtered.map((task) => {
           const daysLeft = task.dueDate ? Math.ceil((new Date(task.dueDate).getTime() - Date.now()) / 86400000) : null;
           const isUrgent = daysLeft !== null && daysLeft <= 7 && task.status !== "done";
-          const priorityColor = PRIORITY_COLOR[task.priority] ?? PRIORITY_COLOR.medium;
-          const priorityLabel = t.tasks.priority[task.priority as keyof typeof t.tasks.priority] ?? task.priority;
           const isDone = task.status === "done";
           return (
           <div key={task.id} className="dash-row" style={{ alignItems: "flex-start" }}>
-            <button onClick={() => toggleStatus(task)} className="mt-0.5 flex-shrink-0" title={t.tasks.statusChangeTooltip} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex" }}>
+            <button disabled={!task.canUpdateStatus} onClick={() => toggleStatus(task)} className="mt-0.5 flex-shrink-0" title={t.tasks.statusChangeTooltip} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex" }}>
               {(() => { const Icon = STATUS_ICON_MAP[task.status] ?? Circle; return <Icon className="w-5 h-5" style={{ color: STATUS_ICON_COLOR[task.status] ?? "var(--muted-light)" }} />; })()}
             </button>
             <div className="flex-1 min-w-0">
-              {task.vendorBookingId ? (
+              {task.vendorBookingId && !isVendor ? (
                 <Link href={`/weddings/${id}/vendors/${task.vendorBookingId}`} className="inline-flex items-center gap-1.5 group">
                   <span className={`text-sm ${isDone ? "line-through" : ""}`}
                     style={{ fontWeight: isUrgent ? 700 : isDone ? 400 : 500, color: isDone ? "var(--muted-light)" : "var(--foreground)" }}>
@@ -294,9 +317,6 @@ export default function TasksPage() {
                 <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>{task.description}</p>
               )}
               <div className="flex items-center gap-2.5 mt-1 flex-wrap text-xs" style={{ color: "var(--muted)" }}>
-                {!isDone && (
-                  <span style={{ fontSize: "var(--text-xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: priorityColor }}>{priorityLabel}</span>
-                )}
                 {isUrgent && (
                   <span style={{ fontSize: "var(--text-xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: "var(--gold-deep)" }}>
                     {daysLeft !== null && daysLeft <= 0 ? t.tasks.dueTodayLabel : t.tasks.dueInDays.replace("{n}", String(daysLeft))}
@@ -304,18 +324,19 @@ export default function TasksPage() {
                 )}
                 {task.dueDate && <span>{formatDate(task.dueDate)}</span>}
                 <span style={{ color: "var(--muted-light)" }}>{t.tasks.status[task.status as keyof typeof t.tasks.status] ?? task.status}</span>
-                {task.assignedUser && <span style={{ fontWeight: 600 }}>{task.assignedUser.name}</span>}
+                {task.vendorBooking && <span>{task.vendorBooking.vendor.name}</span>}
+                  {task.assignedUser && <span style={{ fontWeight: 600 }}>{task.assignedUser.name}</span>}
               </div>
             </div>
-            <button onClick={() => openEdit(task)} className="ddp-icon-button text-muted" aria-label={`${editLabel}: ${task.title}`} title={editLabel}><Pencil className="h-4 w-4" /></button>
-            <button aria-label={t.tasks.deleteConfirm} onClick={() => deleteTask(task.id)} className="flex-shrink-0 hover:opacity-70" style={{ color: "var(--muted)", background: "none", border: "none", cursor: "pointer", padding: "2px", display: "flex" }}><X className="w-4 h-4" /></button>
+            {task.canEdit && <button onClick={() => openEdit(task)} className="ddp-icon-button text-muted" aria-label={`${editLabel}: ${task.title}`} title={editLabel}><Pencil className="h-4 w-4" /></button>}
+            {task.canEdit && <button aria-label={t.tasks.deleteConfirm} onClick={() => deleteTask(task.id)} className="flex-shrink-0 hover:opacity-70" style={{ color: "var(--muted)", background: "none", border: "none", cursor: "pointer", padding: "2px", display: "flex" }}><X className="w-4 h-4" /></button>}
           </div>
           );
         })}
         {filtered.length === 0 && (
           <div className="text-center py-12" style={{ color: "var(--muted)" }}>
             <p className="mb-3">{t.tasks.noTasksFound}</p>
-            {tasks.length === 0 && (
+            {tasks.length === 0 && !isVendor && (
               <button onClick={seedTasks} className="ddp-btn-secondary text-sm">
                 {t.tasks.seedBtn}
               </button>
@@ -349,19 +370,16 @@ function TimelineView({ tasks, onToggle, onEdit, t }: { tasks: Task[]; onToggle:
             <div>
               {monthTasks.map(task => {
                 const Icon = STATUS_ICON_MAP[task.status] ?? Circle;
-                const priorityColor = PRIORITY_COLOR[task.priority] ?? PRIORITY_COLOR.medium;
-                const priorityLabel = t.tasks.priority[task.priority as keyof typeof t.tasks.priority] ?? task.priority;
                 return (
                   <div key={task.id} className="flex items-start gap-3 py-2" style={{ position: "relative", borderBottom: "1px solid var(--border)", opacity: task.status === "done" ? 0.55 : 1 }}>
                     <div style={{ position: "absolute", left: "-1.71rem", top: "0.55rem", background: "var(--background)", padding: "1px" }}>
-                      <button onClick={() => onToggle(task)} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex" }}>
+                      <button disabled={!task.canUpdateStatus} onClick={() => onToggle(task)} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex" }}>
                         <Icon className="w-4 h-4" style={{ color: STATUS_ICON_COLOR[task.status] }} />
                       </button>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <button type="button" onClick={() => onEdit(task)} className={`text-left text-sm font-medium ${task.status === "done" ? "line-through" : ""}`}>{task.title}</button>
+                      <button type="button" disabled={!task.canEdit} onClick={() => onEdit(task)} className={`text-left text-sm font-medium ${task.status === "done" ? "line-through" : ""}`}>{task.title}</button>
                       <div className="flex gap-2.5 mt-0.5 text-xs" style={{ color: "var(--muted)" }}>
-                        <span style={{ fontSize: "var(--text-xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: priorityColor }}>{priorityLabel}</span>
                         {task.dueDate && <span>{formatDate(task.dueDate)}</span>}
                       </div>
                     </div>

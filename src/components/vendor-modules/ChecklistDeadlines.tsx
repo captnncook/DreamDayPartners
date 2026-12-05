@@ -6,7 +6,6 @@ interface ChecklistItem {
   title: string;
   status: string;
   dueDate?: string | null;
-  priority: string;
 }
 
 interface Props {

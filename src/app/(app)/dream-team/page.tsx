@@ -15,7 +15,7 @@ const SLOT_CATEGORIES = [
   "fotocabine", "bruidsmode", "herenmode", "juwelier",
 ] as const;
 
-type TeamMember = { vendorId: string; wvId: string; name: string; category: string; photo: string | null; description: string | null; priceFrom: number | null; priceTo: number | null; canChat: boolean };
+type TeamMember = { vendorId: string; wvId: string; name: string; category: string; photo: string | null; canChat: boolean };
 
 const SHIELD_PATH = "M50 4 L92 20 L92 62 C92 88 72 108 50 118 C28 108 8 88 8 62 L8 20 Z";
 
@@ -114,13 +114,6 @@ function ShieldCard({
               <div style={{ fontSize: "var(--text-xs)", color: "var(--primary)", fontWeight: 600, marginTop: "2px", textTransform: "uppercase", letterSpacing: "0.04em" }}>
                 {slotLabel}
               </div>
-              {member.description && <p className="my-2 line-clamp-3 break-words text-sm text-muted">{member.description}</p>}
-              {member.priceFrom !== null && (
-                <p className="mt-1 text-sm text-muted">
-                  {t.vendorCatalog.priceFrom} €{member.priceFrom.toLocaleString("nl-NL")}
-                  {member.priceTo !== null && member.priceTo > member.priceFrom && ` – €${member.priceTo.toLocaleString("nl-NL")}`}
-                </p>
-              )}
             </>
           ) : (
             <>

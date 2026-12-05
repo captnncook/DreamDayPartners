@@ -4,7 +4,7 @@ import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { X, Paperclip } from "lucide-react";
+import { X, Pencil, Paperclip } from "lucide-react";
 import { SkeletonCard, SkeletonBlock } from "@/components/Skeleton";
 import { useLang } from "@/components/LangProvider";
 
@@ -20,10 +20,18 @@ type BudgetItem = {
 };
 
 type Budget = {
-  totalAmount: number;
+  totalAmount: number | null;
   currency: string;
   items: BudgetItem[];
 };
+
+const emptyItem = { category: "", description: "", estimated: "", actual: "", payStatus: "pending", invoiceUrl: "", invoiceDocumentId: "" };
+
+// Older budget posts can contain an estimate only. Count that amount until
+// the couple or the vendor records an actual amount for the same post.
+function itemAmount(item: BudgetItem) {
+  return item.actual || item.estimated;
+}
 
 function euro(n: number) {
   return new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(n);
@@ -71,155 +79,218 @@ export default function BudgetPage() {
     paid:         { label: tb.payStatus.paid,         color: "var(--muted-light)", weight: 400 },
   };
   const [budget, setBudget] = useState<Budget | null>(null);
-  const [confirmedGuests, setConfirmedGuests] = useState(0);
+  const [canManage, setCanManage] = useState(false);
+  const [vendorBookingId, setVendorBookingId] = useState<string>();
+  const [invoiceOptions, setInvoiceOptions] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editTotal, setEditTotal] = useState(false);
   const [newTotal, setNewTotal] = useState("");
-  const [form, setForm] = useState({ category: "Catering", description: "", estimated: "", actual: "", payStatus: "pending", invoiceUrl: "" });
+  const [form, setForm] = useState(emptyItem);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const endpoint = `/api/weddings/${id}/budget`;
+
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch(endpoint);
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      setBudget(data.budget);
+      setCanManage(data.canManage);
+      setVendorBookingId(data.vendorBookingId);
+    } catch {
+      setBudget(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [endpoint]);
+
+  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!showForm) return;
+    fetch(`/api/weddings/${id}/files`).then(response => response.ok ? response.json() : null)
+      .then(data => setInvoiceOptions((data?.documents ?? []).filter((doc: { category: string; visibility: string; vendorBookingId?: string }) =>
+        doc.category === "factuur" && ["team", "vendor"].includes(doc.visibility) &&
+        (canManage || doc.vendorBookingId === vendorBookingId)
+      ))).catch(() => setInvoiceOptions([]));
+  }, [id, showForm, canManage, vendorBookingId]);
+
+  function openForm(item?: BudgetItem) {
+    setEditing(item?.id ?? null);
+    setFile(null);
+    setError("");
+    const attachment = item?.invoiceUrl?.match(/^\/api\/weddings\/[^/]+\/files\/([^?]+)/)?.[1];
+    setForm(item ? {
+      category: item.category,
+      description: item.description,
+      estimated: String(item.estimated),
+      actual: String(item.actual),
+      payStatus: item.payStatus,
+      invoiceUrl: attachment ? "" : item.invoiceUrl ?? "",
+      invoiceDocumentId: attachment ?? "",
+    } : emptyItem);
+    setShowForm(true);
+  }
 
   async function deleteItem(itemId: string) {
     if (!await dreamDayDialog(tb.confirmDelete)) return;
-    await fetch(`/api/weddings/${id}/budget/${itemId}`, { method: "DELETE" });
-    load();
+    const response = await fetch(`${endpoint}/${itemId}`, { method: "DELETE" }).catch(() => null);
+    if (response?.ok) void load();
+    else void dreamDayDialog("De budgetpost kon niet worden verwijderd.", false);
   }
 
   async function cyclePayStatus(item: BudgetItem) {
     const next = item.payStatus === "pending" ? "deposit_paid" : item.payStatus === "deposit_paid" ? "paid" : "pending";
-    await fetch(`/api/weddings/${id}/budget/${item.id}`, {
+    const response = await fetch(`${endpoint}/${item.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ payStatus: next }),
-    });
-    load();
+    }).catch(() => null);
+    if (response?.ok) void load();
+    else void dreamDayDialog("De betaalstatus kon niet worden opgeslagen.", false);
   }
 
-  const load = useCallback(async () => {
-    const [budgetRes, guestsRes] = await Promise.all([
-      fetch(`/api/weddings/${id}/budget`),
-      fetch(`/api/weddings/${id}/guests`),
-    ]);
-    const budgetData = await budgetRes.json();
-    const guestsData = await guestsRes.json();
-    setBudget(budgetData.budget);
-    const confirmed = (guestsData.guests ?? []).filter((g: { rsvpStatus: string }) => g.rsvpStatus === "confirmed").length;
-    setConfirmedGuests(confirmed);
-    setLoading(false);
-  }, [id]);
-
-  useEffect(() => { load(); }, [load]);
-
-  async function handleUpdateTotal(e: React.FormEvent) {
-    e.preventDefault();
-    await fetch(`/api/weddings/${id}/budget`, {
+  async function handleUpdateTotal(event: React.FormEvent) {
+    event.preventDefault();
+    const response = await fetch(endpoint, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ totalAmount: parseFloat(newTotal) }),
-    });
-    setEditTotal(false);
-    load();
+      body: JSON.stringify({ totalAmount: Number(newTotal) }),
+    }).catch(() => null);
+    if (response?.ok) {
+      setEditTotal(false);
+      void load();
+    } else {
+      void dreamDayDialog("Het totaalbudget kon niet worden opgeslagen.", false);
+    }
   }
 
-  async function handleAdd(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleSave(event: React.FormEvent) {
+    event.preventDefault();
     setSaving(true);
-    await fetch(`/api/weddings/${id}/budget`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...form,
-        estimated: parseFloat(form.estimated) || 0,
-        actual: parseFloat(form.actual) || 0,
-        invoiceUrl: form.invoiceUrl || null,
-      }),
-    });
-    setForm({ category: "Catering", description: "", estimated: "", actual: "", payStatus: "pending", invoiceUrl: "" });
-    setShowForm(false);
-    setSaving(false);
-    load();
+    setError("");
+    try {
+      let invoiceDocumentId = form.invoiceDocumentId;
+      if (file) {
+        const upload = new FormData();
+        upload.set("file", file);
+        upload.set("category", "factuur");
+        if (vendorBookingId) upload.set("vendorBookingId", vendorBookingId);
+        const response = await fetch(`/api/weddings/${id}/files`, { method: "POST", body: upload });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error ?? "De factuur kon niet worden geüpload.");
+        invoiceDocumentId = data.document.id;
+        setInvoiceOptions(current => [...current, data.document]);
+        setForm(current => ({ ...current, invoiceDocumentId, invoiceUrl: "" }));
+        setFile(null);
+      }
+
+      const response = await fetch(editing ? `${endpoint}/${editing}` : endpoint, {
+        method: editing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          category: form.category,
+          description: form.description,
+          estimated: canManage ? Number(form.estimated) : undefined,
+          actual: Number(form.actual),
+          payStatus: canManage ? form.payStatus : undefined,
+          invoiceUrl: invoiceDocumentId ? undefined : form.invoiceUrl || null,
+          invoiceDocumentId: invoiceDocumentId || undefined,
+        }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error ?? "De budgetpost kon niet worden opgeslagen.");
+      }
+      setShowForm(false);
+      setEditing(null);
+      await load();
+    } catch (issue) {
+      setError(issue instanceof Error ? issue.message : "De budgetpost kon niet worden opgeslagen.");
+    } finally {
+      setSaving(false);
+    }
   }
 
-  if (loading) return <div className="p-8 max-w-5xl mx-auto"><div className="grid grid-cols-4 gap-4 mb-6">{Array.from({length:4}).map((_,i)=><SkeletonCard key={i} rows={3}/>)}</div><div className="space-y-3">{Array.from({length:4}).map((_,i)=><SkeletonBlock key={i} style={{height:"3rem"}}/>)}</div></div>;
+  if (loading) return <div className="px-4 py-6 md:p-8 max-w-5xl mx-auto"><div className="grid grid-cols-4 gap-4 mb-6">{Array.from({length:4}).map((_,i)=><SkeletonCard key={i} rows={3}/>)}</div><div className="space-y-3">{Array.from({length:4}).map((_,i)=><SkeletonBlock key={i} style={{height:"3rem"}}/>)}</div></div>;
   if (!budget) return <div className="p-8">{tb.notFound}</div>;
 
   const totalEstimated = budget.items.reduce((s, i) => s + i.estimated, 0);
-  const totalActual = budget.items.reduce((s, i) => s + i.actual, 0);
-  const remaining = budget.totalAmount - totalActual;
-  const pct = budget.totalAmount > 0 ? Math.min(100, Math.round((totalActual / budget.totalAmount) * 100)) : 0;
+  const totalActual = budget.items.reduce((s, i) => s + itemAmount(i), 0);
+  const totalBudget = budget.totalAmount ?? 0;
+  const remaining = totalBudget - totalActual;
+  const pct = totalBudget > 0 ? Math.round((totalActual / totalBudget) * 100) : 0;
 
   const byCategory = budget.items.reduce<Record<string, BudgetItem[]>>((acc, item) => {
     acc[item.category] = [...(acc[item.category] ?? []), item];
     return acc;
   }, {});
 
-  const costPerGuest = confirmedGuests > 0 ? totalActual / confirmedGuests : null;
-
   const categoryTotals = Object.entries(byCategory).map(([cat, items]) => ({
     cat,
-    actual: items.reduce((s, i) => s + i.actual, 0),
+    actual: items.reduce((s, i) => s + itemAmount(i), 0),
     estimated: items.reduce((s, i) => s + i.estimated, 0),
   })).sort((a, b) => b.actual - a.actual);
   const maxCategoryActual = Math.max(...categoryTotals.map(c => c.actual), 1);
-  const estimatedOverBudget = budget.totalAmount > 0 && totalEstimated > budget.totalAmount;
+  const estimatedOverBudget = totalBudget > 0 && totalEstimated > totalBudget;
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
+    <div className="px-4 py-6 md:p-8 max-w-5xl mx-auto">
       <div className="mb-6">
         <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{tb.back}</Link>
         <div className="flex items-center justify-between mt-4 flex-wrap gap-3">
           <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tb.title}</h1>
-          <button onClick={() => setShowForm(!showForm)} className="ddp-btn-primary">
+          <button onClick={() => { if (showForm) setShowForm(false); else openForm(); }} className="ddp-btn-primary">
             {showForm ? tb.cancel : tb.addItemBtn}
           </button>
         </div>
       </div>
 
       {/* Budgetoverzicht met inline cijfers */}
-      <div className="dash-hero mb-6" style={{ padding: "1.5rem 1.75rem" }}>
-        <div className="flex items-baseline justify-between flex-wrap gap-2">
+      {canManage && <div className="dash-hero mb-6" style={{ padding: "1.5rem 1.75rem" }}>
+        <div className="grid gap-5 sm:grid-cols-3">
           <div>
             <div style={{ fontSize: "var(--text-xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--gold-deep)" }}>{tb.totalBudgetLabel}</div>
             {editTotal ? (
-              <form onSubmit={handleUpdateTotal} className="flex gap-2 mt-2">
-                <input type="number" value={newTotal} onChange={(e) => setNewTotal(e.target.value)} autoFocus
+              <form onSubmit={handleUpdateTotal} className="flex flex-wrap gap-2 mt-2">
+                <input type="number" min="0" step="0.01" required aria-label={tb.totalBudgetLabel} value={newTotal} onChange={(e) => setNewTotal(e.target.value)} autoFocus
                   className="flex-1 rounded-lg px-3 py-1.5 text-sm" style={{ border: "none", minWidth: "120px" }} />
                 <button type="submit" className="ddp-btn-gold" style={{ background: "var(--gold)", color: "var(--ink)", fontWeight: 700, fontSize: "var(--text-sm)", padding: "0.35rem 0.875rem", borderRadius: "var(--radius-full)", border: "none", cursor: "pointer" }}>{tb.save}</button>
                 <button type="button" onClick={() => setEditTotal(false)} style={{ background: "none", border: "none", color: "var(--ink-muted)", cursor: "pointer", display: "flex", alignItems: "center" }}><X className="w-4 h-4" /></button>
               </form>
             ) : (
-              <div className="flex items-baseline gap-3">
-                <span className="ddp-display" style={{ fontSize: "2rem", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--ink-text)" }}>{euro(budget.totalAmount)}</span>
-                <button onClick={() => { setNewTotal(String(budget.totalAmount)); setEditTotal(true); }}
+              <div className="flex flex-wrap items-baseline gap-2">
+                <span className="ddp-display" style={{ fontSize: "clamp(1.25rem, 3vw, 2rem)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--ink-text)" }}>{euro(totalBudget)}</span>
+                <button onClick={() => { setNewTotal(String(totalBudget)); setEditTotal(true); }}
                   style={{ background: "none", border: "none", cursor: "pointer", fontSize: "var(--text-sm)", color: "var(--gold-deep)", fontWeight: 600, padding: 0 }}>{tb.change}</button>
               </div>
             )}
           </div>
-          <div className="flex gap-7 flex-wrap">
-            {[
+          {[
               { value: euro(totalActual), label: tb.spent },
               { value: euro(Math.abs(remaining)), label: remaining < 0 ? tb.overBudget : tb.remaining, warn: remaining < 0 },
-              { value: costPerGuest !== null ? euro(costPerGuest) : euro(0), label: tb.perConfirmedGuest.replace("{n}", String(confirmedGuests)) },
             ].map((s) => (
-              <div key={s.label} style={{ textAlign: "right" }}>
-                <div className="ddp-display" style={{ fontSize: "var(--text-3xl)", fontWeight: 700, color: s.warn ? "var(--gold-deep)" : "var(--ink-text)" }}>{s.value}</div>
+              <div key={s.label} className="flex flex-col-reverse justify-end gap-1 min-w-0">
+                <div className="ddp-display" style={{ fontSize: "clamp(1.25rem, 3vw, 2rem)", fontWeight: 700, color: s.warn ? "var(--gold-deep)" : "var(--ink-text)" }}>{s.value}</div>
                 <div style={{ fontSize: "var(--text-2xs)", color: "var(--ink-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginTop: "1px" }}>{s.label}</div>
               </div>
             ))}
-          </div>
         </div>
         <div style={{ height: "3px", borderRadius: "999px", background: "var(--ink-line)", overflow: "hidden", marginTop: "1.125rem" }}>
-          <div style={{ height: "100%", width: `${pct}%`, background: "var(--gold)" }} />
+          <div style={{ height: "100%", width: `${Math.min(100, pct)}%`, background: "var(--gold)" }} />
         </div>
         <div className="text-xs mt-1.5" style={{ color: "var(--ink-muted)" }}>{tb.usedPct.replace("{n}", String(pct)).replace("{m}", euro(totalEstimated))}</div>
         {estimatedOverBudget && (
           <div className="text-xs mt-1.5" style={{ color: "var(--gold-deep)", fontWeight: 700 }}>
-            {tb.overEstimateWarning.replace("{n}", euro(totalEstimated)).replace("{m}", euro(budget.totalAmount))}
+            {tb.overEstimateWarning.replace("{n}", euro(totalEstimated)).replace("{m}", euro(totalBudget))}
           </div>
         )}
-      </div>
+      </div>}
 
-      {categoryTotals.length > 0 && (
+      {canManage && categoryTotals.length > 0 && (
         <section className="mb-8">
           <h3 className="dash-section-title mb-2">{tb.costPerCategory}</h3>
           <p className="text-xs mb-3" style={{ color: "var(--muted)" }}>
@@ -250,75 +321,90 @@ export default function BudgetPage() {
       )}
 
       {showForm && (
-        <form onSubmit={handleAdd} className="ddp-card mb-6 space-y-4">
-          <h3 className="font-semibold">{tb.formTitle}</h3>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium mb-1">{tb.categoryLabel}</label>
-              <input value={form.category} onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
-                placeholder={tb.categoryPlaceholder} className="w-full border rounded-lg px-3 py-2 text-sm" style={{ borderColor: "var(--border)" }} />
-            </div>
-            <div>
-              <label className="block text-xs font-medium mb-1">{tb.descriptionLabel}</label>
-              <input required value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-                placeholder={tb.descriptionPlaceholder} className="w-full border rounded-lg px-3 py-2 text-sm" style={{ borderColor: "var(--border)" }} />
-            </div>
-            <div>
-              <label className="block text-xs font-medium mb-1">{tb.estimatedLabel}</label>
-              <input type="number" step="0.01" value={form.estimated} onChange={(e) => setForm((p) => ({ ...p, estimated: e.target.value }))}
-                placeholder={tb.amountPlaceholder} className="w-full border rounded-lg px-3 py-2 text-sm" style={{ borderColor: "var(--border)" }} />
-            </div>
-            <div>
-              <label className="block text-xs font-medium mb-1">{tb.actualLabel}</label>
-              <input type="number" step="0.01" value={form.actual} onChange={(e) => setForm((p) => ({ ...p, actual: e.target.value }))}
-                placeholder={tb.amountPlaceholder} className="w-full border rounded-lg px-3 py-2 text-sm" style={{ borderColor: "var(--border)" }} />
-            </div>
-            <div>
-              <label className="block text-xs font-medium mb-1">{tb.payStatusLabel}</label>
-              <select value={form.payStatus} onChange={(e) => setForm((p) => ({ ...p, payStatus: e.target.value }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm" style={{ borderColor: "var(--border)" }}>
-                {Object.entries(PAY_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </div>
-            <div className="col-span-2">
-              <label className="block text-xs font-medium mb-1">{tb.invoiceLabel}</label>
-              <input type="url" value={form.invoiceUrl} onChange={(e) => setForm((p) => ({ ...p, invoiceUrl: e.target.value }))}
-                placeholder={tb.invoicePlaceholder} className="w-full border rounded-lg px-3 py-2 text-sm" style={{ borderColor: "var(--border)" }} />
-            </div>
+        <form onSubmit={handleSave} className="ddp-card mb-6 space-y-4">
+          <h3 className="dash-section-title">{editing ? "Budgetpost bewerken" : tb.formTitle}</h3>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="grid gap-1 text-sm">{tb.categoryLabel}
+              <input required maxLength={100} className="ddp-input" value={form.category}
+                onChange={event => setForm(previous => ({ ...previous, category: event.target.value }))} />
+            </label>
+            <label className="grid gap-1 text-sm">{tb.descriptionLabel}
+              <input required maxLength={400} className="ddp-input" value={form.description}
+                onChange={event => setForm(previous => ({ ...previous, description: event.target.value }))} />
+            </label>
+            {canManage && (
+              <label className="grid gap-1 text-sm">{tb.estimatedLabel}
+                <input type="number" min="0" step="0.01" className="ddp-input" value={form.estimated}
+                  onChange={event => setForm(previous => ({ ...previous, estimated: event.target.value }))} />
+              </label>
+            )}
+            <label className="grid gap-1 text-sm">{canManage ? tb.actualLabel : "Factuurbedrag inclusief btw"}
+              <input type="number" min="0" step="0.01" required={!canManage} className="ddp-input" value={form.actual}
+                onChange={event => setForm(previous => ({ ...previous, actual: event.target.value }))} />
+            </label>
+            {canManage && (
+              <label className="grid gap-1 text-sm">{tb.payStatusLabel}
+                <select value={form.payStatus} className="ddp-select" onChange={event => setForm(previous => ({ ...previous, payStatus: event.target.value }))}>
+                  {Object.entries(PAY_LABELS).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                </select>
+              </label>
+            )}
+            <label className="grid gap-1 text-sm">Factuur uploaden
+              <input type="file" accept=".pdf,.doc,.docx,.odt" className="ddp-input" onChange={event => setFile(event.target.files?.[0] ?? null)} />
+            </label>
+            {(invoiceOptions.length > 0 || form.invoiceDocumentId) && (
+              <label className="grid gap-1 text-sm">Bestaande factuur koppelen
+                <select className="ddp-select" value={form.invoiceDocumentId}
+                  onChange={event => setForm(previous => ({ ...previous, invoiceDocumentId: event.target.value, invoiceUrl: "" }))}>
+                  <option value="">Geen gekoppeld bestand</option>
+                  {form.invoiceDocumentId && !invoiceOptions.some(option => option.id === form.invoiceDocumentId) && (
+                    <option value={form.invoiceDocumentId}>Gekoppelde factuur</option>
+                  )}
+                  {invoiceOptions.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
+                </select>
+              </label>
+            )}
+            {!form.invoiceDocumentId && (
+              <label className="grid gap-1 text-sm">Link naar factuur
+                <input type="url" className="ddp-input" value={form.invoiceUrl} onChange={event => setForm(previous => ({ ...previous, invoiceUrl: event.target.value }))} />
+              </label>
+            )}
           </div>
-          <button type="submit" disabled={saving} className="ddp-btn-primary w-full">
-            {saving ? tb.saving : tb.addItemSubmit}
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          <button type="submit" disabled={saving} className="ddp-btn-primary">
+            {saving ? tb.saving : editing ? tb.save : tb.addItemSubmit}
           </button>
         </form>
       )}
 
       {Object.entries(byCategory).map(([category, items]) => {
         const catEstimated = items.reduce((s, i) => s + i.estimated, 0);
-        const catActual = items.reduce((s, i) => s + i.actual, 0);
+        const catActual = items.reduce((s, i) => s + itemAmount(i), 0);
         return (
           <div key={category} className="mb-6">
             <div className="flex items-center justify-between mb-1">
               <h3 className="dash-section-title">{category}</h3>
-              <span className="text-xs" style={{ color: "var(--muted)" }}>{euro(catActual)} / {euro(catEstimated)}</span>
+              <span className="text-xs" style={{ color: "var(--muted)" }}>{euro(catActual)}{canManage && ` / ${euro(catEstimated)}`}</span>
             </div>
             <div className="ddp-scroll-fade ddp-scroll-fade--surface" style={{ borderTop: "1px solid var(--border)" }}>
             <div style={{ overflowX: "auto" }}>
-              <table className="w-full" style={{ minWidth: "560px" }}>
+              <table className="w-full" style={{ minWidth: canManage ? "560px" : "390px" }}>
                 <tbody>
                   {items.map((item) => (
                     <tr key={item.id} style={{ borderBottom: "1px solid var(--border)" }}>
                       <td className="px-2 py-3 text-sm">{item.description}</td>
                       <td className="px-2 py-3 text-xs ddp-display" style={{ color: "var(--muted)", fontWeight: 700 }}>{item.vendor?.name}</td>
-                      <td className="px-2 py-3 text-sm text-right" style={{ color: "var(--muted)" }}>{euro(item.estimated)}</td>
-                      <td className="px-2 py-3 text-sm text-right font-medium">{euro(item.actual)}</td>
+                      {canManage && <td className="px-2 py-3 text-sm text-right" style={{ color: "var(--muted)" }}>{euro(item.estimated)}</td>}
+                      <td className="px-2 py-3 text-sm text-right font-medium">{euro(itemAmount(item))}</td>
                       <td className="px-2 py-3 text-right">
                         {(() => {
                           const meta = PAY_META[item.payStatus] ?? PAY_META.pending;
                           return (
                             <button
+                              disabled={!canManage}
                               onClick={() => cyclePayStatus(item)}
                               title={tb.changeStatusTooltip}
-                              style={{ background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: "var(--text-xs)", fontWeight: meta.weight, textTransform: "uppercase", letterSpacing: "0.05em", color: meta.color, whiteSpace: "nowrap" }}
+                              style={{ background: "none", border: "none", cursor: canManage ? "pointer" : "default", padding: 0, fontSize: "var(--text-xs)", fontWeight: meta.weight, textTransform: "uppercase", letterSpacing: "0.05em", color: meta.color, whiteSpace: "nowrap" }}
                             >
                               {PAY_LABELS[item.payStatus]}
                             </button>
@@ -333,7 +419,10 @@ export default function BudgetPage() {
                         ) : null}
                       </td>
                       <td className="px-2 py-3">
-                        <button onClick={() => deleteItem(item.id)} className="text-xs hover:opacity-70" style={{ color: "var(--muted)", background: "none", border: "none", cursor: "pointer", display: "flex" }}><X className="w-3.5 h-3.5" /></button>
+                        <button type="button" className="ddp-icon-button" onClick={() => openForm(item)} aria-label={`Budgetpost bewerken: ${item.description}`}><Pencil size={15} /></button>
+                      </td>
+                      <td className="px-2 py-3">
+                        <button aria-label={`Budgetpost verwijderen: ${item.description}`} onClick={() => deleteItem(item.id)} className="text-xs hover:opacity-70" style={{ color: "var(--muted)", background: "none", border: "none", cursor: "pointer", display: "flex" }}><X className="w-3.5 h-3.5" /></button>
                       </td>
                     </tr>
                   ))}

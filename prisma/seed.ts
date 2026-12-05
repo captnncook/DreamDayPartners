@@ -229,14 +229,14 @@ async function main() {
   await prisma.task.deleteMany({ where: { weddingId: wedding.id } });
   await prisma.task.createMany({
     data: [
-      { weddingId: wedding.id, title: "Locatie definitief boeken", category: "venue", dueDate: new Date("2026-01-15"), status: "done", priority: "high", assignedTo: planner.id },
-      { weddingId: wedding.id, title: "Catering offerte vergelijken", category: "catering", dueDate: new Date("2026-02-01"), status: "done", priority: "high", assignedTo: planner.id },
-      { weddingId: wedding.id, title: "Uitnodigingen versturen", category: "general", dueDate: new Date("2026-03-01"), status: "done", priority: "medium", assignedTo: couple1.id },
-      { weddingId: wedding.id, title: "Menu definitief bevestigen bij catering", category: "catering", dueDate: new Date("2026-07-01"), status: "open", priority: "high", assignedTo: planner.id },
-      { weddingId: wedding.id, title: "Draaiboek finaliseren", category: "general", dueDate: new Date("2026-08-15"), status: "in_progress", priority: "high", assignedTo: planner.id },
-      { weddingId: wedding.id, title: "Zitplaatsindeling maken", category: "general", dueDate: new Date("2026-08-01"), status: "open", priority: "medium", assignedTo: couple1.id },
-      { weddingId: wedding.id, title: "DJ playlist doorgeven", category: "general", dueDate: new Date("2026-09-01"), status: "open", priority: "medium", assignedTo: couple2.id },
-      { weddingId: wedding.id, title: "Bloemen finale bespreking", category: "decoration", dueDate: new Date("2026-07-15"), status: "open", priority: "medium", assignedTo: planner.id },
+      { weddingId: wedding.id, title: "Locatie definitief boeken", category: "venue", dueDate: new Date("2026-01-15"), status: "done", assignedTo: planner.id },
+      { weddingId: wedding.id, title: "Catering offerte vergelijken", category: "catering", dueDate: new Date("2026-02-01"), status: "done", assignedTo: planner.id },
+      { weddingId: wedding.id, title: "Uitnodigingen versturen", category: "general", dueDate: new Date("2026-03-01"), status: "done", assignedTo: couple1.id },
+      { weddingId: wedding.id, title: "Menu definitief bevestigen bij catering", category: "catering", dueDate: new Date("2026-07-01"), status: "open", assignedTo: planner.id },
+      { weddingId: wedding.id, title: "Draaiboek finaliseren", category: "general", dueDate: new Date("2026-08-15"), status: "in_progress", assignedTo: planner.id },
+      { weddingId: wedding.id, title: "Zitplaatsindeling maken", category: "general", dueDate: new Date("2026-08-01"), status: "open", assignedTo: couple1.id },
+      { weddingId: wedding.id, title: "DJ playlist doorgeven", category: "general", dueDate: new Date("2026-09-01"), status: "open", assignedTo: couple2.id },
+      { weddingId: wedding.id, title: "Bloemen finale bespreking", category: "decoration", dueDate: new Date("2026-07-15"), status: "open", assignedTo: planner.id },
     ],
   });
 

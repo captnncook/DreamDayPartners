@@ -1,3 +1,4 @@
+import CoupleSetupChecklist from "./CoupleSetupChecklist";
 import WeddingOverview from "../weddings/[id]/WeddingOverview";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
@@ -38,25 +39,6 @@ export default async function DashboardPage() {
       orderBy: [{ date: "asc" }, { id: "asc" }],
     });
   }
-
-  // Couple users: show all wedding tasks (not just ones assigned to them)
-  // Other roles: show tasks assigned to them
-  const coupleWeddingIds = user.role === "couple" ? weddings.map(w => w.id) : [];
-  const myTasks = user.role !== "vendor" ? await prisma.task.findMany({
-    where: user.role === "couple"
-      ? { weddingId: { in: coupleWeddingIds }, status: { not: "done" } }
-      : { assignedTo: user.id, status: { not: "done" }, wedding: weddingAccessWhere(user, "team") },
-    include: { wedding: true },
-    orderBy: { dueDate: "asc" },
-    take: 5,
-  }) : [];
-
-  // For couple: also get total task counts for progress display
-  const taskCounts = user.role === "couple" && coupleWeddingIds.length > 0 ? await prisma.task.groupBy({
-    by: ["status"],
-    where: { weddingId: { in: coupleWeddingIds } },
-    _count: true,
-  }) : [];
 
   // Openstaande Dream Team-uitnodigingen voor leveranciers.
   const teamInviteNotices = user.role === "vendor" ? await prisma.notification.findMany({
@@ -101,18 +83,6 @@ export default async function DashboardPage() {
     days: daysUntil(w.date),
   }));
 
-  const tasksData = myTasks.map((t) => ({
-    id: t.id,
-    title: t.title,
-    priority: t.priority,
-    dueDate: t.dueDate?.toISOString(),
-    weddingId: t.weddingId,
-    weddingTitle: t.wedding.title,
-  }));
-
-  const totalTasks = taskCounts.reduce((s, g) => s + g._count, 0);
-  const doneTasks = taskCounts.find(g => g.status === "done")?._count ?? 0;
-
   // Gratis leveranciersaccounts mogen maximaal FREE_WEDDING_LIMIT bruiloften
   // tegelijk in hun dashboard hebben — daarna tonen we een permanente
   // upgrade-melding i.p.v. ze zomaar te laten groeien.
@@ -154,16 +124,17 @@ export default async function DashboardPage() {
   let coupleSetup = null;
   if (user.role === "couple" && weddings[0]) {
     const weddingId = weddings[0].id;
-    const [guestCount, vendorCount, draaiboekCount, budget] = await Promise.all([
+    const [guestCount, vendorCount, draaiboekCount, budget, taskCount] = await Promise.all([
       prisma.guest.count({ where: { weddingId } }),
       prisma.weddingVendor.count({ where: { weddingId } }),
       prisma.draaiboek.count({ where: { weddingId } }),
       prisma.budget.findUnique({ where: { weddingId }, select: { totalAmount: true } }),
+      prisma.task.count({ where: { weddingId } }),
     ]);
     coupleSetup = {
       weddingId,
       hasBudget: (budget?.totalAmount ?? 0) > 0,
-      hasTasks: totalTasks > 0,
+      hasTasks: taskCount > 0,
       hasGuests: guestCount > 0,
       hasVendors: vendorCount > 0,
       hasDraaiboek: draaiboekCount > 0,
@@ -208,16 +179,13 @@ export default async function DashboardPage() {
   const coupleWedding = user.role === "couple" ? weddings[0] : undefined;
   return (
     <>
-    {coupleWedding && <WeddingOverview id={coupleWedding.id} dashboard />}
+    {coupleWedding && <WeddingOverview id={coupleWedding.id} dashboard preparation={coupleSetup && daysUntil(coupleWedding.date) >= 0 ? <CoupleSetupChecklist setup={coupleSetup} /> : null} />}
     <DashboardClient showWeddingOverview={Boolean(coupleWedding)}
       user={{ id: user.id, name: user.name, role: user.role }}
       greeting={greetings[user.role] ?? t.dashboardPage.greetingDefault}
       stats={stats}
       weddings={weddingsData}
-      tasks={tasksData}
-      taskProgress={user.role === "couple" ? { total: totalTasks, done: doneTasks } : undefined}
       vendorRequests={requestsData}
-      coupleSetup={coupleSetup}
       paymentDeadlines={paymentDeadlines}
       pastWeddingVendors={pastWeddingVendors}
       vendorWeddingLimitInfo={vendorWeddingLimitInfo}
