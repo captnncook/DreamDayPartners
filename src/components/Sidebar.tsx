@@ -10,11 +10,13 @@ import { useUnreadDmCount, formatUnreadBadge } from "@/lib/useUnreadDmCount";
 
 interface SidebarProps {
   user: SessionUser;
-  coupleWeddingId?: string | null;
+  taskWeddingId?: string;
 }
 
-export default function Sidebar({ user }: SidebarProps) {
+export default function Sidebar({ user, taskWeddingId }: SidebarProps) {
   const pathname = usePathname();
+  const weddingId = pathname.match(/^\/weddings\/([^/]+)/)?.[1] ?? taskWeddingId;
+  const taskHref = weddingId && !["new", "wizard"].includes(weddingId) ? `/weddings/${weddingId}/tasks` : undefined;
   const router = useRouter();
   const { t, toggle } = useLang();
   const n = t.nav;
@@ -23,7 +25,7 @@ export default function Sidebar({ user }: SidebarProps) {
   const NAV_ITEMS = [
     { href: "/dashboard",  label: n.dashboard, roles: ["admin", "planner", "team_member", "couple", "vendor"] },
     { href: "/weddings",   label: n.weddings,  roles: ["admin", "planner", "team_member"] },
-    { href: "/tasks",      label: n.myTasks,   roles: ["planner", "team_member", "couple"] },
+    ...(taskHref ? [{ href: taskHref, label: n.myTasks, roles: ["planner", "team_member", "couple", "vendor"] }] : []),
     { href: "/guests",     label: n.guests,    roles: ["planner", "team_member", "couple"] },
     { href: "/budget",     label: n.budget,    roles: ["planner", "team_member"] },
     { href: "/dm",                        label: "Berichten",        roles: ["planner", "team_member", "couple", "vendor"] },

@@ -206,6 +206,7 @@ const STATEMENTS = [
   `ALTER TABLE "draaiboek_items" ADD COLUMN IF NOT EXISTS "assignedUserId" TEXT`,
   `ALTER TABLE "draaiboek_items" ADD COLUMN IF NOT EXISTS "visibleVendorIds" TEXT[] NOT NULL DEFAULT '{}'`,
 
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "vendorTaskTemplates" JSONB`,
   `ALTER TABLE "tasks" ADD COLUMN IF NOT EXISTS "vendorBookingId" TEXT`,
   `ALTER TABLE "tasks" ADD COLUMN IF NOT EXISTS "sourceFieldKey" TEXT`,
 
@@ -348,20 +349,9 @@ const CLEANUP = [
      WHERE email IS NOT NULL
      ORDER BY "weddingId", email, "createdAt" ASC
    )`,
-  // Remove duplicate budget items — keep earliest per (budgetId, description)
-  `DELETE FROM "budget_items"
-   WHERE id NOT IN (
-     SELECT DISTINCT ON ("budgetId", description) id
-     FROM "budget_items"
-     ORDER BY "budgetId", description, "createdAt" ASC
-   )`,
-  // Remove duplicate tasks — keep earliest per (weddingId, title)
-  `DELETE FROM "tasks"
-   WHERE id NOT IN (
-     SELECT DISTINCT ON ("weddingId", title) id
-     FROM "tasks"
-     ORDER BY "weddingId", title, "createdAt" ASC
-   )`,
+  // Task titles and budget descriptions are not unique. Separate vendors
+  // can independently use the same wording for valid rows.
+
 ];
 
 async function main() {

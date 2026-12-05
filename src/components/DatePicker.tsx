@@ -42,6 +42,7 @@ export default function DatePicker({
   label = "Datum",
   className = "ddp-input",
   style,
+  inline = false,
 }: {
   value: string;
   onChange: (isoDate: string) => void;
@@ -51,6 +52,7 @@ export default function DatePicker({
   label?: string;
   className?: string;
   style?: React.CSSProperties;
+  inline?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const selected = fromIso(value);
@@ -84,7 +86,7 @@ export default function DatePicker({
     const wrapper = wrapRef.current;
     const calendar = calendarRef.current;
     const button = buttonRef.current;
-    if (!open || !wrapper || !calendar || !button) return;
+    if (inline || !open || !wrapper || !calendar || !button) return;
 
     function positionCalendar() {
       if (!wrapper || !calendar || !button) return;
@@ -104,7 +106,7 @@ export default function DatePicker({
     positionCalendar();
     window.addEventListener("resize", positionCalendar);
     return () => window.removeEventListener("resize", positionCalendar);
-  }, [open, viewDate]);
+  }, [inline, open, viewDate]);
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
@@ -186,10 +188,11 @@ export default function DatePicker({
           data-open={open}
           inert={!open}
           aria-hidden={!open}
+          hidden={inline && !open}
           style={{
-            position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 40,
+            ...(inline ? { position: "relative", marginTop: 6 } : { position: "absolute", top: "calc(100% + 6px)", left: 0, zIndex: 40 }),
             border: "1px solid var(--border)", borderRadius: "var(--radius-lg)",
-            padding: "1rem", width: "min(290px, calc(100vw - 3rem))",
+            padding: "1rem", width: inline ? "min(100%, 290px)" : "min(290px, calc(100vw - 3rem))",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "var(--space-5)" }}>

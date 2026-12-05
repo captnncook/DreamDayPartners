@@ -21,7 +21,7 @@ export default async function AllBudgetPage() {
   const weddingsForClient = withBudget.map((w) => ({
     id: w.id,
     title: w.title,
-    spent: w.budget!.items.reduce((s, i) => s + i.actual, 0),
+    spent: w.budget!.items.reduce((s, i) => s + (i.actual || i.estimated), 0),
     total: w.budget!.totalAmount,
   }));
 

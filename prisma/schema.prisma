@@ -22,6 +22,7 @@ model User {
   emailNewTask         Boolean  @default(true)
   emailWeddingUpdate   Boolean  @default(false)
   emailWeeklyDigest    Boolean  @default(true)
+  vendorTaskTemplates  Json?
   isPremium            Boolean  @default(false)
   stripeCustomerId     String?
   stripeSubscriptionId String?
@@ -526,7 +527,6 @@ model Task {
   category    String    @default("general")
   assignedTo  String?
   status      String    @default("open")
-  priority    String    @default("medium")
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 

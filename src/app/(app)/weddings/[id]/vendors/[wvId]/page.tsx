@@ -145,7 +145,6 @@ export default async function VendorBookingPage({
     title: t.title,
     status: t.status,
     dueDate: t.dueDate?.toISOString() ?? null,
-    priority: t.priority,
   }));
 
   const serializedDocuments = booking.documents.map(d => ({

@@ -26,13 +26,13 @@ type BottomTab = { key: string; href: string; label: string; icon: React.Element
 // volledige menu-overlay. Bruidspaar en staff (planner/teamlid/leverancier)
 // delen dezelfde 4+1-structuur; alleen de doelpagina's van "Mijn
 // bruiloften" en "Profiel" verschillen tussen leverancier en planner.
-function getBottomTabs(user: SessionUser): BottomTab[] {
+function getBottomTabs(user: SessionUser, taskHref?: string): BottomTab[] {
   if (user.role === "couple") {
     return [
       { key: "dashboard", href: "/dashboard", label: "Dashboard", icon: Home },
       { key: "draaiboek", href: "/draaiboek", label: "Draaiboek", icon: CalendarClock },
       { key: "dreamteam", href: "/dream-team", label: "Dream Team", icon: ShieldCheck },
-      { key: "taken", href: "/tasks", label: "Taken", icon: CheckSquare },
+      ...(taskHref ? [{ key: "taken", href: taskHref, label: "Taken", icon: CheckSquare }] : []),
     ];
   }
   if (user.role === "admin") {
@@ -53,9 +53,11 @@ function getBottomTabs(user: SessionUser): BottomTab[] {
   ];
 }
 
-export default function MobileNav({ user }: { user: SessionUser }) {
+export default function MobileNav({ user, taskWeddingId }: { user: SessionUser; taskWeddingId?: string }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const weddingId = pathname.match(/^\/weddings\/([^/]+)/)?.[1] ?? taskWeddingId;
+  const taskHref = weddingId && !["new", "wizard"].includes(weddingId) ? `/weddings/${weddingId}/tasks` : undefined;
   const router = useRouter();
   const { t, toggle } = useLang();
   const n = t.nav;
@@ -64,7 +66,7 @@ export default function MobileNav({ user }: { user: SessionUser }) {
   const NAV_ITEMS = [
     { href: "/dashboard",                  label: n.dashboard,         roles: ["admin", "planner", "team_member", "couple", "vendor"] },
     { href: "/weddings",                   label: n.weddings,          roles: ["admin", "planner", "team_member"] },
-    { href: "/tasks",                      label: n.myTasks,           roles: ["planner", "team_member", "couple"] },
+    ...(taskHref ? [{ href: taskHref, label: n.myTasks, roles: ["planner", "team_member", "couple", "vendor"] }] : []),
     { href: "/guests",                     label: n.guests,            roles: ["planner", "team_member", "couple"] },
     { href: "/budget",                     label: n.budget,            roles: ["planner", "team_member"] },
     { href: "/dm",                         label: "Berichten",         roles: ["planner", "team_member", "couple", "vendor"] },
@@ -79,7 +81,7 @@ export default function MobileNav({ user }: { user: SessionUser }) {
     { href: "/admin",                      label: n.admin,             roles: ["admin"] },
   ];
 
-  const bottomTabs = getBottomTabs(user);
+  const bottomTabs = getBottomTabs(user, taskHref);
   const bottomHrefs = new Set(bottomTabs.map((t) => t.href));
   // "Meer" toont alles wat niet al als eigen knop in de onderbalk staat.
   const visibleItems = NAV_ITEMS.filter((i) => i.roles.includes(user.role) && !bottomHrefs.has(i.href));

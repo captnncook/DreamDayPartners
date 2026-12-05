@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import VendorTaskTemplates from "@/components/VendorTaskTemplates";
 import { User, Bell, LogOut, Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { SkeletonBlock } from "@/components/Skeleton";
@@ -158,6 +159,7 @@ export default function SettingsClient({ locationEditor }: { locationEditor: Rea
       </div>
 
       {user?.role === "vendor" && <VendorDashboardModulesSection />}
+      {user?.role === "vendor" && <VendorTaskTemplates />}
 
       {/* Notifications — hidden for admins */}
       {user?.role !== "admin" && <div className="ddp-card mb-6">

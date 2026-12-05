@@ -1,24 +1,14 @@
 "use client";
 
-import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Plus, Trash2, ChevronRight, Check, X } from "lucide-react";
+import { Plus, Check, X } from "lucide-react";
 import ClaimRequests from "@/components/admin/ClaimRequests";
 import { formatDateRange } from "@/lib/dateRange";
-import DatePicker from "@/components/DatePicker";
 import { useLang } from "@/components/LangProvider";
 import type { T } from "@/lib/i18n";
-
-function priorityMeta(t: T): Record<string, { label: string; color: string; weight: number }> {
-  return {
-    high:   { label: t.dashboardPage.priorityHigh,   color: "var(--gold-deep)",   weight: 700 },
-    medium: { label: t.dashboardPage.priorityMedium, color: "var(--foreground)",  weight: 500 },
-    low:    { label: t.dashboardPage.priorityLow,    color: "var(--muted-light)", weight: 400 },
-  };
-}
 
 function formatDate(iso: string) {
   return new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
@@ -28,17 +18,8 @@ function formatDateShort(iso: string) {
 }
 
 type Wedding = { id: string; title: string; venue?: string | null; date: string; endDate?: string | null; status: string; days: number };
-type Task = { id: string; title: string; priority: string; dueDate?: string; weddingId: string; weddingTitle: string };
 type Stats = { total: number; upcoming30: number; thisYear: number };
 type VendorRequest = { id: string; weddingTitle: string; weddingVenue?: string | null; weddingDate: string; weddingEndDate?: string | null };
-type CoupleSetup = {
-  weddingId: string;
-  hasBudget: boolean;
-  hasTasks: boolean;
-  hasGuests: boolean;
-  hasVendors: boolean;
-  hasDraaiboek: boolean;
-} | null;
 type PaymentDeadline = { wvId: string; weddingId: string; vendorName: string; label: string; due: string; days: number };
 type MyReview = { ratingQuality: number; ratingCommunication: number; ratingReliability: number; ratingValue: number; wouldRecommend: boolean; text: string | null };
 type PastWeddingVendor = { wvId: string; vendorId: string; name: string; category: string; reviewLinkUrl: string | null; myReview: MyReview | null };
@@ -49,29 +30,17 @@ interface Props {
   greeting: string;
   stats: Stats;
   weddings: Wedding[];
-  tasks: Task[];
   vendorRequests?: VendorRequest[];
-  taskProgress?: { total: number; done: number };
-  coupleSetup?: CoupleSetup;
   paymentDeadlines?: PaymentDeadline[];
   pastWeddingVendors?: PastWeddingVendor[];
   vendorWeddingLimitInfo?: { atLimit: boolean; count: number; limit: number } | null;
 }
 
-export default function DashboardClient({ user, greeting, stats, weddings, tasks: initialTasks, vendorRequests = [], taskProgress, coupleSetup, paymentDeadlines = [], pastWeddingVendors = [], vendorWeddingLimitInfo = null, showWeddingOverview = false }: Props) {
-  const dreamDayDialog = useDreamDayDialog();
+export default function DashboardClient({ user, greeting, stats, weddings, vendorRequests = [], paymentDeadlines = [], pastWeddingVendors = [], vendorWeddingLimitInfo = null, showWeddingOverview = false }: Props) {
   const { t, lang } = useLang();
   const router = useRouter();
   const [requests, setRequests] = useState(vendorRequests);
   const [processingRequest, setProcessingRequest] = useState<string | null>(null);
-  const [tasks, setTasks] = useState(initialTasks);
-  // Sync met verse server-props na router.refresh() (bijv. na taken-seed),
-  // anders blijft de lijst op de oude state hangen.
-  useEffect(() => { setTasks(initialTasks); }, [initialTasks]);
-  const [showNewTask, setShowNewTask] = useState(false);
-  const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [newTaskWedding, setNewTaskWedding] = useState(weddings[0]?.id ?? "");
-  const [savingTask, setSavingTask] = useState(false);
   const [reviewVendors, setReviewVendors] = useState(pastWeddingVendors);
   const [reviewTarget, setReviewTarget] = useState<PastWeddingVendor | null>(null);
 
@@ -88,35 +57,6 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
       if (action === "accept") router.refresh();
     }
     setProcessingRequest(null);
-  }
-
-  async function deleteTask(taskId: string, weddingId: string) {
-    if (!await dreamDayDialog(t.dashboardPage.confirmDeleteTask)) return;
-    const response = await fetch(`/api/weddings/${weddingId}/tasks/${taskId}`, { method: "DELETE" });
-    if (response.ok) {
-      setTasks((prev) => prev.filter((t) => t.id !== taskId));
-      if (showWeddingOverview) router.refresh();
-    }
-  }
-
-  async function addTask(e: React.FormEvent) {
-    e.preventDefault();
-    if (!newTaskTitle.trim() || !newTaskWedding) return;
-    setSavingTask(true);
-    const res = await fetch(`/api/weddings/${newTaskWedding}/tasks`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title: newTaskTitle, priority: "medium", category: "general" }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const wedding = weddings.find((w) => w.id === newTaskWedding);
-      setTasks((prev) => [...prev, { ...data.task, weddingTitle: wedding?.title ?? "" }]);
-      setNewTaskTitle("");
-      setShowNewTask(false);
-      if (showWeddingOverview) router.refresh();
-    }
-    setSavingTask(false);
   }
 
   // De eerstvolgende bruiloft krijgt een eigen, prominente plek (niet voor bruidspaar — die heeft al een eigen countdown-blok).
@@ -240,7 +180,7 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
       ))}
 
       {/* Naderende betaaldeadlines — feitelijk, uit echte boekingen */}
-      {paymentDeadlines.length > 0 && (
+      {!showWeddingOverview && paymentDeadlines.length > 0 && (
         <section className="mb-8">
           <h2 className="dash-section-title mb-1">{t.dashboardPage.paymentDeadlinesTitle}</h2>
           <div style={{ borderTop: "1px solid var(--border)" }}>
@@ -346,11 +286,6 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
         </section>
       )}
 
-      {/* Setup-checklist (bruidspaar) — verdwijnt zodra alles is gestart */}
-      {user.role === "couple" && coupleSetup && weddings[0] && weddings[0].days >= 0 && (
-        <CoupleSetupChecklist setup={coupleSetup} onSeeded={() => router.refresh()} t={t} />
-      )}
-
       {/* Reviews (bruidspaar) — verschijnt zodra de bruiloft achter de rug is */}
       {user.role === "couple" && weddings[0] && weddings[0].days < 0 && reviewVendors.length > 0 && (
         <section className="mb-8">
@@ -377,117 +312,6 @@ export default function DashboardClient({ user, greeting, stats, weddings, tasks
               </div>
             ))}
           </div>
-        </section>
-      )}
-
-      {/* Vendor tasks */}
-      {user.role === "vendor" && <VendorTasksSection weddings={weddings} t={t} />}
-
-      {/* Taken — voor het bruidspaar niet meer relevant zodra de bruiloft achter de rug is */}
-      {user.role !== "vendor" && user.role !== "admin" && !(user.role === "couple" && weddings[0] && weddings[0].days < 0) && (
-        <section>
-          <div className="flex items-center justify-between mb-2">
-            <div>
-              <h2 className="dash-section-title">
-                {user.role === "couple" ? t.tasks.title : t.dashboardPage.myTasks}
-              </h2>
-              {taskProgress && taskProgress.total > 0 && (
-                <div style={{ fontSize: "var(--text-sm)", color: "var(--muted)", marginTop: "2px" }}>
-                  {t.dashboardPage.doneOfTotal.replace("{done}", String(taskProgress.done)).replace("{total}", String(taskProgress.total))}
-                </div>
-              )}
-            </div>
-            {weddings.length > 0 && (
-              <button
-                onClick={() => setShowNewTask(true)}
-                className="ddp-btn-primary"
-                style={{ fontSize: "var(--text-base)", padding: "0.4rem 1rem" }}
-              >
-                <Plus className="w-3.5 h-3.5" /> {t.dashboardPage.taskBtn}
-              </button>
-            )}
-          </div>
-
-          {taskProgress && taskProgress.total > 0 && (
-            <div style={{ height: "3px", borderRadius: "999px", background: "var(--border)", overflow: "hidden", margin: "0.75rem 0 1rem" }}>
-              <div style={{ height: "100%", width: `${Math.round((taskProgress.done / taskProgress.total) * 100)}%`, background: "var(--gold)" }} />
-            </div>
-          )}
-
-          {/* New task form */}
-          {showNewTask && (
-            <form onSubmit={addTask} style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius-md)", marginTop: "var(--space-5)", marginBottom: "var(--space-5)" }}>
-              <input
-                autoFocus
-                type="text"
-                placeholder={t.dashboardPage.taskPlaceholder}
-                value={newTaskTitle}
-                onChange={(e) => setNewTaskTitle(e.target.value)}
-                className="ddp-input"
-                style={{ marginBottom: "var(--space-4)" }}
-              />
-              {weddings.length > 1 && (
-                <select
-                  value={newTaskWedding}
-                  onChange={(e) => setNewTaskWedding(e.target.value)}
-                  className="ddp-select"
-                  style={{ marginBottom: "var(--space-4)" }}
-                >
-                  {weddings.map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}
-                </select>
-              )}
-              <div className="flex gap-2">
-                <button type="submit" disabled={savingTask || !newTaskTitle.trim()} className="ddp-btn-primary" style={{ fontSize: "var(--text-base)", padding: "0.4rem 1rem" }}>
-                  {savingTask ? t.dashboardPage.savingEllipsis : t.dashboardPage.addBtn}
-                </button>
-                <button type="button" onClick={() => { setShowNewTask(false); setNewTaskTitle(""); }} className="ddp-btn-ghost" style={{ fontSize: "var(--text-base)", padding: "0.4rem 0.875rem" }}>
-                  {t.common.cancel}
-                </button>
-              </div>
-            </form>
-          )}
-
-          {tasks.length === 0 && !showNewTask ? (
-            <p className="text-sm" style={{ color: "var(--muted)", padding: "1.5rem 0" }}>{t.dashboardPage.noOpenTasks}</p>
-          ) : (
-            <div>
-              {tasks.map((task) => {
-                const meta = priorityMeta(t)[task.priority] ?? priorityMeta(t).medium;
-                return (
-                  <div key={task.id} className="dash-row">
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: "var(--text-lg)", fontWeight: meta.weight, color: "var(--foreground)" }}>{task.title}</div>
-                      <div className="flex items-center gap-2 mt-1 flex-wrap">
-                        <span style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>{task.weddingTitle}</span>
-                        <span style={{ fontSize: "var(--text-xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: meta.color }}>
-                          {meta.label}
-                        </span>
-                        {task.dueDate && (
-                          <span style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>{formatDateShort(task.dueDate)}</span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      <Link
-                        href={`/weddings/${task.weddingId}/tasks?edit=${encodeURIComponent(task.id)}`}
-                        aria-label={`${t.tasks.title}: ${task.title}`}
-                        className="ddp-icon-button text-muted"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </Link>
-                      <button
-                        onClick={() => deleteTask(task.id, task.weddingId)}
-                        aria-label={`${t.dashboardPage.confirmDeleteTask} ${task.title}`}
-                        className="ddp-icon-button text-muted"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
         </section>
       )}
 
@@ -789,194 +613,5 @@ function ReviewModal({
         </div>
       </div>
     </SpatialOverlay>
-  );
-}
-
-function VendorTasksSection({ weddings, t }: { weddings: Wedding[]; t: T }) {
-  const dreamDayDialog = useDreamDayDialog();
-  const [tasks, setTasks] = useState<Array<{ id: string; title: string; dueDate?: string; weddingId: string; weddingTitle: string }>>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [form, setForm] = useState({ title: "", weddingId: weddings[0]?.id ?? "", dueDate: "" });
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/vendor/tasks").then(r => r.ok ? r.json() : null).then(d => {
-      if (d?.tasks) setTasks(d.tasks);
-      setLoaded(true);
-    });
-  }, []);
-
-  async function addTask(e: React.FormEvent) {
-    e.preventDefault();
-    if (!form.title.trim() || !form.weddingId) return;
-    setSaving(true);
-    const res = await fetch("/api/vendor/tasks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
-    });
-    if (res.ok) {
-      const d = await res.json();
-      setTasks(prev => [...prev, d.task]);
-      setForm({ title: "", weddingId: weddings[0]?.id ?? "", dueDate: "" });
-      setAdding(false);
-    }
-    setSaving(false);
-  }
-
-  async function deleteTask(id: string, weddingId: string) {
-    if (!await dreamDayDialog(t.dashboardPage.confirmDeleteTask)) return;
-    const response = await fetch(`/api/weddings/${weddingId}/tasks/${id}`, { method: "DELETE" }).catch(() => null);
-    if (!response?.ok) {
-      void dreamDayDialog("De taak kon niet worden verwijderd.", false);
-      return;
-    }
-    setTasks(prev => prev.filter(task => task.id !== id));
-  }
-
-  if (!loaded) return null;
-
-  return (
-    <section className="mb-8">
-      <div className="flex items-center justify-between mb-2">
-        <h2 className="dash-section-title">{t.dashboardPage.myTasks}</h2>
-        {weddings.length > 0 && !adding && (
-          <button onClick={() => setAdding(true)} className="ddp-btn-primary" style={{ fontSize: "var(--text-base)", padding: "0.4rem 1rem" }}>
-            <Plus className="w-3.5 h-3.5" /> {t.dashboardPage.taskBtn}
-          </button>
-        )}
-      </div>
-      {adding && (
-        <form onSubmit={addTask} style={{ padding: "1rem", border: "1px solid var(--border)", borderRadius: "var(--radius-md)", marginTop: "var(--space-5)", marginBottom: "var(--space-5)" }}>
-          <input autoFocus type="text" placeholder={t.dashboardPage.taskPlaceholder} value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-            className="ddp-input" style={{ marginBottom: "var(--space-4)" }} />
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)", marginBottom: "var(--space-4)" }}>
-            {weddings.length > 1 && (
-              <select value={form.weddingId} onChange={e => setForm(f => ({ ...f, weddingId: e.target.value }))} className="ddp-select">
-                {weddings.map(w => <option key={w.id} value={w.id}>{w.title}</option>)}
-              </select>
-            )}
-            <DatePicker value={form.dueDate} onChange={v => setForm(f => ({ ...f, dueDate: v }))} />
-          </div>
-          <div className="flex gap-2">
-            <button type="submit" disabled={saving || !form.title.trim()} className="ddp-btn-primary" style={{ fontSize: "var(--text-base)", padding: "0.4rem 1rem" }}>
-              {saving ? t.dashboardPage.savingEllipsis : t.dashboardPage.addBtn}
-            </button>
-            <button type="button" onClick={() => setAdding(false)} className="ddp-btn-ghost" style={{ fontSize: "var(--text-base)", padding: "0.4rem 0.875rem" }}>
-              {t.common.cancel}
-            </button>
-          </div>
-        </form>
-      )}
-      {tasks.length === 0 && !adding ? (
-        <p className="text-sm" style={{ color: "var(--muted)", padding: "1.5rem 0" }}>{t.dashboardPage.noOpenTasks}</p>
-      ) : (
-        <div>
-          {tasks.map(t => (
-            <div key={t.id} className="dash-row">
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: "var(--text-lg)", fontWeight: 500, color: "var(--foreground)" }}>{t.title}</div>
-                <div style={{ fontSize: "var(--text-sm)", color: "var(--muted)", marginTop: "2px", display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
-                  <span>{t.weddingTitle}</span>
-                  {t.dueDate && <span>{formatDateShort(t.dueDate)}</span>}
-                </div>
-              </div>
-              <button onClick={() => deleteTask(t.id, t.weddingId)} style={{ padding: "5px", borderRadius: "6px", color: "var(--muted)", background: "none", border: "none", cursor: "pointer", display: "flex" }}>
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
-  );
-}
-
-function CoupleSetupChecklist({ setup, onSeeded, t }: {
-  setup: NonNullable<CoupleSetup>;
-  onSeeded: () => void;
-  t: T;
-}) {
-  const [seeding, setSeeding] = useState(false);
-
-  async function seedTasks() {
-    setSeeding(true);
-    const res = await fetch(`/api/weddings/${setup.weddingId}/tasks/seed`, { method: "POST" });
-    setSeeding(false);
-    if (res.ok) onSeeded();
-  }
-
-  // Alleen échte, controleerbare acties tellen als voltooid.
-  const dp = t.dashboardPage;
-  const steps: { key: string; label: string; sub: string; done: boolean; href?: string; action?: () => void }[] = [
-    { key: "wedding", label: dp.stepWeddingLabel, sub: dp.stepWeddingSub, done: true },
-    { key: "budget", label: dp.stepBudgetLabel, sub: dp.stepBudgetSub, done: setup.hasBudget, href: `/weddings/${setup.weddingId}/budget` },
-    { key: "tasks", label: dp.stepTasksLabel, sub: dp.stepTasksSub, done: setup.hasTasks, action: seedTasks },
-    { key: "guests", label: dp.stepGuestsLabel, sub: dp.stepGuestsSub, done: setup.hasGuests, href: "/guests" },
-    { key: "vendors", label: dp.stepVendorsLabel, sub: dp.stepVendorsSub, done: setup.hasVendors, href: "/dream-team" },
-    { key: "draaiboek", label: dp.stepDraaiboekLabel, sub: dp.stepDraaiboekSub, done: setup.hasDraaiboek, href: "/draaiboek" },
-  ];
-
-  const doneCount = steps.filter((s) => s.done).length;
-  if (doneCount === steps.length) return null;
-
-  return (
-    <section className="mb-8">
-      <div className="flex items-baseline justify-between mb-2 gap-3 flex-wrap">
-        <h2 className="dash-section-title">{dp.preparationTitle}</h2>
-        <span className="text-sm" style={{ color: "var(--muted)" }}>
-          {dp.startedOfTotal.split("{done}")[0]}
-          <strong style={{ color: "var(--foreground)" }}>{doneCount}</strong>
-          {dp.startedOfTotal.split("{done}")[1].replace("{total}", String(steps.length))}
-        </span>
-      </div>
-      <div className="h-1 rounded-full overflow-hidden mb-1" style={{ background: "var(--border)" }}>
-        <div className="h-full rounded-full" style={{ width: `${(doneCount / steps.length) * 100}%`, background: "var(--gold)", transition: "width 500ms var(--ease-out)" }} />
-      </div>
-      <div style={{ borderBottom: "1px solid var(--border)" }}>
-        {steps.map((step) => {
-          const inner = (
-            <>
-              <span
-                className="flex items-center justify-center flex-shrink-0"
-                style={{ width: "20px", height: "20px", borderRadius: "50%", border: step.done ? "none" : "1.5px solid var(--border)", background: step.done ? "var(--gold)" : "transparent" }}
-              >
-                {step.done && <Check className="w-3 h-3" style={{ color: "var(--ink)" }} />}
-              </span>
-              <span className="flex-1 min-w-0">
-                <span className="block text-sm" style={{ fontWeight: step.done ? 500 : 600, color: step.done ? "var(--muted-light)" : "var(--foreground)" }}>
-                  {step.label}
-                </span>
-                {!step.done && (
-                  <span className="block text-xs mt-0.5" style={{ color: "var(--muted)" }}>{step.sub}</span>
-                )}
-              </span>
-              {!step.done && (
-                <span className="flex-shrink-0 text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>
-                  {step.action ? (seeding ? dp.seeding : dp.prepareBtn) : "→"}
-                </span>
-              )}
-            </>
-          );
-
-          if (step.done) {
-            return <div key={step.key} className="dash-row">{inner}</div>;
-          }
-          if (step.action) {
-            return (
-              <button key={step.key} onClick={step.action} disabled={seeding} className="dash-row w-full text-left" style={{ background: "none", border: "none", borderBottom: "1px solid var(--border)", cursor: "pointer" }}>
-                {inner}
-              </button>
-            );
-          }
-          return (
-            <Link key={step.key} href={step.href!} className="dash-row">
-              {inner}
-            </Link>
-          );
-        })}
-      </div>
-    </section>
   );
 }

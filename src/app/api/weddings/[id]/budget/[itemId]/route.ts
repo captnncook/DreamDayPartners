@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/session";
-import { canAccessWedding } from "@/lib/wedding-access";
+import { getSession, isSessionRequestAllowed } from "@/lib/session";
+import { budgetItemInput, budgetItemsWhere, budgetItemVendor, weddingBudgetAccess } from "@/lib/wedding-budget";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 type Params = { params: Promise<{ id: string; itemId: string }> };
@@ -9,37 +9,33 @@ type Params = { params: Promise<{ id: string; itemId: string }> };
 async function PATCHImpl(req: NextRequest, { params }: Params) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
+  if (!isSessionRequestAllowed(req)) return Response.json({ error: "Geen toegang" }, { status: 403 });
 
   const { id, itemId } = await params;
-  if (!(await canAccessWedding(user, id, "team"))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
-  const scope = { id: itemId, budget: { weddingId: id } };
-  if (!(await prisma.budgetItem.findFirst({ where: scope, select: { id: true } }))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
-  const body = await req.json();
+  const access = await weddingBudgetAccess(user, id);
+  if (!access) return Response.json({ error: "Niet gevonden" }, { status: 404 });
+  const scope = { id: itemId, budget: { weddingId: id }, AND: [budgetItemsWhere(access)] };
+  if (!(await prisma.budgetItem.findFirst({ where: scope, select: { id: true } }))) {
+    return Response.json({ error: "Niet gevonden" }, { status: 404 });
+  }
+  const data = await budgetItemInput(await req.json(), user, id, access);
+  if (!data) return Response.json({ error: "Controleer de gegevens van deze budgetpost." }, { status: 400 });
 
-  const item = await prisma.budgetItem.update({
-    where: scope,
-    data: {
-      ...(body.payStatus !== undefined && { payStatus: body.payStatus }),
-      ...(body.description !== undefined && { description: body.description }),
-      ...(body.estimated !== undefined && { estimated: body.estimated }),
-      ...(body.actual !== undefined && { actual: body.actual }),
-    },
-    include: { vendor: true },
-  });
-
-  return NextResponse.json({ item });
+  const item = await prisma.budgetItem.update({ where: scope, data, include: budgetItemVendor });
+  return Response.json({ item });
 }
 
-async function DELETEImpl(_req: NextRequest, { params }: Params) {
+async function DELETEImpl(req: NextRequest, { params }: Params) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
+  if (!isSessionRequestAllowed(req)) return Response.json({ error: "Geen toegang" }, { status: 403 });
 
   const { id, itemId } = await params;
-  if (!(await canAccessWedding(user, id, "team"))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
-  const scope = { id: itemId, budget: { weddingId: id } };
-  if (!(await prisma.budgetItem.findFirst({ where: scope, select: { id: true } }))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
-  await prisma.budgetItem.delete({ where: scope });
-  return NextResponse.json({ ok: true });
+  const access = await weddingBudgetAccess(user, id);
+  if (!access) return Response.json({ error: "Niet gevonden" }, { status: 404 });
+  const deleted = await prisma.budgetItem.deleteMany({ where: { id: itemId, budget: { weddingId: id }, ...budgetItemsWhere(access) } });
+  if (!deleted.count) return Response.json({ error: "Niet gevonden" }, { status: 404 });
+  return Response.json({ ok: true });
 }
 
 export const PATCH = withErrorLogging(PATCHImpl);

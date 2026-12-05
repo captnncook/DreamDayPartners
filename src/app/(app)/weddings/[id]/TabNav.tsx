@@ -11,9 +11,9 @@ export default function TabNav({ id, isVendor = false, hideTeamTab = false, over
 
   const tabs = [
     { href: overviewHref,              label: tb.overview,   always: true },
-    { href: `/weddings/${id}/tasks`,     label: tb.tasks,      always: false },
+    { href: `/weddings/${id}/tasks`,     label: tb.tasks,      always: true },
     { href: `/weddings/${id}/guests`,    label: tb.guests,     always: false },
-    { href: `/weddings/${id}/budget`,    label: tb.budget,     always: false },
+    { href: `/weddings/${id}/budget`,    label: tb.budget,     always: true },
     { href: `/weddings/${id}/draaiboek`, label: tb.draaiboek,  always: true },
     { href: `/weddings/${id}/vendors`,   label: tb.vendors,    always: false },
     { href: `/weddings/${id}/team`,      label: tb.team,       always: !hideTeamTab },
