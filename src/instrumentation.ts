@@ -44,6 +44,11 @@ export async function register() {
       `CREATE UNIQUE INDEX IF NOT EXISTS "users_calendarToken_key" ON "users" ("calendarToken")`,
       `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "premiumWeddingLimit" INTEGER`,
 
+      `ALTER TABLE "weddings" ADD COLUMN IF NOT EXISTS "hiddenVendorCategories" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[]`,
+      `ALTER TABLE "guests" ADD COLUMN IF NOT EXISTS "groupId" TEXT`,
+      `ALTER TABLE "guests" ADD COLUMN IF NOT EXISTS "groupName" TEXT`,
+      `ALTER TABLE "guests" ADD COLUMN IF NOT EXISTS "groupType" TEXT`,
+      `ALTER TABLE "guests" ADD COLUMN IF NOT EXISTS "registrationKey" TEXT`,
       `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "vendorTaskTemplates" JSONB`,
       `ALTER TABLE "tasks" ADD COLUMN IF NOT EXISTS "vendorBookingId" TEXT`,
       `ALTER TABLE "tasks" ADD COLUMN IF NOT EXISTS "sourceFieldKey" TEXT`,

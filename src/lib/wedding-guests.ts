@@ -6,7 +6,7 @@ type GuestAction = "read" | "write" | "export";
 
 export const guestListSelect = {
   id: true, name: true, email: true, phone: true, side: true, rsvpStatus: true,
-  dietary: true, allergies: true, plusOne: true, isChild: true, tableId: true,
+  dietary: true, allergies: true, plusOne: true, isChild: true, tableId: true, groupName: true, groupType: true, groupId: true,
   seatingTable: { select: { id: true, label: true } },
 } satisfies Prisma.GuestSelect;
 

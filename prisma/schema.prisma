@@ -164,6 +164,8 @@ model Wedding {
   vendorReviews   VendorReview[]
   teamInvites     WeddingTeamInvite[]
 
+  hiddenVendorCategories String[] @default([])
+
   @@map("weddings")
 }
 
@@ -469,6 +471,11 @@ model Guest {
   tableId    String?
   rsvpToken  String   @unique @default(uuid())
   createdAt  DateTime @default(now())
+
+  groupId String?
+  groupName String?
+  groupType String?
+  registrationKey String?
 
   wedding      Wedding       @relation(fields: [weddingId], references: [id], onDelete: Cascade)
   seatingTable SeatingTable? @relation(fields: [tableId], references: [id])

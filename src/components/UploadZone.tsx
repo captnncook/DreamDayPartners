@@ -1,0 +1,137 @@
+"use client";
+
+import { Check, Upload } from "lucide-react";
+import { useId, useRef, useState } from "react";
+
+type UploadState = { total: number; completed: number; percent: number; busy: boolean; errors: string[] };
+
+export function uploadForm<T>(endpoint: string, form: FormData, onProgress: (progress: number) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", endpoint);
+    xhr.responseType = "json";
+    xhr.timeout = 120000;
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable) onProgress(Math.min(99, Math.floor(event.loaded / event.total * 100)));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300 && xhr.response) resolve(xhr.response);
+      else reject(new Error(xhr.response?.error || "Upload mislukt."));
+    };
+    xhr.onerror = xhr.ontimeout = xhr.onabort = () => reject(new Error("De verbinding is onderbroken."));
+    xhr.send(form);
+  });
+}
+
+export function useFileUpload() {
+  const [state, setState] = useState<UploadState>();
+  const running = useRef(false);
+
+  async function run<T>(files: File[], send: (file: File, progress: (value: number) => void) => Promise<T>,
+    store: (values: T[]) => void | Promise<void>) {
+    if (!files.length || running.current) return false;
+    running.current = true;
+    const total = files.length;
+    const results: T[] = [];
+    const errors: string[] = [];
+    setState({ total, completed: 0, percent: 0, busy: true, errors: [] });
+    try {
+      for (const file of files) {
+        try {
+          results.push(await send(file, percent => setState(current => current && { ...current, percent })));
+          setState(current => current && { ...current, completed: results.length });
+        } catch (error) {
+          errors.push(`${file.name} · ${error instanceof Error ? error.message : "Upload mislukt."}`);
+        }
+      }
+      if (results.length) await store(results);
+    } catch (error) {
+      results.length = 0;
+      errors.push(error instanceof Error ? error.message : "De bestanden konden niet worden opgeslagen.");
+    } finally {
+      running.current = false;
+      setState({ total, completed: results.length, percent: results.length ? 100 : 0, busy: false, errors });
+    }
+    return errors.length === 0;
+  }
+  return { state, run };
+}
+
+export function UploadFeedback({ state }: { state?: UploadState }) {
+  if (!state) return null;
+  const { busy, errors, total, completed, percent } = state;
+  return (
+    <div className="space-y-2" aria-live="polite">
+      <div className="ddp-upload-status" data-status={busy ? "busy" : errors.length ? "error" : "done"}>
+        {busy ? <span>{total === 1 ? `${percent}%` : `${completed}/${total}`}</span>
+          : errors.length ? <span>{completed}/{total} geüpload</span>
+            : <><Check size={18} aria-hidden="true" /><span>{total === 1 ? "Geüpload" : `${total}/${total} geüpload`}</span></>}
+        {busy && <progress aria-label="Uploadvoortgang" max={100} value={total === 1 ? percent : completed / total * 100} />}
+      </div>
+      {errors.map((error, index) => <p key={index} className="text-sm text-danger">{error}</p>)}
+    </div>
+  );
+}
+
+export default function UploadZone({ onFiles, accept, label, disabled, multiple = true, selection = [], state }: {
+  onFiles: (files: File[]) => void;
+  accept: string;
+  label: string;
+  disabled?: boolean;
+  multiple?: boolean;
+  selection?: File[];
+  state?: UploadState;
+}) {
+  const id = useId();
+  const depth = useRef(0);
+  const [dragging, setDragging] = useState(false);
+  const [error, setError] = useState("");
+  const busy = disabled || state?.busy;
+  const matches = (file: File) => accept.split(",").some(pattern => {
+    const type = pattern.trim().toLowerCase();
+    return type.startsWith(".") ? file.name.toLowerCase().endsWith(type) :
+      type.endsWith("/*") ? file.type.toLowerCase().startsWith(type.slice(0, -1)) : type === file.type.toLowerCase();
+  });
+  function select(files: File[]) {
+    if (busy || !files.length) return;
+    if ((!multiple && files.length > 1) || files.length > 30 || files.some(file => !matches(file) || !file.size || file.size > 50 * 1024 * 1024)) {
+      setError(multiple ? "Kies maximaal 30 ondersteunde bestanden van maximaal 50 MB per bestand." : "Kies één ondersteund bestand van maximaal 50 MB.");
+      return;
+    }
+    setError("");
+    onFiles(files);
+  }
+
+  return (
+    <div className="grid gap-2 min-w-0">
+      <div className="ddp-upload-zone" data-dragging={dragging}
+        onDragEnter={event => {
+          if (!event.dataTransfer.types.includes("Files")) return;
+          event.preventDefault();
+          depth.current++;
+          if (!busy) setDragging(true);
+        }}
+        onDragOver={event => {
+          if (!event.dataTransfer.types.includes("Files")) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = busy ? "none" : "copy";
+        }}
+        onDragLeave={() => { depth.current = Math.max(0, depth.current - 1); if (!depth.current) setDragging(false); }}
+        onDrop={event => {
+          event.preventDefault();
+          depth.current = 0;
+          setDragging(false);
+          select(Array.from(event.dataTransfer.files));
+        }}>
+        <Upload size={19} aria-hidden="true" />
+        <p>{dragging ? "Laat los om bestanden te selecteren" : "Sleep bestanden naar dit venster"}</p>
+        <input id={id} type="file" className="sr-only peer" accept={accept} multiple={multiple} disabled={busy}
+          onChange={event => { select(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
+        <label htmlFor={id} className="ddp-btn-secondary cursor-pointer peer-focus-visible:outline" aria-disabled={busy}>{label}</label>
+        {selection.length > 0 && <p className="text-sm break-all">{selection.length === 1 ? selection[0].name : `${selection.length} bestanden geselecteerd`}</p>}
+      </div>
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      <UploadFeedback state={state} />
+    </div>
+  );
+}

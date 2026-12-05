@@ -1,11 +1,12 @@
 "use client";
 
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { Palette, ClipboardList, Receipt, FileSignature, FolderOpen, Image as ImageIcon, FileText, File, Upload, X, AlertCircle } from "lucide-react";
+import { Palette, ClipboardList, Receipt, FileSignature, FolderOpen, Image as ImageIcon, FileText, File, X } from "lucide-react";
 import { SkeletonCard } from "@/components/Skeleton";
+import UploadZone, { useFileUpload, uploadForm, UploadFeedback } from "@/components/UploadZone";
 import { useLang } from "@/components/LangProvider";
 
 type Document = {
@@ -55,12 +56,9 @@ export default function FilesPage() {
   const [activeCategory, setActiveCategory] = useState("all");
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
   const [showUpload, setShowUpload] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadError, setUploadError] = useState("");
+  const upload = useFileUpload();
   const [form, setForm] = useState({ name: "", category: "inspiratie" });
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selected, setSelected] = useState<File[]>([]);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/weddings/${id}/files`);
@@ -71,48 +69,24 @@ export default function FilesPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  function handleFileSelect(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setSelectedFile(file);
-    if (!form.name) setForm((p) => ({ ...p, name: file.name.replace(/\.[^.]+$/, "") }));
-  }
-
-  async function handleUpload(e: React.FormEvent) {
-    e.preventDefault();
-    if (!selectedFile) return;
-    setUploading(true);
-    setUploadError("");
-    setUploadProgress(10);
-
-    const formData = new FormData();
-    formData.append("file", selectedFile);
-    formData.append("name", form.name || selectedFile.name);
-    formData.append("category", form.category);
-
-    setUploadProgress(40);
-
-    try {
-      const res = await fetch(`/api/weddings/${id}/files`, {
-        method: "POST",
-        body: formData,
-      });
-      setUploadProgress(90);
-      const data = await res.json();
-      if (data.document) {
-        setDocuments((prev) => [data.document, ...prev]);
-        setForm({ name: "", category: "inspiratie" });
-        setSelectedFile(null);
-        setShowUpload(false);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-      } else {
-        setUploadError(data.error ?? tf.uploadFailed);
-      }
-    } catch {
-      setUploadError(tf.networkError);
-    } finally {
-      setUploadProgress(100);
-      setTimeout(() => { setUploading(false); setUploadProgress(0); }, 500);
+  async function handleUpload(event: React.FormEvent) {
+    event.preventDefault();
+    let saved = 0;
+    const success = await upload.run(selected, async (file, progress) => {
+      const body = new FormData();
+      body.set("file", file);
+      body.set("category", form.category);
+      if (selected.length === 1 && form.name.trim()) body.set("name", form.name.trim());
+      const result = await uploadForm<{ document: Document }>(`/api/weddings/${id}/files`, body, progress);
+      return result.document;
+    }, documents => {
+      saved = documents.length;
+      setDocuments(current => [...documents, ...current]);
+    });
+    if (saved) setSelected([]);
+    if (success) {
+      setForm({ name: "", category: "inspiratie" });
+      setShowUpload(false);
     }
   }
 
@@ -154,105 +128,31 @@ export default function FilesPage() {
               {tf.subtitle}
             </p>
           </div>
-          <button onClick={() => setShowUpload(!showUpload)} className="ddp-btn-primary">
+          <button disabled={upload.state?.busy} onClick={() => setShowUpload(!showUpload)} className="ddp-btn-primary">
             {showUpload ? tf.cancel : tf.addFile}
           </button>
         </div>
       </div>
 
       {/* Upload form */}
-      {showUpload && (
-        <form onSubmit={handleUpload} className="ddp-card mb-6">
-          <h3 className="font-semibold mb-4">{tf.uploadFormTitle}</h3>
-
-          {/* File drop zone */}
-          <div
-            className="border-2 border-dashed rounded-xl p-8 text-center mb-4 cursor-pointer transition-colors"
-            style={{ borderColor: selectedFile ? "var(--primary)" : "var(--border)", background: selectedFile ? "var(--accent)" : undefined }}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              className="hidden"
-              accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
-              onChange={handleFileSelect}
-            />
-            {selectedFile ? (
-              <div>
-                <div className="flex justify-center mb-2"><FileIcon mimeType={selectedFile.type} className="w-10 h-10" style={{ color: "var(--primary)" }} /></div>
-                <div className="font-medium text-sm">{selectedFile.name}</div>
-                <div className="text-xs mt-1" style={{ color: "var(--muted)" }}>{formatSize(selectedFile.size)}</div>
-              </div>
-            ) : (
-              <div>
-                <div className="flex justify-center mb-2"><Upload className="w-10 h-10" style={{ color: "var(--muted-light)" }} /></div>
-                <div className="text-sm font-medium">{tf.dropSelected}</div>
-                <div className="text-xs mt-1" style={{ color: "var(--muted)" }}>
-                  {tf.dropHint}
-                </div>
-              </div>
-            )}
+      {showUpload ? (
+        <form onSubmit={handleUpload} className="ddp-card mb-6 grid gap-4">
+          <h3 className="dash-section-title">{tf.uploadFormTitle}</h3>
+          <UploadZone accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.odt,.ods" label="Bestanden kiezen" selection={selected}
+            onFiles={files => { setSelected(files); setForm(current => ({ ...current, name: "" })); }} state={upload.state} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            {selected.length === 1 && <label className="text-sm">{tf.nameLabel}
+              <input value={form.name} onChange={event => setForm(current => ({ ...current, name: event.target.value }))} placeholder={selected[0].name} className="ddp-input" />
+            </label>}
+            <label className="text-sm">{tf.categoryLabel}
+              <select value={form.category} onChange={event => setForm(current => ({ ...current, category: event.target.value }))} className="ddp-select">
+                {CATEGORIES.filter(category => category.value !== "all").map(category => <option key={category.value} value={category.value}>{category.label}</option>)}
+              </select>
+            </label>
           </div>
-
-          {selectedFile && (
-            <div className="grid grid-cols-2 gap-4 mb-4">
-              <div>
-                <label className="block text-xs font-medium mb-1">{tf.nameLabel}</label>
-                <input
-                  value={form.name}
-                  onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-                  placeholder={tf.namePlaceholder}
-                  className="w-full border rounded-lg px-3 py-2 text-sm"
-                  style={{ borderColor: "var(--border)" }}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium mb-1">{tf.categoryLabel}</label>
-                <select
-                  value={form.category}
-                  onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}
-                  className="w-full border rounded-lg px-3 py-2 text-sm"
-                  style={{ borderColor: "var(--border)" }}
-                >
-                  {CATEGORIES.filter((c) => c.value !== "all").map((c) => (
-                    <option key={c.value} value={c.value}>{c.label}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          )}
-
-          {/* Progress bar */}
-          {uploading && (
-            <div className="mb-4">
-              <div className="h-1.5 rounded-full overflow-hidden" style={{ background: "var(--border)" }}>
-                <div
-                  className="h-full rounded-full"
-                  style={{ width: `${uploadProgress}%`, background: "var(--primary)", transition: "width 300ms var(--ease-out)" }}
-                />
-              </div>
-              <div className="text-xs mt-1 text-center" style={{ color: "var(--muted)" }}>
-                {tf.uploadingToR2}
-              </div>
-            </div>
-          )}
-
-          {uploadError && (
-            <div className="mb-4 p-3 rounded-lg text-sm flex items-center gap-2" style={{ background: "var(--danger-bg)", color: "var(--danger)" }}>
-              <AlertCircle className="w-4 h-4 flex-shrink-0" /> {uploadError}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={!selectedFile || uploading}
-            className="ddp-btn-primary w-full"
-          >
-            {uploading ? tf.uploading : tf.uploadSubmit}
-          </button>
+          <button type="submit" className="ddp-btn-primary justify-self-start" disabled={!selected.length || upload.state?.busy}>{tf.uploadSubmit}</button>
         </form>
-      )}
+      ) : <div className="mb-4"><UploadFeedback state={upload.state} /></div>}
 
       {/* Category filter */}
       <div className="flex gap-2 flex-wrap mb-6">

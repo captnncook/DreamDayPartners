@@ -1,11 +1,12 @@
 "use client";
 
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { Upload, Trash2, Save, Check, Star } from "lucide-react";
+import { Trash2, Save, Check, Star } from "lucide-react";
+import UploadZone, { uploadForm, useFileUpload } from "@/components/UploadZone";
 import ShieldPhotoCropper from "@/components/ShieldPhotoCropper";
 import { useLang } from "@/components/LangProvider";
 import { getVendorProfileSection, type ProfileField } from "@/lib/vendorProfileSections";
@@ -344,9 +345,6 @@ function VendorEditPage() {
   const tv = t.vendorProfile;
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const coverInputRef = useRef<HTMLInputElement>(null);
-  const emblemInputRef = useRef<HTMLInputElement>(null);
-  const galleryInputRef = useRef<HTMLInputElement>(null);
 
   const searchParams = useSearchParams();
   const upgradeStatus = searchParams.get("upgrade");
@@ -388,11 +386,11 @@ function VendorEditPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [uploadingCover, setUploadingCover] = useState(false);
-  const [uploadingEmblem, setUploadingEmblem] = useState(false);
+  const coverUpload = useFileUpload();
+  const emblemUpload = useFileUpload();
   const [emblemCropFile, setEmblemCropFile] = useState<File | null>(null);
   const [emblemUrl, setEmblemUrl] = useState<string | null>(null);
-  const [uploadingGallery, setUploadingGallery] = useState(false);
+  const galleryUpload = useFileUpload();
   const [error, setError] = useState("");
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteSent, setDeleteSent] = useState(false);
@@ -567,29 +565,16 @@ function VendorEditPage() {
     });
   }
 
-  async function handleCoverUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingCover(true);
-    setError("");
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch(`/api/catalogus/${id}/cover-photo`, { method: "POST", body: fd });
-      let data: Record<string, unknown> = {};
-      try { data = await res.json(); } catch { /* non-JSON */ }
-      if (!res.ok) {
-        setError((data.error as string) ?? tv.uploadFailed.replace("{status}", String(res.status)));
-      } else {
-        setCoverUrl(data.url as string);
-        setCoverKey(data.key as string);
-      }
-    } catch {
-      setError(tv.uploadConnectionError);
-    } finally {
-      setUploadingCover(false);
-      if (coverInputRef.current) coverInputRef.current.value = "";
-    }
+  function photoForm(file: File) {
+    const body = new FormData();
+    body.set("file", file);
+    return body;
+  }
+
+  function handleCoverUpload(files: File[]) {
+    void coverUpload.run(files, (file, progress) =>
+      uploadForm<{ url: string; key: string }>(`/api/catalogus/${id}/cover-photo`, photoForm(file), progress),
+    ([photo]) => { setCoverUrl(photo.url); setCoverKey(photo.key); });
   }
 
   async function handleDeleteCover() {
@@ -598,39 +583,12 @@ function VendorEditPage() {
     void coverKey;
   }
 
-  function handleEmblemFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setEmblemCropFile(file);
-  }
-
-  async function uploadEmblemFile(file: File) {
-    setUploadingEmblem(true);
-    setError("");
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch(`/api/catalogus/${id}/emblem-photo`, { method: "POST", body: fd });
-      let data: Record<string, unknown> = {};
-      try { data = await res.json(); } catch { /* non-JSON */ }
-      if (!res.ok) setError((data.error as string) ?? tv.uploadFailed.replace("{status}", String(res.status)));
-      else setEmblemUrl(data.url as string);
-    } catch {
-      setError(tv.uploadConnectionError);
-    } finally {
-      setUploadingEmblem(false);
-      if (emblemInputRef.current) emblemInputRef.current.value = "";
-    }
-  }
-
   function handleEmblemCropped(blob: Blob) {
     setEmblemCropFile(null);
-    void uploadEmblemFile(new File([blob], "embleem.jpg", { type: "image/jpeg" }));
-  }
-
-  function handleEmblemCropCancel() {
-    setEmblemCropFile(null);
-    if (emblemInputRef.current) emblemInputRef.current.value = "";
+    const file = new File([blob], "embleem.jpg", { type: "image/jpeg" });
+    void emblemUpload.run([file], (file, progress) =>
+      uploadForm<{ url: string }>(`/api/catalogus/${id}/emblem-photo`, photoForm(file), progress),
+    ([photo]) => setEmblemUrl(photo.url));
   }
 
   async function handleDeleteEmblem() {
@@ -638,29 +596,13 @@ function VendorEditPage() {
     if (res.ok) setEmblemUrl(null);
   }
 
-  async function handleGalleryUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingGallery(true);
-    setError("");
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await fetch(`/api/catalogus/${id}/photos`, { method: "POST", body: fd });
-      let data: Record<string, unknown> = {};
-      try { data = await res.json(); } catch { /* non-JSON */ }
-      if (!res.ok) {
-        setError((data.error as string) ?? tv.uploadFailed.replace("{status}", String(res.status)));
-      } else {
-        setPhotoUrls((data.photos as string[]) ?? []);
-        setPhotoKeys((data.keys as string[]) ?? []);
-      }
-    } catch {
-      setError(tv.uploadConnectionError);
-    } finally {
-      setUploadingGallery(false);
-      if (galleryInputRef.current) galleryInputRef.current.value = "";
-    }
+  function handleGalleryUpload(files: File[]) {
+    void galleryUpload.run(files, (file, progress) =>
+      uploadForm<{ photos: string[]; keys: string[] }>(`/api/catalogus/${id}/photos`, photoForm(file), progress),
+    results => {
+      const latest = results.at(-1);
+      if (latest) { setPhotoUrls(latest.photos); setPhotoKeys(latest.keys); }
+    });
   }
 
   async function handleDeletePhoto(key: string, idx: number) {
@@ -889,33 +831,10 @@ function VendorEditPage() {
               >
                 <Trash2 className="w-3.5 h-3.5" style={{ color: "white" }} />
               </button>
-              <button
-                onClick={() => coverInputRef.current?.click()}
-                style={{
-                  position: "absolute", bottom: "8px", right: "8px",
-                  background: "rgba(0,0,0,0.65)", border: "none", borderRadius: "8px",
-                  padding: "5px 10px", cursor: "pointer", color: "white", fontSize: "var(--text-sm)", fontWeight: 600,
-                }}
-              >
-                {tv.replace}
-              </button>
             </div>
-          ) : (
-            <button
-              onClick={() => coverInputRef.current?.click()}
-              disabled={uploadingCover}
-              style={{
-                width: "280px", aspectRatio: "4/3",
-                border: "2px dashed rgba(0,0,0,0.15)", borderRadius: "12px",
-                display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-                gap: "var(--space-3)", cursor: "pointer", background: "none", color: "var(--muted)", fontSize: "var(--text-base)",
-              }}
-            >
-              <Upload className="w-5 h-5" />
-              {uploadingCover ? tv.uploading : tv.addCover}
-            </button>
-          )}
-          <input ref={coverInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleCoverUpload} />
+          ) : null}
+          <UploadZone accept="image/*" label={coverUrl ? tv.replace : tv.addCover} multiple={false}
+            onFiles={handleCoverUpload} state={coverUpload.state} />
           <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)", marginTop: "var(--space-5)" }}>{tv.maxSizeCover}</p>
         </section>
 
@@ -944,11 +863,8 @@ function VendorEditPage() {
               </svg>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", paddingTop: "0.5rem" }}>
-              <button onClick={() => emblemInputRef.current?.click()} disabled={uploadingEmblem}
-                style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "var(--ink)", color: "white", border: "none", borderRadius: "8px", padding: "0.5rem 1rem", cursor: "pointer", fontWeight: 600, fontSize: "var(--text-base)" }}>
-                <Upload className="w-4 h-4" />
-                {uploadingEmblem ? tv.uploading : emblemUrl ? tv.replace : tv.uploadPhoto}
-              </button>
+              <UploadZone accept="image/*" label={emblemUrl ? tv.replace : tv.uploadPhoto} multiple={false}
+                disabled={Boolean(emblemCropFile)} onFiles={([file]) => setEmblemCropFile(file)} state={emblemUpload.state} />
               {emblemUrl && (
                 <button onClick={handleDeleteEmblem}
                   style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "none", color: "var(--danger)", border: "1px solid var(--border)", borderRadius: "8px", padding: "0.5rem 1rem", cursor: "pointer", fontSize: "var(--text-base)" }}>
@@ -958,9 +874,9 @@ function VendorEditPage() {
               <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>{tv.maxSizeCover}</p>
             </div>
           </div>
-          <input ref={emblemInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleEmblemFileSelected} />
+
           {emblemCropFile && (
-            <ShieldPhotoCropper file={emblemCropFile} onCancel={handleEmblemCropCancel} onCropped={handleEmblemCropped} />
+            <ShieldPhotoCropper file={emblemCropFile} onCancel={() => setEmblemCropFile(null)} onCropped={handleEmblemCropped} />
           )}
         </section>
 
@@ -988,23 +904,9 @@ function VendorEditPage() {
               </div>
             ))}
 
-            {photoUrls.length < 12 && (
-              <button
-                onClick={() => galleryInputRef.current?.click()}
-                disabled={uploadingGallery}
-                style={{
-                  aspectRatio: "4/3", border: "2px dashed rgba(0,0,0,0.15)", borderRadius: "10px",
-                  display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-                  gap: "var(--space-3)", cursor: "pointer", background: "none", color: "var(--muted)", fontSize: "var(--text-base)",
-                }}
-              >
-                <Upload className="w-5 h-5" />
-                {uploadingGallery ? tv.uploading : tv.addPhoto}
-              </button>
-            )}
           </div>
-
-          <input ref={galleryInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleGalleryUpload} />
+          <UploadZone accept="image/*" label={tv.addPhoto} disabled={photoUrls.length >= 12}
+            onFiles={handleGalleryUpload} state={galleryUpload.state} />
           <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>{tv.maxPhotos}</p>
         </section>
 

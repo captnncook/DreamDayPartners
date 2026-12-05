@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import { MessageCircle, Pencil, Search, X, ArrowLeft, Send, Check, Calendar } from "lucide-react";
 import ShieldAvatar from "@/components/ShieldAvatar";
 import { formatDateRange } from "@/lib/dateRange";
+import { useMarkDmRead } from "@/lib/dm-read";
 import { useLang } from "@/components/LangProvider";
 
 type BadgedUser = { id: string; name: string; role: string; label?: string; photoUrl?: string | null };
@@ -151,8 +152,11 @@ function ChatPanel({ conversationId, currentUserId, otherUser, onBack }: { conve
         }
         setLoading(false);
       });
-    fetch(`/api/dm/conversations/${conversationId}/read`, { method: "POST" }).catch(() => {});
+
   }, [conversationId]);
+
+  const lastIncomingId = messages.findLast(message => message.senderId !== currentUserId)?.id;
+  useMarkDmRead(conversationId, lastIncomingId);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -311,7 +315,6 @@ export default function DmPage() {
       setConvs(list);
       setRole(meData.user?.role ?? "");
       setCurrentUserId(meData.user?.id ?? "");
-      if (list.length > 0) setActiveConvId(list[0].id);
       setLoading(false);
     }).catch(() => { clearTimeout(timeout); setLoading(false); });
   }, []);
@@ -434,7 +437,7 @@ export default function DmPage() {
             </div>
           </div>
         ) : (
-          <ChatPanel conversationId={activeConvId} currentUserId={currentUserId} otherUser={otherUser} onBack={() => setActiveConvId(null)} />
+          <ChatPanel key={activeConvId} conversationId={activeConvId} currentUserId={currentUserId} otherUser={otherUser} onBack={() => setActiveConvId(null)} />
         )}
       </div>
       </div>

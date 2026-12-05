@@ -1,11 +1,12 @@
 "use client";
 
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { X, Upload } from "lucide-react";
+import { X } from "lucide-react";
 import { SkeletonCard } from "@/components/Skeleton";
+import GuestImport from "@/components/GuestImport";
 import InfoTip from "@/components/InfoTip";
 import { useLang } from "@/components/LangProvider";
 
@@ -15,6 +16,7 @@ type Guest = {
   email?: string;
   phone?: string;
   side: string;
+  groupName?: string | null;
   rsvpStatus: string;
   dietary?: string;
   allergies?: string;
@@ -32,7 +34,8 @@ export default function GuestsPage() {
   const RSVP_LABELS: Record<string, string> = {
     confirmed: tg.rsvp.confirmed, declined: tg.rsvp.declined, invited: tg.rsvp.invited, no_response: tg.rsvp.no_response,
   };
-  const SIDE_LABELS: Record<string, string> = { bride: tg.sidePartner1, groom: tg.sidePartner2, both: tg.sideBoth };
+  const [partnerNames, setPartnerNames] = useState<(string | null)[]>([]);
+  const SIDE_LABELS: Record<string, string> = { bride: partnerNames[0] || tg.sidePartner1, groom: partnerNames[1] || tg.sidePartner2, both: tg.sideBoth };
   const [canWrite, setCanWrite] = useState(false);
   const [canExport, setCanExport] = useState(false);
   const [guests, setGuests] = useState<Guest[]>([]);
@@ -42,11 +45,9 @@ export default function GuestsPage() {
   const [filterRsvp, setFilterRsvp] = useState("all");
   const [form, setForm] = useState(EMPTY_GUEST_FORM);
   const [saving, setSaving] = useState(false);
-  const [csvImporting, setCsvImporting] = useState(false);
   const [rsvpToken, setRsvpToken] = useState<string | null>(null);
   const [rsvpCopied, setRsvpCopied] = useState(false);
   const [copiedGuest, setCopiedGuest] = useState<string | null>(null);
-  const csvRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/weddings/${id}/guests`);
@@ -55,6 +56,7 @@ export default function GuestsPage() {
     setCanWrite(data.canWrite === true);
     setCanExport(data.canExport === true);
     setRsvpToken(data.rsvpToken ?? null);
+    setPartnerNames(data.partnerNames ?? []);
     setLoading(false);
   }, [id]);
 
@@ -114,100 +116,16 @@ export default function GuestsPage() {
     load();
   }
 
-  // Splitst één CSV-regel in kolommen, met respect voor aanhalingstekens
-  // (zodat een naam of notitie met een komma erin — "Jansen, Marie" — niet
-  // per ongeluk kolommen laat verschuiven).
-  function splitCsvLine(line: string): string[] {
-    const out: string[] = [];
-    let cur = "";
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (inQuotes) {
-        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
-        else if (ch === '"') inQuotes = false;
-        else cur += ch;
-      } else if (ch === '"') inQuotes = true;
-      else if (ch === ",") { out.push(cur); cur = ""; }
-      else cur += ch;
-    }
-    out.push(cur);
-    return out.map(v => v.trim());
-  }
-
-  function normalizeGuestKey(name: string) {
-    return name.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ");
-  }
-
-  async function handleCsvImport(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setCsvImporting(true);
-    const text = await file.text();
-    const lines = text.trim().split(/\r?\n/);
-    const header = splitCsvLine(lines[0]).map(h => h.toLowerCase());
-    // Zoekt een kolom op een van de gegeven trefwoorden als SUBSTRING i.p.v.
-    // een exacte kolomnaam — "Dieetwensen"/"Allergieën"/"Allergieen" werden
-    // voorheen stil genegeerd omdat alleen de kale woorden "dieet"/"allergie"
-    // exact herkend werden.
-    const colByKeywords = (row: string[], keywords: string[]) => {
-      const i = header.findIndex(h => keywords.some(k => h.includes(k)));
-      return i >= 0 ? (row[i] ?? "") : "";
-    };
-    const rows = lines.slice(1).filter(l => l.trim()).map(splitCsvLine);
-
-    // Dedupliceren tegen zowel de al bestaande gastenlijst als tegen andere
-    // rijen in dezelfde import — anders levert twee keer per ongeluk
-    // hetzelfde bestand importeren stilzwijgend dubbele gasten op.
-    const existingKeys = new Set(guests.map(g => normalizeGuestKey(g.name)));
-    const existingEmails = new Set(guests.filter(g => g.email).map(g => g.email!.toLowerCase()));
-    const seenInBatch = new Set<string>();
-
-    let imported = 0;
-    const skipped: string[] = [];
-    const duplicates: string[] = [];
-    for (const row of rows) {
-      const name = colByKeywords(row, ["naam", "name"]);
-      if (!name) { skipped.push(tg.csvNoName); continue; }
-      const email = colByKeywords(row, ["email", "e-mail"]) || "";
-      const key = normalizeGuestKey(name);
-      const isDuplicate = existingKeys.has(key) || seenInBatch.has(key) || (email && existingEmails.has(email.toLowerCase()));
-      if (isDuplicate) { duplicates.push(name); continue; }
-      seenInBatch.add(key);
-      const res = await fetch(`/api/weddings/${id}/guests`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          email,
-          phone: colByKeywords(row, ["telefoon", "phone"]) || "",
-          side: colByKeywords(row, ["kant", "side"]) || "both",
-          dietary: colByKeywords(row, ["dieet", "dietary"]) || "",
-          allergies: colByKeywords(row, ["allerg"]) || "",
-          plusOne: false,
-          confirmDuplicate: true,
-        }),
-      });
-      if (res.ok) imported++;
-      else skipped.push(name);
-    }
-    if (csvRef.current) csvRef.current.value = "";
-    setCsvImporting(false);
-    load();
-    const parts = [tg.csvImportedSummary.replace("{n}", String(imported))];
-    if (duplicates.length > 0) parts.push(tg.csvDuplicatesSummary.replace("{n}", String(duplicates.length)).replace("{list}", `${duplicates.slice(0, 10).join(", ")}${duplicates.length > 10 ? "…" : ""}`));
-    if (skipped.length > 0) parts.push(tg.csvSkippedSummary.replace("{n}", String(skipped.length)).replace("{list}", `${skipped.slice(0, 10).join(", ")}${skipped.length > 10 ? "…" : ""}`));
-    void dreamDayDialog(parts.join("\n"), false);
-  }
 
   async function deleteGuest(guestId: string) {
     if (!await dreamDayDialog(tg.confirmDelete)) return;
-    await fetch(`/api/weddings/${id}/guests/${guestId}`, { method: "DELETE" });
-    load();
+    const response = await fetch(`/api/weddings/${id}/guests/${guestId}`, { method: "DELETE" });
+    if (response.ok) void load();
   }
 
   const filtered = guests.filter((g) => {
     const matchSearch = g.name.toLowerCase().includes(search.toLowerCase()) ||
+      (g.groupName?.toLowerCase().includes(search.toLowerCase()) ?? false) ||
       (g.email?.toLowerCase().includes(search.toLowerCase()) ?? false);
     const matchRsvp = filterRsvp === "all" || g.rsvpStatus === filterRsvp;
     return matchSearch && matchRsvp;
@@ -231,16 +149,14 @@ export default function GuestsPage() {
           <div className="flex gap-2">
             {canExport && <a className="ddp-btn-secondary" href={`/api/weddings/${id}/guests/export`}>CSV</a>}
             {canWrite && <>
-            <input ref={csvRef} type="file" accept=".csv" onChange={handleCsvImport} className="hidden" id="csv-import" />
-            <label htmlFor="csv-import" className="ddp-btn-secondary cursor-pointer flex items-center gap-1">
-              <Upload className="w-3.5 h-3.5" />{csvImporting ? tg.csvImporting : tg.csvImport}
-            </label>
             <button onClick={toggleForm} className="ddp-btn-primary">
               {showForm ? tg.cancel : tg.addGuestBtn}
             </button></>}
           </div>
         </div>
       </div>
+
+      {canWrite && <GuestImport weddingId={id} sideNames={[SIDE_LABELS.bride, SIDE_LABELS.groom]} onAdded={load} />}
 
       {rsvpToken && (
         <div className="ddp-card mb-6 flex items-center gap-3 flex-wrap">
@@ -295,8 +211,8 @@ export default function GuestsPage() {
               <select value={form.side} onChange={(e) => setForm((p) => ({ ...p, side: e.target.value }))}
                 className="w-full border rounded-lg px-3 py-2 text-sm" style={{ borderColor: "var(--border)" }}>
                 <option value="both">{tg.sideBoth}</option>
-                <option value="bride">{tg.sidePartner1}</option>
-                <option value="groom">{tg.sidePartner2}</option>
+                <option value="bride">{SIDE_LABELS.bride}</option>
+                <option value="groom">{SIDE_LABELS.groom}</option>
               </select>
             </div>
             <div>
@@ -356,6 +272,7 @@ export default function GuestsPage() {
                     </div>
                     <div>
                       <div className="text-sm font-medium">{guest.name}</div>
+                      {guest.groupName && <span className="block text-xs text-muted">{guest.groupName}</span>}
                       <div className="flex gap-1.5">
                         {guest.isChild && <span className="text-xs" style={{ color: "var(--muted)" }}>{tg.childTag}</span>}
                         {guest.plusOne && <span className="text-xs" style={{ color: "var(--muted)" }}>{tg.plusOneTag}</span>}

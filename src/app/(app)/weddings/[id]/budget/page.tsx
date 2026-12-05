@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { X, Pencil, Paperclip } from "lucide-react";
 import { SkeletonCard, SkeletonBlock } from "@/components/Skeleton";
+import UploadZone, { useFileUpload, uploadForm, UploadFeedback } from "@/components/UploadZone";
 import { useLang } from "@/components/LangProvider";
 
 type BudgetItem = {
@@ -89,6 +90,7 @@ export default function BudgetPage() {
   const [form, setForm] = useState(emptyItem);
   const [editing, setEditing] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
+  const invoiceUpload = useFileUpload();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const endpoint = `/api/weddings/${id}/budget`;
@@ -175,17 +177,20 @@ export default function BudgetPage() {
     try {
       let invoiceDocumentId = form.invoiceDocumentId;
       if (file) {
-        const upload = new FormData();
-        upload.set("file", file);
-        upload.set("category", "factuur");
-        if (vendorBookingId) upload.set("vendorBookingId", vendorBookingId);
-        const response = await fetch(`/api/weddings/${id}/files`, { method: "POST", body: upload });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error ?? "De factuur kon niet worden geüpload.");
-        invoiceDocumentId = data.document.id;
-        setInvoiceOptions(current => [...current, data.document]);
-        setForm(current => ({ ...current, invoiceDocumentId, invoiceUrl: "" }));
-        setFile(null);
+        const uploaded = await invoiceUpload.run([file], async (item, onProgress) => {
+          const body = new FormData();
+          body.set("file", item);
+          body.set("category", "factuur");
+          if (vendorBookingId) body.set("vendorBookingId", vendorBookingId);
+          const data = await uploadForm<{ document: { id: string; name: string } }>(`/api/weddings/${id}/files`, body, onProgress);
+          return data.document;
+        }, ([document]) => {
+          invoiceDocumentId = document.id;
+          setInvoiceOptions(current => [...current, document]);
+          setForm(current => ({ ...current, invoiceDocumentId, invoiceUrl: "" }));
+          setFile(null);
+        });
+        if (!uploaded) throw new Error("De factuur kon niet worden geüpload.");
       }
 
       const response = await fetch(editing ? `${endpoint}/${editing}` : endpoint, {
@@ -349,9 +354,8 @@ export default function BudgetPage() {
                 </select>
               </label>
             )}
-            <label className="grid gap-1 text-sm">Factuur uploaden
-              <input type="file" accept=".pdf,.doc,.docx,.odt" className="ddp-input" onChange={event => setFile(event.target.files?.[0] ?? null)} />
-            </label>
+            <UploadZone accept=".pdf,.doc,.docx,.odt" label="Factuur kiezen" disabled={saving} multiple={false}
+              selection={file ? [file] : []} onFiles={([file]) => setFile(file)} state={invoiceUpload.state} />
             {(invoiceOptions.length > 0 || form.invoiceDocumentId) && (
               <label className="grid gap-1 text-sm">Bestaande factuur koppelen
                 <select className="ddp-select" value={form.invoiceDocumentId}
@@ -376,6 +380,8 @@ export default function BudgetPage() {
           </button>
         </form>
       )}
+
+      {!showForm && invoiceUpload.state && <div className="mb-4"><UploadFeedback state={invoiceUpload.state} /></div>}
 
       {Object.entries(byCategory).map(([category, items]) => {
         const catEstimated = items.reduce((s, i) => s + i.estimated, 0);

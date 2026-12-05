@@ -1,8 +1,9 @@
 "use client";
 
+import UploadZone, { uploadForm, useFileUpload } from "@/components/UploadZone";
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
-import { useState, useRef, useEffect } from "react";
-import { Palette, ExternalLink, Upload, X, Image as ImageIcon } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Palette, ExternalLink, X, Image as ImageIcon } from "lucide-react";
 
 interface MoodboardPhoto {
   id: string;
@@ -36,7 +37,7 @@ function MoodboardPhotoCard({ photo, onRemove, canEdit }: { photo: MoodboardPhot
 
 interface Props {
   intakeData: Record<string, unknown>;
-  onUpdate: (data: Record<string, unknown>) => Promise<boolean>;
+  onUpdate: (data: Record<string, unknown>, appendPhotos?: "photos" | "moodboardPhotos") => Promise<boolean>;
   isVendor: boolean;
   isPlanner?: boolean;
   weddingId: string;
@@ -55,8 +56,7 @@ export default function MoodboardUploader({ intakeData, onUpdate, isVendor, isPl
   const [editing, setEditing] = useState(false);
   const [url, setUrl] = useState(moodboardUrl ?? "");
   const [notes, setNotes] = useState(moodboardNotes ?? "");
-  const [uploading, setUploading] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const upload = useFileUpload();
 
   // Zonder attributie kon niet gezien worden of het bruidspaar of de
   // leverancier het moodboard had gevuld — nu vastgelegd bij elke wijziging.
@@ -67,30 +67,18 @@ export default function MoodboardUploader({ intakeData, onUpdate, isVendor, isPl
     setEditing(false);
   }
 
-  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("vendorBookingId", wvId);
-    formData.append("weddingId", weddingId);
-    formData.append("category", "moodboard-photo");
-    try {
-      const res = await fetch(`/api/weddings/${weddingId}/files`, { method: "POST", body: formData });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        void dreamDayDialog(err.error ?? "Upload mislukt", false);
-        return;
-      }
-      const { document: uploaded } = await res.json();
-      if (!await onUpdate({ moodboardPhotos: [...photos, { id: uploaded.id, fileKey: uploaded.fileKey }], moodboardEditedBy: editorLabel })) throw new Error();
-    } catch {
-      void dreamDayDialog("De foto kon niet worden opgeslagen.", false);
-    } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
-    }
+  function handleUpload(files: File[]) {
+    void upload.run(files, async (file, progress) => {
+      const form = new FormData();
+      form.set("file", file);
+      form.set("vendorBookingId", wvId);
+      form.set("category", "moodboard-photo");
+      const result = await uploadForm<{ document: { id: string; fileKey: string } }>(`/api/weddings/${weddingId}/files`, form, progress);
+      return result.document;
+    }, async documents => {
+      const photosToAdd = documents.map(doc => ({ id: doc.id, fileKey: doc.fileKey }));
+      if (!await onUpdate({ moodboardPhotos: photosToAdd, moodboardEditedBy: editorLabel }, "moodboardPhotos")) throw new Error("De foto’s konden niet worden opgeslagen.");
+    });
   }
 
   async function removePhoto(id: string) {
@@ -149,17 +137,14 @@ export default function MoodboardUploader({ intakeData, onUpdate, isVendor, isPl
                 <MoodboardPhotoCard key={p.id} photo={p} canEdit onRemove={() => removePhoto(p.id)} />
               ))}
             </div>
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
-              style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-2)", padding: "0.375rem 0.875rem", borderRadius: "0.5rem", background: "var(--surface-2, #f5f3ee)", color: "var(--primary)", border: "1px solid var(--border)", cursor: "pointer", fontSize: "var(--text-base)", fontWeight: 600 }}>
-              <Upload size={14} /> {uploading ? "Uploaden…" : "Foto uploaden"}
-            </button>
-            <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} style={{ display: "none" }} />
+          <UploadZone accept="image/*,.heic,.heif" label="Foto’s kiezen" onFiles={handleUpload} state={upload.state} />
           </div>
           <p style={{ fontSize: "var(--text-xs)", color: "var(--muted)" }}>
             Wordt ingevuld door het bruidspaar of de planner, ter voorbereiding voor deze leverancier.
           </p>
           <button
             onClick={save}
+            disabled={upload.state?.busy}
             style={{ padding: "0.5rem 1rem", borderRadius: "0.5rem", background: "var(--primary)", color: "white", border: "none", cursor: "pointer", fontSize: "var(--text-md)", fontWeight: 600, width: "fit-content" }}
           >
             Opslaan
