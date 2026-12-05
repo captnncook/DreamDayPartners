@@ -1,229 +1,149 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import Image from "next/image";
+import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
-import { Plus, X } from "lucide-react";
-import InfoTip from "@/components/InfoTip";
+import { Check, Plus, X } from "lucide-react";
 import { translations, type Lang } from "@/lib/i18n";
 
-type WeddingInfo = { id: string; title: string; date: string; venue?: string | null };
+type WeddingInfo = { title: string; date: string; venue?: string | null };
 type GuestRow = { name: string; isChild: boolean; dietary: string; allergies: string };
+type Kind = "single" | "family" | "group";
+const emptyGuest: GuestRow = { name: "", isChild: false, dietary: "", allergies: "" };
 
-const EMPTY_GUEST: GuestRow = { name: "", isChild: false, dietary: "", allergies: "" };
-
-// Deze pagina wordt bezocht door gasten zonder eigen account, die niet
-// per se dezelfde taalvoorkeur hebben als het bruidspaar/de instelling in
-// hun browser — daarom een eigen taalschakelaar in de pagina zelf i.p.v.
-// de globale LangProvider (cookie/localStorage), met dezelfde vertalingen
-// uit i18n.ts (namespace "rsvp").
-
+// Guests can independently choose their language without a DreamDay account.
 export default function RsvpPage() {
   const { token } = useParams<{ token: string }>();
-  const [wedding, setWedding] = useState<WeddingInfo | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [wedding, setWedding] = useState<WeddingInfo | null>();
   const [personal, setPersonal] = useState(false);
-  const [submitFailed, setSubmitFailed] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [kind, setKind] = useState<Kind>("single");
+  const [groupName, setGroupName] = useState("");
   const [email, setEmail] = useState("");
-  const [rsvpStatus, setRsvpStatus] = useState("confirmed");
-  const [guests, setGuests] = useState<GuestRow[]>([{ ...EMPTY_GUEST }]);
+  const [attendance, setAttendance] = useState("confirmed");
+  const [guests, setGuests] = useState<GuestRow[]>([{ ...emptyGuest }]);
   const [lang, setLang] = useState<Lang>("nl");
+  const [saving, setSaving] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
+  const registrationKey = useRef<string | null>(null);
   const t = translations[lang].rsvp;
+  const nl = lang === "nl";
+  const choices = { single: nl ? "Alleen" : "On my own", family: nl ? "Als familie" : "As a family", group: nl ? "Als groep" : "As a group" };
 
   useEffect(() => {
-    fetch(`/api/rsvp/${token}`)
-      .then(r => r.json())
-      .then(d => { if (d.wedding) { setWedding(d.wedding); setPersonal(d.personal === true); } else setNotFound(true); })
-      .finally(() => setLoading(false));
+    const controller = new AbortController();
+    fetch(`/api/rsvp/${token}`, { signal: controller.signal }).then(async response => {
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      setWedding(result.wedding);
+      setPersonal(result.personal === true);
+    }).catch(() => { if (!controller.signal.aborted) setWedding(null); });
+    return () => controller.abort();
   }, [token]);
 
-  function updateGuest(i: number, patch: Partial<GuestRow>) {
-    setGuests(prev => prev.map((g, idx) => (idx === i ? { ...g, ...patch } : g)));
-  }
-  function addGuest() {
-    setGuests(prev => [...prev, { ...EMPTY_GUEST }]);
-  }
-  function removeGuest(i: number) {
-    setGuests(prev => prev.filter((_, idx) => idx !== i));
+  function updateGuest(index: number, patch: Partial<GuestRow>) {
+    setGuests(current => current.map((guest, position) => position === index ? { ...guest, ...patch } : guest));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!email.trim() || !guests[0]?.name.trim()) return;
+  function chooseKind(value: Kind) {
+    setKind(value);
+    setGuests(current => value === "single" ? current.slice(0, 1)
+      : current.length === 1 ? [...current, { ...emptyGuest }] : current);
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (saving) return;
+    if (guests.some(guest => !guest.name.trim()) || (kind !== "single" && !groupName.trim())) {
+      setError(nl ? "Vul alle namen in." : "Enter all names.");
+      return;
+    }
     setSaving(true);
-    setSubmitFailed(false);
-    const reply = await fetch(`/api/rsvp/${token}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email,
-        rsvpStatus,
-        // Ook bij een afmelding sturen we de naam van de indiener mee — anders
-        // belandt die als anoniem "Gast" in de lijst en kan het bruidspaar niet
-        // zien wie precies heeft afgezegd zonder het e-mailadres op te zoeken.
-        guests: rsvpStatus === "confirmed" ? guests.filter(g => g.name.trim()) : [guests[0]].filter(g => g.name.trim()),
-      }),
-    }).catch(() => null);
-    setSaving(false);
-    if (reply?.ok) setSubmitted(true);
-    else setSubmitFailed(true);
+    setError("");
+    registrationKey.current ??= crypto.randomUUID();
+    try {
+      const response = await fetch(`/api/rsvp/${token}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, lang, kind, groupName, guests, rsvpStatus: attendance, registrationKey: registrationKey.current }),
+      });
+      if (!response.ok) throw new Error();
+      setSubmitted(true);
+    } catch {
+      setError(nl ? "Je reactie kon niet worden opgeslagen. Probeer het opnieuw." : "Your response could not be saved. Try again.");
+    } finally { setSaving(false); }
   }
 
-  const weddingDate = wedding ? new Intl.DateTimeFormat(lang === "nl" ? "nl-NL" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(wedding.date)) : "";
-
-  const INPUT: React.CSSProperties = {
-    width: "100%", padding: "0.625rem 0.875rem", border: "1px solid var(--border)",
-    borderRadius: "10px", fontSize: "0.9rem", background: "white", color: "var(--foreground)",
-    boxSizing: "border-box",
-  };
-
-  const LangToggle = (
-    <div style={{ position: "absolute", top: "1rem", right: "1rem", display: "flex", gap: "2px", background: "rgba(255,255,255,0.12)", borderRadius: "var(--radius-full)", padding: "2px" }}>
-      {(["nl", "en"] as Lang[]).map(l => (
-        <button
-          key={l}
-          type="button"
-          onClick={() => setLang(l)}
-          aria-label={l === "nl" ? "Nederlands" : "English"}
-          aria-pressed={lang === l}
-          style={{
-            padding: "0.25rem 0.625rem", borderRadius: "var(--radius-full)", border: "none", cursor: "pointer",
-            fontSize: "var(--text-sm)", fontWeight: 700, textTransform: "uppercase",
-            background: lang === l ? "var(--gold)" : "transparent",
-            color: lang === l ? "var(--ink)" : "var(--ink-muted)",
-          }}
-        >
-          {l}
-        </button>
-      ))}
-    </div>
-  );
-
-  if (loading) return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--background)" }}>
-      <p style={{ color: "var(--muted)" }}>{t.loading}</p>
-    </div>
-  );
-
-  if (notFound) return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--background)" }}>
-      <p style={{ color: "var(--muted)" }}>{t.notFound}</p>
-    </div>
-  );
+  if (!wedding) return <main className="p-8 text-center"><p role="status">{wedding === null ? t.notFound : t.loading}</p></main>;
+  const date = new Intl.DateTimeFormat(nl ? "nl-NL" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Amsterdam" }).format(new Date(wedding.date));
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--background)", display: "flex", alignItems: "center", justifyContent: "center", padding: "2rem 1rem" }}>
-      <div className="ddp-card-glass w-full max-w-[480px] overflow-hidden">
-        <div className="ddp-light-panel" style={{ position: "relative", padding: "2rem 2rem 1.75rem", textAlign: "center" }}>
-          {LangToggle}
-          <h1 className="ddp-display" style={{ color: "var(--ink-text)", marginBottom: "var(--space-2)" }}>{wedding?.title}</h1>
-          <p style={{ color: "var(--gold-deep)", marginBottom: "0.125rem", textTransform: "capitalize", fontSize: "var(--text-md)", fontWeight: 600 }}>{weddingDate}</p>
-          {wedding?.venue && <p style={{ color: "var(--ink-muted)", fontSize: "var(--text-base)" }}>{wedding.venue}</p>}
-        </div>
-
-        <div style={{ padding: "2rem" }}>
-          {submitted ? (
-            <div style={{ padding: "1.5rem 0", textAlign: "center" }}>
-              <h2 className="ddp-display" style={{ fontSize: "var(--text-3xl)", color: "var(--foreground)" }}>{t.thanks}</h2>
-              <p style={{ color: "var(--muted)", marginTop: "var(--space-3)", fontSize: "0.9rem" }}>
-                {t.confirmedThanks} {email}.
-              </p>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} style={{ textAlign: "left" }}>
-              <div style={{ marginBottom: "var(--space-6)" }}>
-                <label htmlFor="rsvp-email" style={{ display: "block", fontSize: "var(--text-base)", fontWeight: 600, marginBottom: "var(--space-2)", color: "var(--foreground)" }}>
-                  {t.email} <span style={{ color: "var(--gold-deep)" }}>*</span>
-                </label>
-                <input id="rsvp-email" type="email" required value={email} onChange={e => setEmail(e.target.value)}
-                  placeholder={t.emailPlaceholder} style={INPUT} />
-              </div>
-
-              <div style={{ marginBottom: "var(--space-6)" }}>
-                <label htmlFor="rsvp-name" style={{ display: "block", fontSize: "var(--text-base)", fontWeight: 600, marginBottom: "var(--space-2)", color: "var(--foreground)" }}>
-                  {t.yourName} <span style={{ color: "var(--gold-deep)" }}>*</span>
-                </label>
-                <input id="rsvp-name" required value={guests[0]?.name ?? ""} onChange={e => updateGuest(0, { name: e.target.value })}
-                  placeholder={t.yourName} style={INPUT} />
-              </div>
-
-              <div style={{ marginBottom: "var(--space-7)" }}>
-                <label htmlFor="rsvp-status" style={{ display: "flex", alignItems: "center", fontSize: "var(--text-base)", fontWeight: 600, marginBottom: "var(--space-2)", color: "var(--foreground)" }}>
-                  {t.attendance} (RSVP)
-                  <InfoTip label={t.rsvpTip} text={t.rsvpTip} />
-                </label>
-                <select id="rsvp-status" value={rsvpStatus} onChange={e => setRsvpStatus(e.target.value)} style={{ ...INPUT, cursor: "pointer" }}>
-                  <option value="confirmed">✓ {t.coming}</option>
-                  <option value="declined">✕ {t.notComing}</option>
-                </select>
-              </div>
-
-              {rsvpStatus === "confirmed" && (
-                <div style={{ marginBottom: "var(--space-8)" }}>
-                  <div className="ddp-section-label" style={{ marginBottom: "var(--space-4)" }}>{t.whoComes}</div>
-                  {guests.map((g, i) => (
-                    <div key={i} style={{ border: "1px solid var(--border)", borderRadius: "12px", padding: "0.875rem", marginBottom: "var(--space-4)" }}>
-                      {i > 0 && (
-                        <div style={{ display: "flex", gap: "var(--space-3)", marginBottom: "var(--space-3)" }}>
-                          <input
-                            value={g.name}
-                            onChange={e => updateGuest(i, { name: e.target.value })}
-                            placeholder={t.guestName}
-                            aria-label={`${t.guestName} ${i + 1}`}
-                            style={{ ...INPUT, flex: 1 }}
-                          />
-                          <button type="button" onClick={() => removeGuest(i)}
-                            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex", padding: "0.25rem" }}>
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      )}
-                      <div style={{ display: "flex", gap: "var(--space-3)", alignItems: "center", flexWrap: "wrap", marginBottom: "var(--space-3)" }}>
-                        <select value={g.isChild ? "child" : "adult"} onChange={e => updateGuest(i, { isChild: e.target.value === "child" })}
-                          aria-label={`${i === 0 ? t.yourName : t.guestName + " " + (i + 1)}: ${t.adult}/${t.child}`}
-                          style={{ ...INPUT, width: "auto", flexShrink: 0, cursor: "pointer" }}>
-                          <option value="adult">{t.adult}</option>
-                          <option value="child">{t.child}</option>
-                        </select>
-                        <input
-                          value={g.dietary}
-                          onChange={e => updateGuest(i, { dietary: e.target.value })}
-                          placeholder={t.dietary}
-                          aria-label={`${t.dietary}, ${i === 0 ? t.yourName : t.guestName + " " + (i + 1)}`}
-                          style={{ ...INPUT, flex: 1, minWidth: "180px" }}
-                        />
-                      </div>
-                      <div>
-                        <input
-                          value={g.allergies}
-                          onChange={e => updateGuest(i, { allergies: e.target.value })}
-                          placeholder={t.allergies}
-                          aria-label={`${t.allergies}, ${i === 0 ? t.yourName : t.guestName + " " + (i + 1)}`}
-                          style={{ ...INPUT, borderColor: g.allergies.trim() ? "var(--gold-deep)" : "var(--border)" }}
-                        />
-                        <p style={{ fontSize: "var(--text-xs)", color: "var(--muted)", marginTop: "var(--space-1)" }}>{t.allergiesHint}</p>
-                      </div>
-                    </div>
-                  ))}
-                  <button hidden={personal} type="button" onClick={addGuest}
-                    className="inline-flex items-center gap-1.5"
-                    style={{ background: "none", border: "none", cursor: "pointer", color: "var(--gold-deep)", fontSize: "var(--text-base)", fontWeight: 600, padding: "0.25rem 0" }}>
-                    <Plus className="w-3.5 h-3.5" /> {t.addGuest}
-                  </button>
-                </div>
-              )}
-
-              {submitFailed && <p role="alert">{lang === "nl" ? "Je reactie kon niet worden opgeslagen." : "Your response could not be saved."}</p>}
-              <button type="submit" disabled={saving} className="ddp-btn-gold"
-                style={{ width: "100%", background: "var(--gold)", color: "var(--ink)", border: "none", borderRadius: "var(--radius-full)", padding: "0.875rem", fontSize: "var(--text-xl)", fontWeight: 700, cursor: saving ? "wait" : "pointer" }}>
-                {saving ? t.submitting : t.submit}
-              </button>
-            </form>
-          )}
+    <main className="mx-auto max-w-2xl px-4 py-6 sm:px-7 sm:py-10" lang={lang}>
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <Image src="/images/logo.svg" alt="DreamDay Platform" width={34} height={34} />
+        <div className="flex gap-2">
+          {(["nl", "en"] as const).map(value => <button key={value} type="button" className="ddp-chip uppercase" aria-pressed={lang === value} onClick={() => setLang(value)}>{value}</button>)}
         </div>
       </div>
-    </div>
+      <header className="ddp-card ddp-light-panel mb-4 text-center">
+        <h1 className="ddp-display break-words">{wedding.title}</h1>
+        <p className="mt-2 capitalize text-muted">{date}{wedding.venue ? ` · ${wedding.venue}` : ""}</p>
+      </header>
+      {submitted ? (
+        <section className="ddp-card ddp-card-glass text-center" role="status">
+          <Check className="mx-auto mb-2 text-primary" aria-hidden="true" />
+          <h2 className="ddp-display">{t.thanks}</h2>
+          <p className="mt-2 break-all text-muted">{t.confirmedThanks} {email}.</p>
+        </section>
+      ) : (
+        <form className="ddp-card ddp-card-glass space-y-5" onSubmit={submit}>
+          <h2 className="dash-section-title">{nl ? "Geef je reactie door" : "Send your response"}</h2>
+          {!personal && <fieldset className="grid gap-2">
+            <legend className="mb-2 text-sm">{nl ? "Hoe meld je je aan?" : "Who are you responding for?"}</legend>
+            <div className="flex flex-wrap gap-2">
+              {(Object.keys(choices) as Kind[]).map(value => (
+                <button key={value} type="button" aria-pressed={kind === value} className={kind === value ? "ddp-btn-primary" : "ddp-btn-secondary"} onClick={() => chooseKind(value)}>{choices[value]}</button>
+              ))}
+            </div>
+          </fieldset>}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1 text-sm">{t.email}
+              <input required type="email" autoComplete="email" maxLength={254} className="ddp-input" value={email} onChange={event => setEmail(event.target.value)} />
+            </label>
+            <label className="grid gap-1 text-sm">{t.attendance}
+              <select className="ddp-select" value={attendance} onChange={event => setAttendance(event.target.value)}>
+                <option value="confirmed">{t.coming}</option><option value="declined">{t.notComing}</option>
+              </select>
+            </label>
+          </div>
+          {kind !== "single" && <label className="grid gap-1 text-sm">{kind === "family" ? (nl ? "Familienaam" : "Family name") : (nl ? "Groepsnaam" : "Group name")}
+            <input required maxLength={120} className="ddp-input" value={groupName} onChange={event => setGroupName(event.target.value)} />
+          </label>}
+          <div className="grid gap-3">
+            {guests.map((guest, index) => (
+              <fieldset key={index} className="grid gap-3 rounded-xl border border-border p-3">
+                {kind !== "single" && <legend className="px-1 text-sm">{t.guestName} {index + 1}</legend>}
+                <div className="flex items-end gap-2">
+                  <label className="grid min-w-0 flex-1 gap-1 text-sm">{nl ? "Volledige naam" : "Full name"}
+                    <input required maxLength={160} className="ddp-input" value={guest.name} onChange={event => updateGuest(index, { name: event.target.value })} />
+                  </label>
+                  {index > 0 && guests.length > 2 && <button className="ddp-icon-button" type="button" aria-label={nl ? "Gast verwijderen" : "Remove guest"} onClick={() => setGuests(current => current.filter((_, position) => position !== index))}><X size={17} /></button>}
+                </div>
+                {attendance === "confirmed" && <>
+                  <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={guest.isChild} onChange={event => updateGuest(index, { isChild: event.target.checked })} />{t.child}</label>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="grid gap-1 text-sm">{t.dietary}<input className="ddp-input" maxLength={1000} value={guest.dietary} onChange={event => updateGuest(index, { dietary: event.target.value })} /></label>
+                    <label className="grid gap-1 text-sm">{t.allergies}<input className="ddp-input" maxLength={1000} value={guest.allergies} onChange={event => updateGuest(index, { allergies: event.target.value })} /></label>
+                  </div>
+                </>}
+              </fieldset>
+            ))}
+            {kind !== "single" && guests.length < 20 && <button type="button" className="ddp-btn-secondary justify-self-start" onClick={() => setGuests(current => [...current, { ...emptyGuest }])}><Plus size={16} />{t.addGuest}</button>}
+          </div>
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          <button type="submit" className="ddp-btn-primary w-full" disabled={saving}>{saving ? t.submitting : t.submit}</button>
+        </form>
+      )}
+    </main>
   );
 }

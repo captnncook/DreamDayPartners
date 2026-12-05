@@ -1,7 +1,8 @@
 "use client";
+import UploadZone, { uploadForm, useFileUpload } from "@/components/UploadZone";
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
-import { useState, useRef, useEffect } from "react";
-import { Upload, X, Camera } from "lucide-react";
+import { useState, useEffect } from "react";
+import { X, Camera } from "lucide-react";
 
 function PhotoCard({ fileKey, children }: { fileKey: string; children: React.ReactNode }) {
   const [src, setSrc] = useState<string | null>(null);
@@ -41,7 +42,7 @@ interface Photo {
 
 interface Props {
   intakeData: Record<string, unknown>;
-  onUpdate: (data: Record<string, unknown>) => Promise<boolean>;
+  onUpdate: (data: Record<string, unknown>, appendPhotos?: "photos" | "moodboardPhotos") => Promise<boolean>;
   isVendor: boolean;
   isPlanner: boolean;
   weddingId: string;
@@ -52,44 +53,23 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
   const dreamDayDialog = useDreamDayDialog();
   const photos: Photo[] = Array.isArray(intakeData["photos"]) ? (intakeData["photos"] as Photo[]) : [];
   const [captions, setCaptions] = useState<Record<string, string>>({});
-  const [uploading, setUploading] = useState(false);
+  const upload = useFileUpload();
   const [selectedCategory, setSelectedCategory] = useState("bruidsboeket");
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const canEdit = isVendor || isPlanner;
 
-  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploading(true);
-
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("vendorBookingId", wvId);
-    formData.append("weddingId", weddingId);
-    formData.append("category", "vendor-photo");
-
-    try {
-      const res = await fetch(`/api/weddings/${weddingId}/files`, { method: "POST", body: formData });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        void dreamDayDialog(err.error ?? "Upload mislukt", false);
-        return;
-      }
-      const { document: uploaded } = await res.json();
-      const newPhoto: Photo = {
-        id: uploaded.id,
-        url: uploaded.fileKey,
-        category: selectedCategory,
-        caption: "",
-      };
-      await savePhotos([...photos, newPhoto]);
-    } catch {
-      void dreamDayDialog("De foto kon niet worden opgeslagen.", false);
-    } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
-    }
+  function handleUpload(files: File[]) {
+    void upload.run(files, async (file, progress) => {
+      const form = new FormData();
+      form.set("file", file);
+      form.set("vendorBookingId", wvId);
+      form.set("category", "vendor-photo");
+      const result = await uploadForm<{ document: { id: string; fileKey: string } }>(`/api/weddings/${weddingId}/files`, form, progress);
+      return result.document;
+    }, async documents => {
+      const photosToAdd = documents.map(doc => ({ id: doc.id, url: doc.fileKey, category: selectedCategory, caption: "" }));
+      if (!await onUpdate({ photos: photosToAdd }, "photos")) throw new Error("De foto’s konden niet worden opgeslagen.");
+    });
   }
 
   async function savePhotos(next: Photo[]) {
@@ -140,15 +120,7 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
           >
             {CATEGORIES.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select>
-          <button
-            onClick={() => fileRef.current?.click()}
-            disabled={uploading}
-            style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-2)", padding: "0.375rem 0.875rem", borderRadius: "0.5rem", background: "var(--primary)", color: "white", border: "none", cursor: "pointer", fontSize: "var(--text-base)", fontWeight: 600 }}
-          >
-            <Upload size={14} />
-            {uploading ? "Uploaden..." : "Foto uploaden"}
-          </button>
-          <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} style={{ display: "none" }} />
+          <UploadZone accept="image/*,.heic,.heif" label="Foto’s kiezen" onFiles={handleUpload} state={upload.state} />
         </div>
       )}
 

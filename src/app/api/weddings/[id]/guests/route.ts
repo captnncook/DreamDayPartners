@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession, isSessionRequestAllowed } from "@/lib/session";
 import { canAccessGuests, guestListSelect, guestWeddingWhere } from "@/lib/wedding-guests";
+import { weddingPartnerNames } from "@/lib/guest-input";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
 async function GETHandler(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -17,10 +18,17 @@ async function GETHandler(_req: NextRequest, { params }: { params: Promise<{ id:
       select: guestListSelect,
       orderBy: { name: "asc" },
     }),
-    canWrite ? prisma.wedding.findFirst({ where: { AND: [{ id }, guestWeddingWhere(user, "write")] }, select: { rsvpToken: true } }) : null,
+    prisma.wedding.findFirst({
+      where: { AND: [{ id }, guestWeddingWhere(user, "read")] },
+      select: { title: true, rsvpToken: true, owner: { select: { name: true, role: true } },
+        teamMembers: { where: { role: "couple" }, select: { user: { select: { name: true } } }, take: 2, orderBy: { createdAt: "asc" } } },
+    }),
   ]);
 
-  return NextResponse.json({ guests, canWrite, canExport, rsvpToken: wedding?.rsvpToken ?? null }, { headers: { "Cache-Control": "private, no-store" } });
+  const coupleMembers = wedding?.teamMembers.map(member => member.user.name) ?? [];
+  const partnerNames = wedding ? weddingPartnerNames(wedding.owner.role === "couple" ? wedding.owner.name : coupleMembers[0] ?? null, wedding.title) : [];
+  if (!partnerNames[1] && coupleMembers[1]) partnerNames[1] = coupleMembers[1];
+  return NextResponse.json({ guests, canWrite, canExport, partnerNames, rsvpToken: canWrite ? wedding?.rsvpToken ?? null : null }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

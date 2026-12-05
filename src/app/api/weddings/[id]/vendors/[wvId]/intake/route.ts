@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSession, isSessionRequestAllowed } from "@/lib/session";
 import { authorizeWeddingVendor } from "@/lib/vendorAuth";
@@ -22,7 +23,25 @@ async function PATCHHandler(req: NextRequest, { params }: Params) {
   if (patch !== undefined && (!patch || typeof patch !== "object" || Array.isArray(patch))) {
     return NextResponse.json({ error: "Ongeldige intakegegevens" }, { status: 400 });
   }
+  const append = body.appendPhotos;
+  if (append !== undefined && ((append !== "photos" && append !== "moodboardPhotos") || !Array.isArray(patch?.[append]))) {
+    return NextResponse.json({ error: "Ongeldige foto’s" }, { status: 400 });
+  }
   const updated = await prisma.$transaction(async tx => {
+    if (append === "photos" || append === "moodboardPhotos") {
+      // Serialize additions to the same album across the wedding team.
+      await tx.$queryRaw`SELECT id FROM wedding_vendors WHERE id = ${wvId} FOR UPDATE`;
+      const booking = await tx.weddingVendor.findUniqueOrThrow({ where: { id: wvId }, select: { intakeData: true } });
+      const previous = booking.intakeData;
+      const fields = previous && typeof previous === "object" && !Array.isArray(previous) ? previous : {};
+      const photos = Array.isArray(fields[append]) ? fields[append] : [];
+      const ids = new Set(photos.flatMap(photo => photo && typeof photo === "object" && !Array.isArray(photo) ? [photo.id] : []));
+      const added = (patch[append] as Array<{ id: string }>).filter(photo => photo?.id && !ids.has(photo.id));
+      return tx.weddingVendor.update({
+        where: { id: wvId },
+        data: { intakeData: { ...fields, ...patch, [append]: [...photos, ...added] } as Prisma.InputJsonValue },
+      });
+    }
     if (patch !== undefined) {
       // Bewerken vanuit verschillende modules mag de andere intakevelden niet overschrijven.
       await tx.$executeRaw`

@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { ArrowLeft, Send, X } from "lucide-react";
 import Link from "next/link";
 import ShieldAvatar from "@/components/ShieldAvatar";
+import { useMarkDmRead } from "@/lib/dm-read";
 import { useLang } from "@/components/LangProvider";
 
 interface DmMessage {
@@ -51,10 +52,8 @@ export default function DmChat({ conversationId, currentUserId, otherUser, initi
 
   useEffect(() => { scrollToBottom(); }, [messages, scrollToBottom]);
 
-  // Mark conversation as read on mount and when new messages arrive
-  useEffect(() => {
-    fetch(`/api/dm/conversations/${conversationId}/read`, { method: "POST" }).catch(() => {});
-  }, [conversationId, messages.length]);
+  const lastIncomingId = messages.findLast(message => message.senderId !== currentUserId)?.id;
+  useMarkDmRead(conversationId, lastIncomingId);
 
   // Voegt binnenkomende berichten idempotent toe: een bericht kan zowel via
   // de eigen send()-respons als via een gelijktijdige poll binnenkomen (twee

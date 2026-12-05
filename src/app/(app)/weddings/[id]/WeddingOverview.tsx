@@ -4,6 +4,7 @@ import { activeVendorBooking, weddingAccessWhere } from "@/lib/wedding-access";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import VendorDashboardInline from "@/components/VendorDashboardInline";
+import WeddingVendorSlots from "@/components/WeddingVendorSlots";
 import VendorNotesEditor from "@/components/VendorNotesEditor";
 import TabNav from "./TabNav";
 import { getServerLang } from "@/lib/server-lang";
@@ -120,8 +121,7 @@ export default async function WeddingOverview({ id, dashboard = false, preparati
         {/* Main column */}
         <div className={dashboard ? "min-w-0" : "min-w-0 lg:col-span-2"}>
 
-          {/* Leveranciers — alleen voor bruidspaar/planner/teamlid en de weddingplanner-leverancier */}
-          {showDreamTeam && (
+          {/* Leveranciers: gekoppelde boekingen voor iedereen, invulplekken voor het bruidspaar. */}
             <section className="mb-8">
               <div className="flex items-baseline justify-between mb-1">
                 <h3 className="dash-section-title">{tw.dreamTeam}</h3>
@@ -131,7 +131,7 @@ export default async function WeddingOverview({ id, dashboard = false, preparati
                   </Link>
                 )}
               </div>
-              {wedding.vendors.length === 0 ? (
+              {wedding.vendors.length === 0 && user.role !== "couple" ? (
                 <p className="text-sm text-center py-6" style={{ color: "var(--muted)", borderTop: "1px solid var(--border)" }}>{tw.noVendors}</p>
               ) : (
                 <div style={{ borderTop: "1px solid var(--border)" }}>
@@ -140,6 +140,12 @@ export default async function WeddingOverview({ id, dashboard = false, preparati
                   {wedding.vendors.map((wv) => {
                     const statusLabel = tw.vendorStatusLabels[wv.status as keyof typeof tw.vendorStatusLabels] ?? wv.status;
                     const needsAttention = wv.status === "lead";
+                    if (isVendor && wv.vendor.id !== ownVendorId) {
+                      return <div key={wv.id} className="dash-row"><div className="min-w-0">
+                        <p className="break-words text-sm">{wv.vendor.name}</p>
+                        <p className="text-xs capitalize text-muted">{wv.vendor.category}</p>
+                      </div></div>;
+                    }
                     return (
                       <Link key={wv.id} href={`/weddings/${id}/vendors/${wv.id}`} className="dash-row">
                         <div className="flex-1 min-w-0">
@@ -163,8 +169,11 @@ export default async function WeddingOverview({ id, dashboard = false, preparati
                   })}
                 </div>
               )}
+              {user.role === "couple" && (
+                <WeddingVendorSlots weddingId={id} linked={wedding.vendors.map(({ vendor }) => vendor.category)}
+                  initialHidden={wedding.hiddenVendorCategories} />
+              )}
             </section>
-          )}
 
           {/* Leverancier ziet zijn eigen werkpaneel direct op deze pagina */}
           {isVendor && (() => {

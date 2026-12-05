@@ -1,8 +1,9 @@
 "use client";
+import UploadZone, { uploadForm, useFileUpload } from "@/components/UploadZone";
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import Link from "next/link";
-import { useState, useRef } from "react";
-import { Upload, FileText, X } from "lucide-react";
+import { useState } from "react";
+import { FileText, X } from "lucide-react";
 
 interface Doc {
   id: string;
@@ -50,42 +51,25 @@ const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(CATEGORIES.ma
 export default function FileVault({ documents: initial, weddingId, wvId, isPlanner, isVendor, isCouple }: Props) {
   const dreamDayDialog = useDreamDayDialog();
   const [docs, setDocs] = useState<Doc[]>(initial.filter(isDocument));
-  const [uploading, setUploading] = useState(false);
+  const upload = useFileUpload();
   const [selectedCategory, setSelectedCategory] = useState("offerte");
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const canUpload = isPlanner || isVendor || isCouple;
 
-  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!isDocument({ name: file.name, mimeType: file.type, category: selectedCategory })) {
-      void dreamDayDialog("Voeg afbeeldingen toe bij Foto’s of op het moodboard.", false);
-      e.target.value = "";
-      return;
-    }
-    setUploading(true);
-
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("vendorBookingId", wvId);
-    formData.append("weddingId", weddingId);
-    formData.append("category", selectedCategory);
-    formData.append("name", file.name);
-
-    try {
-      const res = await fetch(`/api/weddings/${weddingId}/files`, { method: "POST", body: formData });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        void dreamDayDialog(err.error ?? "Upload mislukt", false);
-        return;
+  function handleUpload(files: File[]) {
+    void upload.run(files, async (file, progress) => {
+      if (!isDocument({ name: file.name, mimeType: file.type, category: selectedCategory })) {
+        throw new Error("Voeg afbeeldingen toe bij Foto’s of op het moodboard.");
       }
-      const { document: uploaded } = await res.json();
-      setDocs(prev => [uploaded, ...prev]);
-    } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
-    }
+      const form = new FormData();
+      form.set("file", file);
+      form.set("vendorBookingId", wvId);
+      form.set("category", selectedCategory);
+      const result = await uploadForm<{ document: Doc }>(`/api/weddings/${weddingId}/files`, form, progress);
+      return result.document;
+    }, async documents => {
+      setDocs(current => [...documents, ...current]);
+    });
   }
 
   async function handleDelete(id: string) {
@@ -116,15 +100,7 @@ export default function FileVault({ documents: initial, weddingId, wvId, isPlann
           >
             {CATEGORIES.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select>
-          <button
-            onClick={() => fileRef.current?.click()}
-            disabled={uploading}
-            style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-2)", padding: "0.375rem 0.875rem", borderRadius: "0.5rem", background: "var(--primary)", color: "white", border: "none", cursor: "pointer", fontSize: "var(--text-base)", fontWeight: 600 }}
-          >
-            <Upload size={14} />
-            {uploading ? "Uploaden..." : "Bestand uploaden"}
-          </button>
-          <input ref={fileRef} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.zip" onChange={handleUpload} style={{ display: "none" }} />
+          <UploadZone accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.zip" label="Bestanden kiezen" onFiles={handleUpload} state={upload.state} />
         </div>
       )}
 

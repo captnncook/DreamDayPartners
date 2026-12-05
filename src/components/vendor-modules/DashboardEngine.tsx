@@ -118,11 +118,11 @@ export default function DashboardEngine({
     }
   }, [weddingId, wvId]);
 
-  const patchIntake = useCallback(async (newData: Record<string, unknown>) => {
+  const patchIntake = useCallback(async (newData: Record<string, unknown>, appendPhotos?: "photos" | "moodboardPhotos") => {
     const res = await fetch(`/api/weddings/${weddingId}/vendors/${wvId}/intake`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ intakePatch: newData }),
+      body: JSON.stringify({ intakePatch: newData, appendPhotos }),
     });
     if (!res.ok) return false;
     const { booking: updated } = await res.json();

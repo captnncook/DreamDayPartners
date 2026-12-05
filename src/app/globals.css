@@ -1566,3 +1566,35 @@ svg.lucide { stroke-width: 1.5; }
 @container (width < 7rem) {
   .ddp-grid-item-times { display: none; }
 }
+
+.ddp-upload-zone {
+  display: grid;
+  justify-items: center;
+  gap: .55rem;
+  padding: clamp(.85rem, 3vw, 1.5rem);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  transition: background var(--transition-base), border-color var(--transition-base);
+}
+.ddp-upload-zone[data-dragging="true"] { border-color: var(--primary); background: var(--accent); color: var(--primary); }
+.ddp-upload-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: .65rem .85rem;
+  background: white;
+  color: var(--primary);
+  transition: background var(--transition-base), color var(--transition-base);
+}
+.ddp-upload-status[data-status="busy"] { background: var(--primary); color: white; }
+.ddp-upload-status[data-status="done"] svg { animation: anchored-open var(--spatial-duration) var(--spatial-ease); }
+.ddp-upload-status progress { flex: 1; min-width: 4rem; height: .45rem; accent-color: var(--gold); }
+.ddp-upload-status progress::-webkit-progress-value { transition: width 180ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .ddp-upload-status[data-status="done"] svg { animation: none; }
+  .ddp-upload-status progress::-webkit-progress-value { transition: none; }
+}

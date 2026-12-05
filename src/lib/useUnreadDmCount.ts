@@ -1,5 +1,6 @@
 "use client";
 
+import { DM_READ_EVENT } from "./dm-read";
 import { useEffect, useState } from "react";
 
 // Peilt periodiek het aantal ongelezen DM's. Wordt gebruikt voor het
@@ -9,13 +10,15 @@ export function useUnreadDmCount(intervalMs = 20000): number {
 
   useEffect(() => {
     let cancelled = false;
+    let version = 0;
 
     async function poll() {
+      const request = ++version;
       try {
         const res = await fetch("/api/dm/unread");
         if (!res.ok) return;
         const data = await res.json();
-        if (!cancelled && typeof data.count === "number") setCount(data.count);
+        if (!cancelled && request === version && typeof data.count === "number") setCount(data.count);
       } catch {
         // stil falen — badge blijft gewoon op de laatst bekende waarde
       }
@@ -23,7 +26,8 @@ export function useUnreadDmCount(intervalMs = 20000): number {
 
     poll();
     const interval = setInterval(poll, intervalMs);
-    return () => { cancelled = true; clearInterval(interval); };
+    window.addEventListener(DM_READ_EVENT, poll);
+    return () => { cancelled = true; clearInterval(interval); window.removeEventListener(DM_READ_EVENT, poll); };
   }, [intervalMs]);
 
   return count;

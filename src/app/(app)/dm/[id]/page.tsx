@@ -17,7 +17,7 @@ export default async function DmConversationPage({ params }: { params: Promise<{
       participants: { include: { user: { select: { id: true, name: true, role: true } } } },
       messages: {
         include: { sender: { select: { id: true, name: true, avatar: true } } },
-        orderBy: { createdAt: "asc" as const },
+        orderBy: { createdAt: "desc" as const },
         take: 100,
       },
     },
@@ -31,7 +31,7 @@ export default async function DmConversationPage({ params }: { params: Promise<{
   const badges = other ? await resolveParticipantBadges([other.id]) : new Map();
   const otherWithBadge = other ? { ...other, ...(badges.get(other.id) ?? {}) } : other;
 
-  const serializedMessages = conv.messages.map(m => ({
+  const serializedMessages = conv.messages.reverse().map(m => ({
     ...m,
     createdAt: m.createdAt.toISOString(),
   }));
