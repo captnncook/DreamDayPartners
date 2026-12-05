@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { X } from "lucide-react";
 import { SkeletonCard } from "@/components/Skeleton";
+import GuestGroupForm from "@/components/GuestGroupForm";
 import GuestImport from "@/components/GuestImport";
 import InfoTip from "@/components/InfoTip";
 import { useLang } from "@/components/LangProvider";
@@ -37,7 +38,8 @@ export default function GuestsPage() {
   const [partnerNames, setPartnerNames] = useState<(string | null)[]>([]);
   const SIDE_LABELS: Record<string, string> = { bride: partnerNames[0] || tg.sidePartner1, groom: partnerNames[1] || tg.sidePartner2, both: tg.sideBoth };
   const [canWrite, setCanWrite] = useState(false);
-  const [canExport, setCanExport] = useState(false);
+  const [showGroup, setShowGroup] = useState(false);
+  const [groupMessage, setGroupMessage] = useState("");
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -54,7 +56,6 @@ export default function GuestsPage() {
     const data = await res.json();
     setGuests(data.guests ?? []);
     setCanWrite(data.canWrite === true);
-    setCanExport(data.canExport === true);
     setRsvpToken(data.rsvpToken ?? null);
     setPartnerNames(data.partnerNames ?? []);
     setLoading(false);
@@ -104,6 +105,7 @@ export default function GuestsPage() {
   // ingediende invoer die nooit expliciet gewist werd.
   function toggleForm() {
     setForm(EMPTY_GUEST_FORM);
+    setShowGroup(false);
     setShowForm((v) => !v);
   }
 
@@ -146,9 +148,13 @@ export default function GuestsPage() {
         <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{tg.back}</Link>
         <div className="flex items-center justify-between mt-4 flex-wrap gap-3">
           <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tg.listTitle}</h1>
-          <div className="flex gap-2">
-            {canExport && <a className="ddp-btn-secondary" href={`/api/weddings/${id}/guests/export`}>CSV</a>}
+          <div className="flex flex-wrap gap-2">
             {canWrite && <>
+            <button type="button" aria-expanded={showGroup} onClick={() => {
+              setShowForm(false);
+              setGroupMessage("");
+              setShowGroup(current => !current);
+            }} className="ddp-btn-secondary">Familie/Groep toevoegen</button>
             <button onClick={toggleForm} className="ddp-btn-primary">
               {showForm ? tg.cancel : tg.addGuestBtn}
             </button></>}
@@ -156,6 +162,13 @@ export default function GuestsPage() {
         </div>
       </div>
 
+      {showGroup && canWrite && <GuestGroupForm weddingId={id} sideNames={[SIDE_LABELS.bride, SIDE_LABELS.groom]}
+        onCancel={() => setShowGroup(false)} onAdded={message => {
+          setGroupMessage(message);
+          setShowGroup(false);
+          void load();
+        }} />}
+      {groupMessage && <p role="status" className="mb-4 text-sm">{groupMessage}</p>}
       {canWrite && <GuestImport weddingId={id} sideNames={[SIDE_LABELS.bride, SIDE_LABELS.groom]} onAdded={load} />}
 
       {rsvpToken && (

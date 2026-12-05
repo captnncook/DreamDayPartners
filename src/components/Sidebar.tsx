@@ -17,6 +17,7 @@ export default function Sidebar({ user, taskWeddingId }: SidebarProps) {
   const pathname = usePathname();
   const weddingId = pathname.match(/^\/weddings\/([^/]+)/)?.[1] ?? taskWeddingId;
   const taskHref = weddingId && !["new", "wizard"].includes(weddingId) ? `/weddings/${weddingId}/tasks` : undefined;
+  const guestsHref = taskHref && user.role !== "vendor" ? taskHref.replace(/tasks$/, "guests") : "/guests";
   const router = useRouter();
   const { t, toggle } = useLang();
   const n = t.nav;
@@ -26,7 +27,7 @@ export default function Sidebar({ user, taskWeddingId }: SidebarProps) {
     { href: "/dashboard",  label: n.dashboard, roles: ["admin", "planner", "team_member", "couple", "vendor"] },
     { href: "/weddings",   label: n.weddings,  roles: ["admin", "planner", "team_member"] },
     ...(taskHref ? [{ href: taskHref, label: n.myTasks, roles: ["planner", "team_member", "couple", "vendor"] }] : []),
-    { href: "/guests",     label: n.guests,    roles: ["planner", "team_member", "couple"] },
+    { href: guestsHref,     label: n.guests,    roles: ["planner", "team_member", "couple"] },
     { href: "/budget",     label: n.budget,    roles: ["planner", "team_member"] },
     { href: "/dm",                        label: "Berichten",        roles: ["planner", "team_member", "couple", "vendor"] },
     { href: "/draaiboek",                 label: "Draaiboek",        roles: ["planner", "team_member", "couple"] },

@@ -28,11 +28,7 @@ export default function GuestImport({ weddingId, sideNames, onAdded }: {
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [group, setGroup] = useState(false);
-  const [groupName, setGroupName] = useState("");
-  const [groupType, setGroupType] = useState("family");
-  const [names, setNames] = useState("");
-  const [side, setSide] = useState("both");
+  const [complete, setComplete] = useState(false);
 
   async function submit(guests: unknown[]) {
     const response = await fetch(`/api/weddings/${weddingId}/guests/bulk`, {
@@ -43,11 +39,13 @@ export default function GuestImport({ weddingId, sideNames, onAdded }: {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
     setMessage(`${data.imported} gasten toegevoegd.${data.skipped ? ` ${data.skipped} dubbele namen in dezelfde groep overgeslagen.` : ""}`);
+    setComplete(true);
     onAdded();
   }
 
   async function importWorkbook(file: File) {
     setBusy(true);
+    setComplete(false);
     setMessage("");
     try {
       if (file.size > 5 * 1024 * 1024) throw new Error("Het Excel-bestand mag maximaal 5 MB zijn.");
@@ -77,41 +75,16 @@ export default function GuestImport({ weddingId, sideNames, onAdded }: {
 
   return (
     <details className="ddp-card mb-6">
-      <summary className="cursor-pointer">Groep toevoegen of gastenlijst importeren</summary>
+      <summary className="cursor-pointer">Excel-gastenlijst importeren</summary>
       <div className="grid gap-4 pt-4">
         <p className="text-sm text-muted">Open de template in Excel, Numbers of Google Sheets en upload de ingevulde lijst als .xlsx.</p>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="ddp-btn-secondary" onClick={() => {
             void downloadTemplate(sideNames).catch(() => setMessage("De template kon niet worden gedownload."));
           }}>DreamDay Excel-template downloaden</button>
-          <button type="button" className="ddp-btn-secondary" aria-expanded={group} onClick={() => setGroup(!group)}>Familie of groep toevoegen</button>
         </div>
-        {group ? (
-          <form className="grid gap-3" onSubmit={async event => {
-            event.preventDefault();
-            setBusy(true);
-            setMessage("");
-            try {
-              const members = names.split(/\r?\n/).map(name => name.trim()).filter(Boolean);
-              if (!groupName.trim() || members.length < 2) throw new Error("Geef de groepsnaam en minstens twee gastnamen op.");
-              await submit(members.map(name => ({ name, groupName, groupType, side })));
-              setNames("");
-              setGroupName("");
-              setGroup(false);
-            } catch (error) {
-              setMessage(error instanceof Error ? error.message : "De groep kon niet worden toegevoegd.");
-            } finally { setBusy(false); }
-          }}>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <label className="text-sm">Type<select className="ddp-select" value={groupType} onChange={event => setGroupType(event.target.value)}><option value="family">Familie</option><option value="group">Groep</option></select></label>
-              <label className="text-sm">Groepsnaam<input required maxLength={120} className="ddp-input" value={groupName} onChange={event => setGroupName(event.target.value)} /></label>
-              <label className="text-sm">Kant<select className="ddp-select" value={side} onChange={event => setSide(event.target.value)}><option value="both">Beiden</option><option value="bride">{sideNames[0]}</option><option value="groom">{sideNames[1]}</option></select></label>
-            </div>
-            <label className="text-sm">Volledige naam per regel<textarea required rows={4} maxLength={10000} className="ddp-input" value={names} onChange={event => setNames(event.target.value)} /></label>
-            <button type="submit" className="ddp-btn-primary justify-self-start" disabled={busy}>Gasten toevoegen</button>
-          </form>
-        ) : <UploadZone accept=".xlsx,.xls" multiple={false} disabled={busy} label="Excel-bestand kiezen" onFiles={([file]) => { void importWorkbook(file); }} />}
-        {busy && <p role="status">Gasten worden verwerkt…</p>}
+        <UploadZone accept=".xlsx,.xls" multiple={false} processing={busy} complete={complete}
+          label="Excel-bestand kiezen" onFiles={([file]) => { void importWorkbook(file); }} />
         {message && <p role="status">{message}</p>}
       </div>
     </details>

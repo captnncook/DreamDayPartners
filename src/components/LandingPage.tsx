@@ -615,7 +615,7 @@ export default function LandingPage() {
           </ScrollReveal>
           <ScrollReveal delay={80}>
             <div style={{ background: "var(--sand)", borderRadius: "20px", padding: "0 1.75rem", border: "1px solid rgba(0,0,0,0.04)" }}>
-              {l.faqSection.items.map((faq) => (
+              {l.faqSection[audience].map((faq) => (
                 <FaqItem key={faq.q} q={faq.q} a={faq.a} />
               ))}
             </div>

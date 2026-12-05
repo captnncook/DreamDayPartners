@@ -51,6 +51,23 @@ export async function sendMail(opts: {
   }
 }
 
+// A group may comprise up to twenty recipients. Use one provider request
+// and separate messages so guests do not see each other's addresses.
+export async function sendGuestConfirmationBatch(messages: { to: string; subject: string; html: string }[]) {
+  if (process.env.DEMO_MODE === "true" || !messages.length) return;
+  if (messages.length === 1) {
+    await sendMail({ ...messages[0], skipAudience: true });
+    return;
+  }
+  if (!resend) return;
+  try {
+    const { error } = await resend.batch.send(messages.map(message => ({ ...message, from: FROM })));
+    if (error) console.error("Guest confirmation batch failed:", error.message);
+  } catch (error) {
+    console.error("Guest confirmation batch failed:", error);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Shared layout
 // ---------------------------------------------------------------------------
@@ -314,6 +331,21 @@ export function rsvpConfirmationEmail(
           ? `<p style="margin:0 0 8px;">${t.registeredIntro}</p><ul style="margin:0 0 16px;padding-left:20px;">${namesList || `<li>${t.you}</li>`}</ul><p style="margin:0;">${t.registeredOutro}</p>`
           : `<p style="margin:0;">${t.declinedBody}</p>`
         }
+      `,
+    }),
+  };
+}
+
+export function guestListConfirmationEmail(weddingTitle: string, names: string[], lang: Lang = "nl") {
+  const nl = lang === "nl";
+  const heading = nl ? "Toegevoegd aan de gastenlijst" : "Added to the guest list";
+  return {
+    subject: `${heading} · ${weddingTitle}`,
+    html: emailLayout({
+      lang, heading,
+      body: `
+        <p>${nl ? "Deze namen staan op de gastenlijst voor" : "These names have been added to the guest list for"} <strong>${escapeHtml(weddingTitle)}</strong>.</p>
+        <ul>${names.map(name => `<li>${escapeHtml(name)}</li>`).join("")}</ul>
       `,
     }),
   };
