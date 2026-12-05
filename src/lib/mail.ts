@@ -19,17 +19,24 @@ export async function sendMail(opts: {
   html: string;
   name?: string;
   skipAudience?: boolean;
+  requireDelivery?: boolean;
   role?: "couple" | "vendor" | "planner" | "team_member" | "admin";
 }): Promise<void> {
   // Suppress all outgoing mail and contact creation on demo deployments.
-  if (process.env.DEMO_MODE === "true") return;
+  if (process.env.DEMO_MODE === "true") {
+    if (opts.requireDelivery) throw new Error("Email delivery is unavailable in demo mode.");
+    return;
+  }
   if (!resend) {
+    if (opts.requireDelivery) throw new Error("Email delivery is not configured.");
     console.log(`[mail:skipped — no RESEND_API_KEY] to=${opts.to} subject="${opts.subject}"`);
     return;
   }
   try {
-    await resend.emails.send({ from: FROM, to: opts.to, subject: opts.subject, html: opts.html });
+    const { error } = await resend.emails.send({ from: FROM, to: opts.to, subject: opts.subject, html: opts.html });
+    if (error && opts.requireDelivery) throw new Error(error.message);
   } catch (err) {
+    if (opts.requireDelivery) throw err;
     console.error("Mail send failed:", err);
   }
   const audienceId =
@@ -49,6 +56,19 @@ export async function sendMail(opts: {
       // Contact may already exist — ignore
     }
   }
+}
+
+export function vendorTypeChangeEmail(name: string, type: string, confirmUrl: string) {
+  return {
+    subject: "Bevestig je nieuwe leverancierstype",
+    html: emailLayout({
+      lang: "nl",
+      heading: "Bevestig je nieuwe leverancierstype",
+      body: `<p>Hoi ${escapeHtml(name)},</p><p>DreamDay Beheer stelt voor om het leverancierstype van je account te wijzigen naar <strong>${escapeHtml(type)}</strong>.</p><p>Na jouw bevestiging voeren we de wijziging door.</p>`,
+      cta: { label: "Wijziging bekijken en bevestigen", url: confirmUrl },
+      footnote: "Deze link is 24 uur geldig. Als je de wijziging niet wilt doorvoeren, hoef je niets te doen.",
+    }),
+  };
 }
 
 // A group may comprise up to twenty recipients. Use one provider request

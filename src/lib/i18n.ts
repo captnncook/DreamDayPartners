@@ -1425,7 +1425,8 @@ export const translations = {
         vervoer: "Vervoer", verhuur: "Verhuur", tentverhuur: "Tentverhuur", trouwauto: "Trouwauto",
         bar: "Bar / Cocktails", koffiebar: "Koffiebar / Foodtruck",
         liveband: "Liveband & Muziek", entertainment: "Entertainment / Acts",
-        fotocabine: "Fotocabine", overig: "Overig",
+        fotocabine: "Fotocabine", ceremoniemeester: "Ceremoniemeester", ceremoniespreker: "Ceremoniespreker",
+        bruidsmode: "Bruidsmode", herenmode: "Herenmode", juwelier: "Juwelier", decoratie: "Decoratie", hotel: "Hotel", overig: "Overig",
       },
     },
     adminVendors: {
@@ -2984,7 +2985,8 @@ export const translations = {
         vervoer: "Transport", verhuur: "Rental", tentverhuur: "Tent rental", trouwauto: "Wedding car",
         bar: "Bar / Cocktails", koffiebar: "Coffee bar / Food truck",
         liveband: "Live band & music", entertainment: "Entertainment / Acts",
-        fotocabine: "Photo booth", overig: "Other",
+        fotocabine: "Photo booth", ceremoniemeester: "Master of ceremonies", ceremoniespreker: "Celebrant",
+        bruidsmode: "Bridal fashion", herenmode: "Menswear", juwelier: "Jeweller", decoratie: "Décor", hotel: "Hotel", overig: "Other",
       },
     },
     adminVendors: {

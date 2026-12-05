@@ -47,7 +47,7 @@ interface Props {
     intakeData?: Record<string, unknown> | null;
     requiredIntakeKeys?: string[];
   };
-  documents: Array<{ id: string; name: string; fileKey: string; mimeType: string; fileSize: number; category: string; createdAt: string }>;
+  documents: Array<{ id: string; name: string; fileKey: string; mimeType: string; fileSize: number; category: string; createdAt: string; uploadedBy: string }>;
   timelineBlocks: Array<{ id: string; startTime: string; duration: number; title: string; description?: string | null; location?: string | null; phase?: string | null }>;
   tasks: Array<{ id: string; title: string; status: string; dueDate?: string | null }>;
   guests: Array<{ id: string; name: string; dietary?: string | null; allergies?: string | null; rsvpStatus: string; side: string }>;
@@ -216,7 +216,7 @@ export default function DashboardEngine({
       )}
 
       {(modules.includes("documentUpload") || showFileVault) && (
-        <FileVault documents={documents} weddingId={weddingId} wvId={wvId} isPlanner={isPlanner} isVendor={isVendor} isCouple={userRole === "couple"} />
+        <FileVault documents={documents} weddingId={weddingId} wvId={wvId} userId={userId} isPlanner={isPlanner} isVendor={isVendor} isCouple={userRole === "couple"} />
       )}
 
       {hasTimeline && (

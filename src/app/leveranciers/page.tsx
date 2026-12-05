@@ -8,6 +8,7 @@ import ShieldAvatar from "@/components/ShieldAvatar";
 import VendorContactButton from "@/components/messaging/VendorContactButton";
 import { Search, X, LayoutGrid, Map } from "lucide-react";
 import { useLang } from "@/components/LangProvider";
+import type { WeddingEventSummary } from "@/lib/wedding-events";
 
 const VendorMap = lazy(() => import("@/components/VendorMap"));
 
@@ -58,6 +59,8 @@ function LeveranciersContent() {
   const [search, setSearch] = useState("");
   const requestedCategory = searchParams.get("category");
   const [category, setCategory] = useState(() => CATEGORY_VALUES.find(value => value === requestedCategory) ?? "");
+  const event = searchParams.get("evenement") ?? "";
+  const [events, setEvents] = useState<WeddingEventSummary[]>([]);
   const [failed, setFailed] = useState(false);
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [view, setView] = useState<"list" | "map">("list");
@@ -77,14 +80,22 @@ function LeveranciersContent() {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/evenementen", { signal: controller.signal }).then(res => res.ok ? res.json() : null)
+      .then(data => { if (!controller.signal.aborted && data) setEvents(data.events); }).catch(() => {});
+    return () => controller.abort();
+  }, []);
+
   // Terug naar pagina 1 zodra filters wijzigen
-  useEffect(() => { setPage(1); }, [category, debouncedSearch]);
+  useEffect(() => { setPage(1); }, [category, debouncedSearch, event]);
 
   const load = useCallback(async (signal: AbortSignal) => {
-    if (!category) return;
+    if (!category && !event) return;
     setLoading(true);
     setFailed(false);
     const params = new URLSearchParams({ category, page: String(page) });
+    if (event) params.set("evenement", event);
     if (debouncedSearch) params.set("search", debouncedSearch);
     try {
       const res = await fetch(`/api/catalogus?${params}`, { signal });
@@ -99,7 +110,7 @@ function LeveranciersContent() {
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, [category, debouncedSearch, page]);
+  }, [category, debouncedSearch, event, page]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -110,10 +121,11 @@ function LeveranciersContent() {
   // Kaartweergave toont alle matches over elke pagina heen, niet alleen de
   // huidige pagina van 60 — daarom een apart, ongepagineerd verzoek.
   useEffect(() => {
-    if (view !== "map" || !category) return;
+    if (view !== "map" || (!category && !event)) return;
     const controller = new AbortController();
     setMapLoading(true);
     const params = new URLSearchParams({ category, all: "1" });
+    if (event) params.set("evenement", event);
     if (debouncedSearch) params.set("search", debouncedSearch);
     fetch(`/api/catalogus?${params}`, { signal: controller.signal })
       .then(r => r.ok ? r.json() : Promise.reject())
@@ -121,13 +133,21 @@ function LeveranciersContent() {
       .catch(() => { if (!controller.signal.aborted) setMapVendors([]); })
       .finally(() => { if (!controller.signal.aborted) setMapLoading(false); });
     return () => controller.abort();
-  }, [view, category, debouncedSearch]);
+  }, [view, category, debouncedSearch, event]);
 
   function chooseCategory(next: typeof category) {
-    setLoading(Boolean(next));
+    setLoading(Boolean(next || event));
     setCategory(next);
     setPage(1);
     setView("list");
+  }
+
+  function chooseEvent(id: string) {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("evenement", id);
+    else url.searchParams.delete("evenement");
+    window.history.replaceState(null, "", url);
+    setPage(1);
   }
 
   const hasFilter = Boolean(search);
@@ -184,6 +204,14 @@ function LeveranciersContent() {
 
       {/* ── Category selection ──────────────────────────── */}
       <div className="mx-auto max-w-[1440px] px-5 pt-6">
+        {(events.length > 0 || event) && <label className="mb-5 grid max-w-sm gap-1 text-sm">
+          {lang === "en" ? "Event" : "Evenement"}
+          <select className="ddp-select min-w-0" value={event} onChange={e => chooseEvent(e.target.value)}>
+            <option value="">{lang === "en" ? "All events" : "Alle evenementen"}</option>
+            {event && !events.some(item => item.id === event) && <option value={event}>{lang === "en" ? "Selected event" : "Geselecteerd evenement"}</option>}
+            {[...events].reverse().map(item => <option key={item.id} value={item.id}>{item.title} · {item.startsOn.slice(0, 4)}</option>)}
+          </select>
+        </label>}
         <h2 className="ddp-display mb-4 text-xl">{lang === "en" ? "Choose a vendor type" : "Kies een leverancierssoort"}</h2>
         <div className="flex flex-wrap gap-2">
           {CATEGORIES.map(c => (
@@ -197,7 +225,7 @@ function LeveranciersContent() {
       </div>
 
       {/* ── Results ──────────────────────────────────── */}
-      {category && <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-7">
+      {(category || event) && <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-7">
 
           {/* Search bar */}
           <div className="flex gap-3 mb-5 flex-wrap items-center">

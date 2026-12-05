@@ -111,7 +111,7 @@ export default async function WeddingOverview({ id, dashboard = false, preparati
       </div>
 
       {/* Tabs */}
-      <TabNav id={id} overviewHref={dashboard ? "/dashboard" : undefined} isVendor={isVendor} hideTeamTab={isVendor && !showDreamTeam && !showTeamDiscoveryLink} />
+      <TabNav id={id} overviewHref={dashboard ? "/dashboard" : undefined} isVendor={isVendor} isAdmin={user.role === "admin"} hideTeamTab={isVendor && !showDreamTeam && !showTeamDiscoveryLink} />
 
       {preparation}
 

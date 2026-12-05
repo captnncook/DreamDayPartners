@@ -60,6 +60,7 @@ async function GETImpl(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const category = searchParams.get("category");
   const search = searchParams.get("search");
+  const event = searchParams.get("evenement");
   const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10) || 1);
   const all = searchParams.get("all") === "1";
 
@@ -67,6 +68,7 @@ async function GETImpl(req: NextRequest) {
     ...fixtureVendorFilter(),
     archivedAt: null, // gearchiveerde (vertrokken) leveranciers niet tonen
     ...(category ? { category } : {}),
+    ...(event ? { eventAppearances: { some: { eventId: event } } } : {}),
     ...(search
       ? {
           OR: [

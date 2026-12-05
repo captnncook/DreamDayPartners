@@ -3,7 +3,7 @@ import { PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSession, isSessionRequestAllowed } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { canAccessWedding } from "@/lib/wedding-access";
-import { documentReadWhere } from "@/lib/wedding-documents";
+import { documentManageWhere, documentReadWhere } from "@/lib/wedding-documents";
 import { authorizeWeddingVendor } from "@/lib/vendorAuth";
 import { r2, R2_BUCKET } from "@/lib/r2";
 import { v4 as uuidv4 } from "uuid";
@@ -17,13 +17,22 @@ async function GETHandler(_req: NextRequest, { params }: { params: Promise<{ id:
 
   if (!(await canAccessWedding(session, id, "portal"))) return Response.json({ error: "Niet gevonden" }, { status: 404 });
 
-  const documents = await prisma.document.findMany({
-    where: { AND: [{ weddingId: id }, documentReadWhere(session)] },
-    include: { uploader: { select: { id: true, name: true, role: true } } },
-    orderBy: { createdAt: "desc" },
-  });
+  const [documents, categorisable, deletable] = await Promise.all([
+    prisma.document.findMany({
+      where: { AND: [{ weddingId: id }, documentReadWhere(session)] },
+      include: { uploader: { select: { id: true, name: true, role: true } } },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.document.findMany({ where: { AND: [{ weddingId: id }, documentManageWhere(session, true)] }, select: { id: true } }),
+    prisma.document.findMany({ where: { AND: [{ weddingId: id }, documentManageWhere(session)] }, select: { id: true } }),
+  ]);
+  const editIds = new Set(categorisable.map(doc => doc.id));
+  const deleteIds = new Set(deletable.map(doc => doc.id));
 
-  return Response.json({ documents });
+  return Response.json({
+    documents: documents.map(doc => ({ ...doc, canCategorize: editIds.has(doc.id), canDelete: deleteIds.has(doc.id) })),
+    canUpload: session.role !== "vendor",
+  });
 }
 
 async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -45,7 +54,8 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
     return Response.json({ error: "Geldige leveranciersboeking vereist" }, { status: 400 });
   }
   if (!(file instanceof File)) return Response.json({ error: "Geen bestand meegegeven" }, { status: 400 });
-  const category = (formData.get("category") as string) || "overig";
+  const suppliedCategory = formData.get("category");
+  const category = typeof suppliedCategory === "string" && suppliedCategory ? suppliedCategory : "uncategorized";
   const name = (formData.get("name") as string) || file?.name || "bestand";
 
   if (file.size > 50 * 1024 * 1024) return Response.json({ error: "Bestand is groter dan 50 MB" }, { status: 400 });
@@ -93,7 +103,7 @@ async function POSTHandler(req: NextRequest, { params }: { params: Promise<{ id:
     include: { uploader: { select: { id: true, name: true, role: true } } },
   });
 
-  return Response.json({ document }, { status: 201 });
+  return Response.json({ document: { ...document, canCategorize: true, canDelete: true } }, { status: 201 });
 }
 
 export const GET = withErrorLogging(GETHandler);

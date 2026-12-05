@@ -7,11 +7,13 @@ export default function PublicPageShell({
   title,
   intro,
   spatialDetail,
+  prose = true,
   children,
 }: {
   title: string;
   intro?: string;
   spatialDetail?: boolean;
+  prose?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -37,7 +39,7 @@ export default function PublicPageShell({
         {intro && (
           <p className="mt-3 text-base" style={{ color: "var(--muted)", lineHeight: 1.65 }}>{intro}</p>
         )}
-        <div className="mt-8 ddp-prose">{children}</div>
+        <div className={prose ? "mt-8 ddp-prose" : "mt-8"}>{children}</div>
       </main>
 
       <footer className="ddp-public-footer px-5 py-10 mt-10">

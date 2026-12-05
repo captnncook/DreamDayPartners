@@ -13,6 +13,7 @@ type User = {
   email: string;
   role: string;
   vendorType: string | null;
+  pendingVendorType: string | null;
   isPremium: boolean;
   hasPassword: boolean;
   createdAt: string;
@@ -38,9 +39,13 @@ export default function AccountsPage() {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [role, setRole] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [pageSize, setPageSize] = useState(100);
+  const [loadError, setLoadError] = useState("");
   const [editId, setEditId] = useState<string | null>(null);
   const [editEmail, setEditEmail] = useState("");
-  const [editVendorTypeId, setEditVendorTypeId] = useState<string | null>(null);
+  const [typeDrafts, setTypeDrafts] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Record<string, string>>({});
   // Track pending premium changes: userId -> new value
@@ -56,20 +61,32 @@ export default function AccountsPage() {
   const [importResult, setImportResult] = useState<{ total: number; created: number; skipped: number; errors: string[] } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
-    const params = new URLSearchParams();
+    setLoadError("");
+    const params = new URLSearchParams({ page: String(page) });
     if (q) params.set("q", q);
     if (role) params.set("role", role);
-    const res = await fetch(`/api/admin/accounts?${params}`);
-    const data = await res.json();
-    setUsers(data.users ?? []);
-    setLoading(false);
-  }, [q, role]);
+    try {
+      const res = await fetch(`/api/admin/accounts?${params}`, { signal });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      if (signal?.aborted) return;
+      setUsers(data.users);
+      setTotal(data.total);
+      setPageSize(data.pageSize);
+      if (page > 1 && data.users.length === 0) setPage(Math.max(1, Math.ceil(data.total / data.pageSize)));
+    } catch {
+      if (!signal?.aborted) setLoadError("Accounts konden niet worden opgehaald.");
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, [q, role, page]);
 
   useEffect(() => {
-    const t = setTimeout(load, 300);
-    return () => clearTimeout(t);
+    const controller = new AbortController();
+    const timer = setTimeout(() => load(controller.signal), 300);
+    return () => { clearTimeout(timer); controller.abort(); };
   }, [load]);
 
   function setMsg(id: string, msg: string) {
@@ -82,7 +99,7 @@ export default function AccountsPage() {
     setSaving(u.id);
     const res = await fetch(`/api/admin/accounts/${u.id}`, { method: "DELETE" });
     if (res.ok) {
-      setUsers(us => us.filter(x => x.id !== u.id));
+      await load();
     } else {
       const d = await res.json();
       setMsg(u.id, d.error ?? ta.deleteError);
@@ -108,7 +125,7 @@ export default function AccountsPage() {
     });
     const d = await res.json();
     if (res.ok) {
-      setUsers(us => us.map(x => x.id === u.id ? { ...x, email: editEmail } : x));
+      setUsers(us => us.map(x => x.id === u.id ? { ...x, email: editEmail, pendingVendorType: null } : x));
       setMsg(u.id, ta.emailUpdated);
     } else {
       setMsg(u.id, d.error ?? ta.saveError);
@@ -117,22 +134,25 @@ export default function AccountsPage() {
     setSaving(null);
   }
 
-  async function handleSaveVendorType(u: User, vendorType: string) {
+  async function handleSaveVendorType(u: User) {
+    const vendorType = typeDrafts[u.id];
+    if (!vendorType || vendorType === u.vendorType || saving) return;
+    if (!await dreamDayDialog(`Stuur ${u.email} een bevestigingsmail voor het type ‘${VENDOR_TYPE_LABELS[vendorType]}’?`)) return;
     setSaving(u.id);
-    const res = await fetch(`/api/admin/accounts/${u.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ vendorType }),
-    });
-    if (res.ok) {
-      setUsers(us => us.map(x => x.id === u.id ? { ...x, vendorType } : x));
-      setMsg(u.id, ta.vendorTypeUpdated);
-    } else {
-      const d = await res.json();
-      setMsg(u.id, d.error ?? ta.saveError);
-    }
-    setEditVendorTypeId(null);
-    setSaving(null);
+    try {
+      const res = await fetch(`/api/admin/accounts/${u.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ vendorType }),
+      });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error ?? ta.saveError);
+      setUsers(list => list.map(account => account.id === u.id ? { ...account, pendingVendorType: result.pendingVendorType } : account));
+      setTypeDrafts(drafts => { const next = { ...drafts }; delete next[u.id]; return next; });
+      setMsg(u.id, "✓ Bevestigingsmail verstuurd");
+    } catch (issue) {
+      setMsg(u.id, issue instanceof Error ? issue.message : ta.saveError);
+    } finally { setSaving(null); }
   }
 
   async function handleSavePremium(u: User) {
@@ -188,10 +208,10 @@ export default function AccountsPage() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{ta.title}</h1>
-          <p className="text-sm mt-0.5" style={{ color: "var(--muted)" }}>{ta.subtitleCount.replace("{n}", String(users.length))}</p>
+          <p className="text-sm mt-0.5" style={{ color: "var(--muted)" }}>{ta.subtitleCount.replace("{n}", String(total))}</p>
         </div>
         <button
           onClick={() => setShowImport(s => !s)}
@@ -250,18 +270,19 @@ export default function AccountsPage() {
       )}
 
       {/* Filters */}
-      <div className="flex gap-3 mb-4">
+      <div className="mb-4 flex flex-wrap gap-3">
         <div className="ddp-search flex-1">
           <Search />
           <input
             value={q}
-            onChange={e => setQ(e.target.value)}
+            onChange={e => { setQ(e.target.value); setPage(1); }}
             placeholder={ta.searchPlaceholder}
           />
         </div>
         <select
           value={role}
-          onChange={e => setRole(e.target.value)}
+          aria-label="Accounttype"
+          onChange={e => { setRole(e.target.value); setPage(1); }}
           className="ddp-input"
           style={{ width: "180px" }}
         >
@@ -273,33 +294,35 @@ export default function AccountsPage() {
       </div>
 
       {/* Table */}
-      <div style={{ border: "1px solid var(--border)", borderRadius: "var(--radius-md)", overflowX: "auto" }}>
-        <table className="w-full text-sm" style={{ minWidth: "720px" }}>
-          <thead>
+      {loadError && <p className="mb-3 text-danger" role="alert">{loadError}</p>}
+      {loading && <p className="mb-3 text-sm text-muted xl:hidden" role="status">Accounts laden…</p>}
+      <div className="overflow-x-auto rounded-xl border border-border">
+        <table className="block w-full text-sm xl:table" aria-label={ta.title}>
+          <thead className="sr-only xl:not-sr-only xl:table-header-group">
             <tr style={{ borderBottom: "1px solid var(--border)", background: "var(--background)" }}>
-              {[ta.tableHeaders.name, ta.tableHeaders.email, ta.tableHeaders.role, ta.tableHeaders.premium, ta.tableHeaders.created, ta.tableHeaders.actions].map(h => (
+              {[ta.tableHeaders.name, ta.tableHeaders.email, ta.tableHeaders.role, "Leverancierstype", ta.tableHeaders.premium, ta.tableHeaders.created, ta.tableHeaders.actions].map(h => (
                 <th key={h} className="text-xs font-semibold text-left px-4 py-3" style={{ color: "var(--muted)" }}>{h}</th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="block xl:table-row-group">
             {loading ? (
               Array.from({ length: 8 }).map((_, i) => (
-                <tr key={i} style={{ borderBottom: "1px solid var(--border)" }}>
-                  {Array.from({ length: 6 }).map((_, j) => (
+                <tr key={i} className="hidden border-b border-border xl:table-row">
+                  {Array.from({ length: 7 }).map((_, j) => (
                     <td key={j} className="px-4 py-3">
-                      <div className="h-4 rounded" style={{ width: `${60 + j * 10}%`, background: "var(--border)", animation: "skeleton-shimmer 1.5s infinite" }} />
+                      <div className="h-4 rounded" style={{ width: `${60 + j * 5}%`, background: "var(--border)", animation: "skeleton-shimmer 1.5s infinite" }} />
                     </td>
                   ))}
                 </tr>
               ))
             ) : users.length === 0 ? (
-              <tr><td colSpan={6} className="px-4 py-10 text-center text-sm" style={{ color: "var(--muted)" }}>{ta.noAccountsFound}</td></tr>
+              <tr className="block xl:table-row"><td colSpan={7} className="block px-4 py-10 text-center text-sm text-muted xl:table-cell">{ta.noAccountsFound}</td></tr>
             ) : users.map(u => (
               <React.Fragment key={u.id}>
-              <tr style={{ borderBottom: "1px solid var(--border)" }}>
-                <td className="px-4 py-3 font-medium">{u.name}</td>
-                <td className="px-4 py-3" style={{ color: "var(--muted)", maxWidth: "220px" }}>
+              <tr className="grid grid-cols-2 items-start gap-x-3 gap-y-2 border-b border-border px-4 py-4 xl:table-row xl:p-0">
+                <td className="col-span-2 min-w-0 break-words font-medium xl:px-3 xl:py-3">{u.name}</td>
+                <td className="col-span-2 min-w-0 text-muted xl:max-w-44 xl:px-3 xl:py-3">
                   {editId === u.id ? (
                     <div className="flex items-center gap-1">
                       <input
@@ -313,40 +336,36 @@ export default function AccountsPage() {
                       <button onClick={() => setEditId(null)} className="p-1 rounded hover:opacity-70" style={{ color: "var(--muted)" }}><X className="w-3.5 h-3.5" /></button>
                     </div>
                   ) : (
-                    <span className="truncate block">{u.email}</span>
+                    <span className="block break-all">{u.email}</span>
                   )}
                   {feedback[u.id] && <span className="text-xs block mt-0.5" style={{ color: feedback[u.id].startsWith("✓") ? "var(--success)" : "var(--danger)" }}>{feedback[u.id]}</span>}
                 </td>
-                <td className="px-4 py-3">
+                <td className="col-span-2 xl:px-3 xl:py-3">
                   <span style={{ fontSize: "var(--text-xs)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em", color: ROLE_COLOR[u.role] ?? "var(--muted)" }}>
                     {ROLE_LABELS[u.role] ?? u.role}
                   </span>
-                  {u.role === "vendor" && (
-                    editVendorTypeId === u.id ? (
-                      <select
-                        autoFocus
-                        defaultValue={u.vendorType ?? ""}
-                        onChange={e => handleSaveVendorType(u, e.target.value)}
-                        onBlur={() => setEditVendorTypeId(null)}
-                        className="ddp-input py-0.5 text-xs"
-                        style={{ display: "inline-block", width: "auto", marginLeft: "var(--space-3)" }}
-                      >
-                        <option value="">{ta.choosePlaceholder}</option>
-                        {Object.entries(VENDOR_TYPE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                      </select>
-                    ) : (
-                      <button
-                        onClick={() => setEditVendorTypeId(u.id)}
-                        className="capitalize"
-                        style={{ fontSize: "var(--text-xs)", color: "var(--muted-light)", marginLeft: "var(--space-3)", background: "none", border: "none", cursor: "pointer", textDecoration: "underline dotted" }}
-                        title={ta.changeVendorTypeTooltip}
-                      >
-                        {u.vendorType ? (VENDOR_TYPE_LABELS[u.vendorType] ?? u.vendorType) : ta.setTypeLabel}
-                      </button>
-                    )
-                  )}
                 </td>
-                <td className="px-4 py-3">
+                <td className={`col-span-2 min-w-0 xl:min-w-40 xl:px-3 xl:py-3 ${u.role === "vendor" ? "" : "hidden xl:table-cell"}`}>
+                  {u.role === "vendor" ? (
+                    <div className="grid gap-1">
+                      <span className="text-xs text-muted xl:hidden">Leverancierstype</span>
+                      <select className="ddp-select text-sm" aria-label={`Leverancierstype van ${u.name}`}
+                        value={typeDrafts[u.id] ?? u.vendorType ?? ""} disabled={saving === u.id}
+                        onChange={event => setTypeDrafts(drafts => ({ ...drafts, [u.id]: event.target.value }))}>
+                        <option value="">{ta.choosePlaceholder}</option>
+                        {u.vendorType && !Object.hasOwn(VENDOR_TYPE_LABELS, u.vendorType) && <option value={u.vendorType}>{u.vendorType}</option>}
+                        {Object.entries(VENDOR_TYPE_LABELS).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                      </select>
+                      {u.pendingVendorType && <span className="text-xs text-muted">
+                        Wacht op bevestiging: {VENDOR_TYPE_LABELS[u.pendingVendorType] ?? u.pendingVendorType}
+                      </span>}
+                      {typeDrafts[u.id] && typeDrafts[u.id] !== u.vendorType && <button type="button" className="ddp-btn-secondary text-sm"
+                        disabled={Boolean(saving)} onClick={() => handleSaveVendorType(u)}>Vraag bevestiging</button>}
+                    </div>
+                  ) : <span aria-label="Niet van toepassing">—</span>}
+                </td>
+                <td className="min-w-0 xl:px-3 xl:py-3">
+                  <span className="mb-1 block text-xs text-muted xl:hidden">{ta.tableHeaders.premium}</span>
                   {(() => {
                     const current = pendingPremium[u.id] ?? u.isPremium;
                     const isDirty = u.id in pendingPremium;
@@ -372,6 +391,7 @@ export default function AccountsPage() {
                             <input
                               type="checkbox"
                               className="sr-only"
+                              aria-label={`Premium voor ${u.name}`}
                               checked={current}
                               onChange={e => setPendingPremium(p => ({ ...p, [u.id]: e.target.checked }))}
                             />
@@ -410,11 +430,12 @@ export default function AccountsPage() {
                     );
                   })()}
                 </td>
-                <td className="px-4 py-3 text-xs" style={{ color: "var(--muted)" }}>
+                <td className="text-xs text-muted xl:px-3 xl:py-3">
+                  <span className="mb-1 block xl:hidden">{ta.tableHeaders.created}</span>
                   {new Date(u.createdAt).toLocaleDateString("nl-NL")}
                 </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-1">
+                <td className="col-span-2 xl:px-3 xl:py-3">
+                  <div className="flex flex-wrap items-center gap-1">
                     {u.role !== "admin" && (
                       <button
                         onClick={() => handleImpersonate(u)}
@@ -464,8 +485,8 @@ export default function AccountsPage() {
                 </td>
               </tr>
               {notesOpenId === u.id && (
-                <tr style={{ borderBottom: "1px solid var(--border)" }}>
-                  <td colSpan={6} className="px-4 py-3">
+                <tr className="block border-b border-border xl:table-row">
+                  <td colSpan={7} className="block px-4 py-3 xl:table-cell">
                     <AdminNotes targetType="user" targetId={u.id} />
                   </td>
                 </tr>
@@ -475,6 +496,11 @@ export default function AccountsPage() {
           </tbody>
         </table>
       </div>
+      {total > pageSize && <nav aria-label="Accountpagina’s" className="mt-4 flex flex-wrap items-center gap-3">
+        <button type="button" className="ddp-btn-secondary" disabled={page === 1 || loading} onClick={() => setPage(current => current - 1)}>Vorige</button>
+        <span className="text-sm text-muted">Pagina {page} van {Math.ceil(total / pageSize)}</span>
+        <button type="button" className="ddp-btn-secondary" disabled={page >= Math.ceil(total / pageSize) || loading} onClick={() => setPage(current => current + 1)}>Volgende</button>
+      </nav>}
     </div>
   );
 }

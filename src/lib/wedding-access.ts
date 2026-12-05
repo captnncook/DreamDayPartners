@@ -13,6 +13,7 @@ export function activeVendorBooking(userId: string): Prisma.WeddingVendorWhereIn
 }
 
 export function weddingAccessWhere(user: WeddingActor, permission: WeddingPermission): Prisma.WeddingWhereInput {
+  if (user.role === "admin" && permission !== "couple") return {};
   if (user.role === "vendor" && permission === "portal") {
     return { vendors: { some: activeVendorBooking(user.id) } };
   }

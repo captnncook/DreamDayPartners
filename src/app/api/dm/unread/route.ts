@@ -1,33 +1,56 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
 
-// GET /api/dm/unread — returns total count of unread DM messages
-async function GETImpl() {
-  const user = await getSession();
-  if (!user) return NextResponse.json({ count: 0 });
+const headers = { "Cache-Control": "private, no-store" };
 
-  const participants = await prisma.directConversationParticipant.findMany({
-    where: { userId: user.id },
-    select: { conversationId: true, lastReadAt: true },
-  });
-
-  let total = 0;
-  await Promise.all(
-    participants.map(async (p) => {
-      const count = await prisma.directMessage.count({
-        where: {
-          conversationId: p.conversationId,
-          senderId: { not: user.id },
-          ...(p.lastReadAt ? { createdAt: { gt: p.lastReadAt } } : {}),
-        },
-      });
-      total += count;
-    })
-  );
-
-  return NextResponse.json({ count: total });
+function isTemporaryDnsError(issue: unknown): boolean {
+  const pending = [issue];
+  const visited = new Set<object>();
+  while (pending.length) {
+    const current = pending.pop();
+    if (typeof current === "string" && /\bEAI_AGAIN\b/.test(current)) return true;
+    if (!current || typeof current !== "object" || visited.has(current)) continue;
+    visited.add(current);
+    const error = current as Record<string, unknown>;
+    pending.push(error.code, error.message, error.cause, error.meta, error.driverAdapterError, error.originalCode, error.originalMessage);
+  }
+  return false;
 }
 
-export const GET = withErrorLogging(GETImpl);
+// GET /api/dm/unread — returns total count of unread DM messages
+async function getUnread() {
+  const user = await getSession();
+  if (!user) return NextResponse.json({ count: 0 }, { headers });
+
+  const [unread] = await prisma.$queryRaw<{ count: bigint }[]>`
+    SELECT count(*) AS count
+    FROM direct_conversation_participants participant
+    JOIN direct_messages message ON message."conversationId" = participant."conversationId"
+    WHERE participant."userId" = ${user.id}
+      AND message."senderId" <> ${user.id}
+      AND (participant."lastReadAt" IS NULL OR message."createdAt" > participant."lastReadAt")
+  `;
+  return NextResponse.json({ count: Number(unread.count) }, { headers });
+}
+
+export const GET = withErrorLogging(async () => {
+  try {
+    return await getUnread();
+  } catch (issue) {
+    if (!isTemporaryDnsError(issue)) throw issue;
+  }
+  await delay(250);
+  try {
+    return await getUnread();
+  } catch (issue) {
+    if (!isTemporaryDnsError(issue)) throw issue;
+    console.warn("[dm/unread] Database DNS lookup temporarily unavailable.");
+    return NextResponse.json({ error: "Berichten zijn tijdelijk niet bereikbaar." }, {
+      status: 503,
+      headers: { ...headers, "Retry-After": "20" },
+    });
+  }
+});
