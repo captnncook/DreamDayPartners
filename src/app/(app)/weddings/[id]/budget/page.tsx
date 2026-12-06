@@ -268,7 +268,7 @@ export default function BudgetPage() {
               </form>
             ) : (
               <div className="flex flex-wrap items-baseline gap-2">
-                <span className="ddp-display" style={{ fontSize: "clamp(1.25rem, 3vw, 2rem)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--ink-text)" }}>{euro(totalBudget)}</span>
+                <span key={totalBudget} className="ddp-display ddp-changing-number" style={{ fontSize: "clamp(1.25rem, 3vw, 2rem)", fontWeight: 700, letterSpacing: "-0.01em", color: "var(--ink-text)" }}>{euro(totalBudget)}</span>
                 <button onClick={() => { setNewTotal(String(totalBudget)); setEditTotal(true); }}
                   style={{ background: "none", border: "none", cursor: "pointer", fontSize: "var(--text-sm)", color: "var(--gold-deep)", fontWeight: 600, padding: 0 }}>{tb.change}</button>
               </div>
@@ -279,13 +279,13 @@ export default function BudgetPage() {
               { value: euro(Math.abs(remaining)), label: remaining < 0 ? tb.overBudget : tb.remaining, warn: remaining < 0 },
             ].map((s) => (
               <div key={s.label} className="flex flex-col-reverse justify-end gap-1 min-w-0">
-                <div className="ddp-display" style={{ fontSize: "clamp(1.25rem, 3vw, 2rem)", fontWeight: 700, color: s.warn ? "var(--gold-deep)" : "var(--ink-text)" }}>{s.value}</div>
+                <div key={s.value} className="ddp-display ddp-changing-number" style={{ fontSize: "clamp(1.25rem, 3vw, 2rem)", fontWeight: 700, color: s.warn ? "var(--gold-deep)" : "var(--ink-text)" }}>{s.value}</div>
                 <div style={{ fontSize: "var(--text-2xs)", color: "var(--ink-muted)", textTransform: "uppercase", letterSpacing: "0.07em", marginTop: "1px" }}>{s.label}</div>
               </div>
             ))}
         </div>
         <div style={{ height: "3px", borderRadius: "999px", background: "var(--ink-line)", overflow: "hidden", marginTop: "1.125rem" }}>
-          <div style={{ height: "100%", width: `${Math.min(100, pct)}%`, background: "var(--gold)" }} />
+          <div className="ddp-meter-fill" style={{ height: "100%", width: `${Math.min(100, pct)}%`, background: "var(--gold)" }} />
         </div>
         <div className="text-xs mt-1.5" style={{ color: "var(--ink-muted)" }}>{tb.usedPct.replace("{n}", String(pct)).replace("{m}", euro(totalEstimated))}</div>
         {estimatedOverBudget && (
@@ -396,7 +396,7 @@ export default function BudgetPage() {
                 <tbody>
                   {items.map((item) => (
                     <tr key={item.id} style={{ borderBottom: "1px solid var(--border)" }}>
-                      <td className="px-2 py-3 text-sm">{item.description}</td>
+                      <td className="px-2 py-3 text-sm"><button type="button" className="text-left hover:underline" onClick={() => openForm(item)}>{item.description}</button></td>
                       <td className="px-2 py-3 text-xs ddp-display" style={{ color: "var(--muted)", fontWeight: 700 }}>{item.vendor?.name}</td>
                       {canManage && <td className="px-2 py-3 text-sm text-right" style={{ color: "var(--muted)" }}>{euro(item.estimated)}</td>}
                       <td className="px-2 py-3 text-sm text-right font-medium">{euro(itemAmount(item))}</td>

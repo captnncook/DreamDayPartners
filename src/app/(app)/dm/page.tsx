@@ -1,8 +1,11 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
+import SearchField from "@/components/SearchField";
+
 import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect, useRef } from "react";
-import { MessageCircle, Pencil, Search, X, ArrowLeft, Send, Check, Calendar } from "lucide-react";
+import { MessageCircle, Pencil, X, ArrowLeft, Send, Check, Calendar } from "lucide-react";
 import ShieldAvatar from "@/components/ShieldAvatar";
 import { formatDateRange } from "@/lib/dateRange";
 import { useMarkDmRead } from "@/lib/dm-read";
@@ -287,6 +290,7 @@ function ChatPanel({ conversationId, currentUserId, otherUser, onBack }: { conve
 }
 
 export default function DmPage() {
+  const requestedConversation = useSearchParams().get("gesprek");
   const { t } = useLang();
   const td = t.dm;
   const ROLE_LABELS = td.roleLabels as Record<string, string>;
@@ -305,19 +309,26 @@ export default function DmPage() {
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    let active = true;
     const timeout = setTimeout(() => setLoading(false), 5000);
     Promise.all([
       fetch("/api/dm/conversations").then(r => r.json()),
       fetch("/api/auth/me").then(r => r.json()),
     ]).then(([convData, meData]) => {
+      if (!active) return;
       clearTimeout(timeout);
       const list = convData.conversations ?? [];
       setConvs(list);
+      if (requestedConversation && list.some((conv: Conv) => conv.id === requestedConversation)) {
+        setTab("gesprekken");
+        setActiveConvId(requestedConversation);
+      }
       setRole(meData.user?.role ?? "");
       setCurrentUserId(meData.user?.id ?? "");
       setLoading(false);
-    }).catch(() => { clearTimeout(timeout); setLoading(false); });
-  }, []);
+    }).catch(() => { if (active) setLoading(false); });
+    return () => { active = false; clearTimeout(timeout); };
+  }, [requestedConversation]);
 
   useEffect(() => {
     if (composing) setTimeout(() => searchRef.current?.focus(), 50);
@@ -453,11 +464,7 @@ export default function DmPage() {
             </div>
             <div style={{ padding: "1rem 1.25rem", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: "var(--space-4)" }}>
               <span style={{ fontSize: "var(--text-base)", fontWeight: 600, color: "var(--muted)", flexShrink: 0 }}>{td.to}</span>
-              <div style={{ position: "relative", flex: 1 }}>
-                <Search className="w-4 h-4" style={{ position: "absolute", left: "0.625rem", top: "50%", transform: "translateY(-50%)", color: "var(--muted)", pointerEvents: "none" }} />
-                <input ref={searchRef} value={query} onChange={e => setQuery(e.target.value)} placeholder={td.searchPlaceholder}
-                  style={{ width: "100%", paddingLeft: "2rem", paddingRight: "0.75rem", paddingTop: "0.5rem", paddingBottom: "0.5rem", border: "1px solid var(--border)", borderRadius: "8px", fontSize: "var(--text-md)", outline: "none", background: "var(--accent)", boxSizing: "border-box" }} />
-              </div>
+              <SearchField className="flex-1" inputRef={searchRef} value={query} onChange={setQuery} placeholder={td.searchPlaceholder} />
             </div>
             <div style={{ maxHeight: "320px", overflowY: "auto" }}>
               {searching ? <div style={{ padding: "1.5rem", textAlign: "center", color: "var(--muted)", fontSize: "var(--text-md)" }}>{td.searching}</div>

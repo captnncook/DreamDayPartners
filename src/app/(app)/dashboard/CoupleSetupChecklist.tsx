@@ -29,7 +29,7 @@ export default function CoupleSetupChecklist({ setup }: { setup: CoupleSetup }) 
   if (doneCount === steps.length) return null;
 
   return (
-    <section className="mb-8">
+    <section className="ddp-card mb-8">
       <div className="flex items-baseline justify-between mb-2 gap-3 flex-wrap">
         <h2 className="dash-section-title">{dp.preparationTitle}</h2>
         <span className="text-sm" style={{ color: "var(--muted)" }}>
@@ -39,7 +39,7 @@ export default function CoupleSetupChecklist({ setup }: { setup: CoupleSetup }) 
         </span>
       </div>
       <div className="h-1 rounded-full overflow-hidden mb-1" style={{ background: "var(--border)" }}>
-        <div className="h-full rounded-full" style={{ width: `${(doneCount / steps.length) * 100}%`, background: "var(--gold)", transition: "width 500ms var(--ease-out)" }} />
+        <div className="ddp-meter-fill h-full rounded-full" style={{ width: `${(doneCount / steps.length) * 100}%`, background: "var(--gold)" }} />
       </div>
       <div style={{ borderBottom: "1px solid var(--border)" }}>
         {steps.map((step) => {

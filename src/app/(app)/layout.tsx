@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { weddingAccessWhere } from "@/lib/wedding-access";
 import { prisma } from "@/lib/prisma";
+import InboxNotifications from "@/components/InboxNotifications";
 import Sidebar from "@/components/Sidebar";
 import MobileNav from "@/components/MobileNav";
 import ImpersonationBanner from "@/components/ImpersonationBanner";
@@ -20,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const taskWeddingId = user.role === "couple" || accessible.length === 1 ? accessible[0]?.id : undefined;
 
   return (
-    <div className="flex min-h-screen">
+    <InboxNotifications key={user.id}><div className="flex min-h-screen">
       <Sidebar user={user} taskWeddingId={taskWeddingId} />
       <div className="flex-1 min-w-0 flex flex-col">
         <ImpersonationBanner />
@@ -29,6 +30,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {children}
         </main>
       </div>
-    </div>
+    </div></InboxNotifications>
   );
 }

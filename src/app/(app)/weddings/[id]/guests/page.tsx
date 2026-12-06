@@ -1,5 +1,7 @@
 "use client";
 
+import SearchField from "@/components/SearchField";
+
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
@@ -253,10 +255,8 @@ export default function GuestsPage() {
         </form>
       )}
 
-      <div className="flex gap-3 mb-4">
-        <input value={search} onChange={(e) => setSearch(e.target.value)}
-          placeholder={tg.searchPlaceholder}
-          className="flex-1 border rounded-lg px-3 py-2 text-sm" style={{ borderColor: "var(--border)" }} />
+      <div className="flex flex-wrap gap-3 mb-4">
+        <SearchField className="flex-1" value={search} onChange={setSearch} placeholder={tg.searchPlaceholder} />
         <select value={filterRsvp} onChange={(e) => setFilterRsvp(e.target.value)}
           className="border rounded-lg px-3 py-2 text-sm" style={{ borderColor: "var(--border)" }}>
           <option value="all">{tg.allStatuses}</option>

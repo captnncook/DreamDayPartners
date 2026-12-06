@@ -3,7 +3,7 @@
 import { Check, Upload } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
-type UploadState = { total: number; completed: number; percent: number; busy: boolean; errors: string[] };
+type UploadState = { total: number; completed: number; percent: number; busy: boolean; errors: string[]; retryFiles?: File[] };
 
 export function uploadForm<T>(endpoint: string, form: FormData, onProgress: (progress: number) => void): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -33,6 +33,7 @@ export function useFileUpload() {
     running.current = true;
     const total = files.length;
     const results: T[] = [];
+    const retryFiles: File[] = [];
     const errors: string[] = [];
     setState({ total, completed: 0, percent: 0, busy: true, errors: [] });
     try {
@@ -41,6 +42,7 @@ export function useFileUpload() {
           results.push(await send(file, percent => setState(current => current && { ...current, percent })));
           setState(current => current && { ...current, completed: results.length });
         } catch (error) {
+          retryFiles.push(file);
           errors.push(`${file.name} · ${error instanceof Error ? error.message : "Upload mislukt."}`);
         }
       }
@@ -50,7 +52,7 @@ export function useFileUpload() {
       errors.push(error instanceof Error ? error.message : "De bestanden konden niet worden opgeslagen.");
     } finally {
       running.current = false;
-      setState({ total, completed: results.length, percent: results.length ? 100 : 0, busy: false, errors });
+      setState({ total, completed: results.length, percent: results.length ? 100 : 0, busy: false, errors, retryFiles });
     }
     return errors.length === 0;
   }
@@ -133,6 +135,8 @@ export default function UploadZone({ onFiles, accept, label, disabled, multiple 
         </label>
         {selection.length > 0 && <p className="text-sm break-all">{selection.length === 1 ? selection[0].name : `${selection.length} bestanden geselecteerd`}</p>}
       </div>
+      {Boolean(state?.retryFiles?.length) && <button type="button" className="ddp-btn-secondary justify-self-start"
+        disabled={busy} onClick={() => select(state?.retryFiles ?? [])}>Mislukte bestanden opnieuw proberen</button>}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {state?.errors.map((issue, index) => <p role="alert" key={index} className="text-sm text-danger">{issue}</p>)}
     </div>

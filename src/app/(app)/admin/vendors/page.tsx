@@ -1,5 +1,8 @@
 "use client";
 
+import PreferenceSwitch from "@/components/PreferenceSwitch";
+import SearchField from "@/components/SearchField";
+
 import { useState, useEffect, useCallback } from "react";
 import { MODULE_LABELS, TOGGLEABLE_MODULE_KEYS, getVendorTypeConfig, type ModuleKey } from "@/lib/vendorTypeConfigs";
 import VendorFeatureRequestsPanel from "./VendorFeatureRequestsPanel";
@@ -8,7 +11,7 @@ import { useLang } from "@/components/LangProvider";
 type Vendor = { id: string; name: string; category: string; city: string | null; isPremium: boolean; userId: string | null; extraModules: string[] };
 
 export default function AdminVendorsPage() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const tv = t.adminVendors;
   const CATEGORY_MAP = tv.categoryLabels;
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -18,6 +21,7 @@ export default function AdminVendorsPage() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [moduleError, setModuleError] = useState("");
   const [cleaning, setCleaning] = useState(false);
   const [cleanupMsg, setCleanupMsg] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -58,12 +62,21 @@ export default function AdminVendorsPage() {
 
   async function toggleExtraModule(v: Vendor, key: string) {
     const next = v.extraModules.includes(key) ? v.extraModules.filter((m) => m !== key) : [...v.extraModules, key];
-    setVendors((vs) => vs.map((x) => (x.id === v.id ? { ...x, extraModules: next } : x)));
-    await fetch(`/api/admin/vendors/${v.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ extraModules: next }),
-    });
+    setBusyId(v.id);
+    setModuleError("");
+    try {
+      const res = await fetch(`/api/admin/vendors/${v.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ extraModules: next }),
+      });
+      if (!res.ok) throw new Error();
+      setVendors(vs => vs.map(x => x.id === v.id ? { ...x, extraModules: next } : x));
+    } catch {
+      setModuleError(lang === "en" ? "Could not save dashboard functions." : "Dashboardfuncties opslaan mislukt.");
+    } finally {
+      setBusyId(null);
+    }
   }
 
   async function cleanupDuplicatePhotos() {
@@ -110,14 +123,9 @@ export default function AdminVendorsPage() {
         {cleanupMsg && <p className="text-xs mt-1.5" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{cleanupMsg}</p>}
       </div>
 
-      <input
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder={tv.searchPlaceholder}
-        className="ddp-input mb-4"
-        style={{ maxWidth: "360px" }}
-      />
+      <SearchField className="max-w-sm mb-4" value={search} onChange={setSearch} placeholder={tv.searchPlaceholder} />
 
+      {moduleError && <p role="alert">{moduleError}</p>}
       {loading ? (
         <p className="text-sm" style={{ color: "var(--muted)" }}>{tv.loading}</p>
       ) : vendors.length === 0 ? (
@@ -146,7 +154,7 @@ export default function AdminVendorsPage() {
                     </button>
                     <button
                       onClick={() => togglePremium(v)}
-                      disabled={busyId === v.id}
+                      disabled={busyId !== null}
                       className="text-sm flex-shrink-0"
                       style={{ fontWeight: 700, color: v.isPremium ? "var(--gold-deep)" : "var(--muted)", opacity: busyId === v.id ? 0.5 : 1 }}
                     >
@@ -158,11 +166,12 @@ export default function AdminVendorsPage() {
                       {grantable.length === 0 ? (
                         <p className="text-xs" style={{ color: "var(--muted)" }}>{tv.noExtraFeatures}</p>
                       ) : (
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                        <div className="grid sm:grid-cols-2 gap-x-4 gap-y-1.5">
                           {grantable.map((key) => (
                             <label key={key} className="flex items-center gap-2 text-xs cursor-pointer">
-                              <input
-                                type="checkbox"
+                              <PreferenceSwitch
+                                label={MODULE_LABELS[key as ModuleKey] ?? key}
+                                disabled={busyId !== null}
                                 checked={v.extraModules.includes(key)}
                                 onChange={() => toggleExtraModule(v, key)}
                               />

@@ -101,9 +101,9 @@ export default function RsvpPage() {
           <h2 className="dash-section-title">{nl ? "Geef je reactie door" : "Send your response"}</h2>
           {!personal && <fieldset className="grid gap-2">
             <legend className="mb-2 text-sm">{nl ? "Hoe meld je je aan?" : "Who are you responding for?"}</legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="ddp-segments">
               {(Object.keys(choices) as Kind[]).map(value => (
-                <button key={value} type="button" aria-pressed={kind === value} className={kind === value ? "ddp-btn-primary" : "ddp-btn-secondary"} onClick={() => chooseKind(value)}>{choices[value]}</button>
+                <button key={value} type="button" aria-pressed={kind === value} onClick={() => chooseKind(value)}>{choices[value]}</button>
               ))}
             </div>
           </fieldset>}

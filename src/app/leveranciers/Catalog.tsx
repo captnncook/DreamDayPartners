@@ -1,12 +1,14 @@
 "use client";
 
+import SearchField from "@/components/SearchField";
+
 import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import ShieldAvatar from "@/components/ShieldAvatar";
 import VendorContactButton from "@/components/messaging/VendorContactButton";
-import { Search, X, LayoutGrid, Map } from "lucide-react";
+import { LayoutGrid, Map } from "lucide-react";
 import { useLang } from "@/components/LangProvider";
 import type { WeddingEventSummary } from "@/lib/wedding-events";
 
@@ -61,6 +63,7 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
   const requestedCategory = searchParams.get("category");
   const [category, setCategory] = useState(() => CATEGORY_VALUES.find(value => value === requestedCategory) ?? "");
   const event = searchParams.get("evenement") ?? "";
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [events, setEvents] = useState<WeddingEventSummary[]>([]);
   const [failed, setFailed] = useState(false);
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -158,7 +161,6 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
     setPage(1);
   }
 
-  const hasFilter = Boolean(search);
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   // Premium eerst binnen deze pagina
@@ -212,14 +214,19 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
 
       {/* ── Category selection ──────────────────────────── */}
       <div className="mx-auto max-w-[1440px] px-5 pt-6">
-        {(events.length > 0 || event) && <label className="mb-5 grid max-w-sm gap-1 text-sm">
+        {(events.length > 0 || event) && <>
+          <button type="button" className="ddp-btn-secondary mb-3 sm:hidden" aria-expanded={filtersOpen}
+            aria-controls="catalog-event-filter" onClick={() => setFiltersOpen(!filtersOpen)}>
+            Filters{event && ` · ${events.find(item => item.id === event)?.title ?? (lang === "en" ? "Event" : "Evenement")}`}
+          </button>
+          <label id="catalog-event-filter" data-expanded={filtersOpen} className="mb-5 grid max-w-sm gap-1 text-sm">
           {lang === "en" ? "Event" : "Evenement"}
           <select className="ddp-select min-w-0" value={event} onChange={e => chooseEvent(e.target.value)}>
             <option value="">{lang === "en" ? "All events" : "Alle evenementen"}</option>
             {event && !events.some(item => item.id === event) && <option value={event}>{lang === "en" ? "Selected event" : "Geselecteerd evenement"}</option>}
             {[...events].reverse().map(item => <option key={item.id} value={item.id}>{item.title} · {item.startsOn.slice(0, 4)}</option>)}
           </select>
-        </label>}
+        </label></>}
         <h2 className="ddp-display mb-4 text-xl">{lang === "en" ? "Choose a vendor type" : "Kies een leverancierssoort"}</h2>
         <div className="flex flex-wrap gap-2">
           {CATEGORIES.map(c => (
@@ -246,26 +253,7 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
 
           {/* Search bar */}
           <div className="flex gap-3 mb-5 flex-wrap items-center">
-            <div className="ddp-search" style={{ flex: "1 1 240px", maxWidth: "420px", minWidth: 0 }}>
-              <Search />
-              <input
-                type="text"
-                aria-label={vc.searchPlaceholder}
-                placeholder={vc.searchPlaceholder}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                style={{ padding: "0.7rem 1rem 0.7rem 2.5rem", fontSize: "var(--text-lg)" }}
-              />
-            </div>
-            {hasFilter && (
-              <button
-                onClick={() => { setSearch(""); }}
-                className="flex items-center gap-1.5"
-                style={{ background: "transparent", border: "1px solid var(--ink-line)", color: "var(--ink-text)", borderRadius: "var(--radius-full)", padding: "0.6rem 1.125rem", fontSize: "var(--text-base)", fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" }}
-              >
-                <X className="w-3.5 h-3.5" /> {vc.clearAll}
-              </button>
-            )}
+            <SearchField value={search} onChange={setSearch} placeholder={vc.searchPlaceholder} className="w-full max-w-md" />
           </div>
 
         {/* Results header */}
@@ -277,18 +265,16 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
               {category && ` · ${CATEGORY_MAP[category] ?? category}`}
               {totalPages > 1 && ` · ${vc.page} ${page}/${totalPages}`}
             </p>
-            <div style={{ display: "flex", border: "1px solid var(--border)", borderRadius: "var(--radius-sm)", overflow: "hidden", flexShrink: 0 }}>
+            <div className="ddp-segments">
               <button
                 onClick={() => setView("list")}
-                aria-label={vc.listView}
-                style={{ padding: "0.4rem 0.7rem", background: view === "list" ? "var(--ink)" : "transparent", color: view === "list" ? "white" : "var(--muted)", border: "none", cursor: "pointer", display: "flex", alignItems: "center" }}
+                aria-pressed={view === "list"} aria-label={vc.listView}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => setView("map")}
-                aria-label={vc.mapView}
-                style={{ padding: "0.4rem 0.7rem", background: view === "map" ? "var(--ink)" : "transparent", color: view === "map" ? "white" : "var(--muted)", border: "none", cursor: "pointer", display: "flex", alignItems: "center" }}
+                aria-pressed={view === "map"} aria-label={vc.mapView}
               >
                 <Map className="w-3.5 h-3.5" />
               </button>
