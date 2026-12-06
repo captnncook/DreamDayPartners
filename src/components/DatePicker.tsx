@@ -186,6 +186,7 @@ export default function DatePicker({
           id={calendarId}
           className="ddp-spatial-menu ddp-anchored-popover"
           data-open={open}
+          data-inline={inline}
           inert={!open}
           aria-hidden={!open}
           hidden={inline && !open}
@@ -228,6 +229,9 @@ export default function DatePicker({
                   key={i}
                   type="button"
                   disabled={disabled}
+                  aria-label={formatDisplay(toIso(d))}
+                  aria-pressed={isSelected}
+                  aria-current={isToday ? "date" : undefined}
                   onClick={() => { flushSync(() => { onChange(toIso(d)); closeCalendar(); }); }}
                   style={{
                     aspectRatio: "1", display: "flex", alignItems: "center", justifyContent: "center",

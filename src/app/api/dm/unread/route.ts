@@ -25,15 +25,19 @@ async function getUnread() {
   const user = await getSession();
   if (!user) return NextResponse.json({ count: 0 }, { headers });
 
-  const [unread] = await prisma.$queryRaw<{ count: bigint }[]>`
-    SELECT count(*) AS count
+  const [unread] = await prisma.$queryRaw<{ count: bigint; id: string; conversationId: string; sender: string; createdAt: Date }[]>`
+    SELECT count(*) OVER () AS count, message.id, message."conversationId", message."createdAt", sender.name AS sender
     FROM direct_conversation_participants participant
     JOIN direct_messages message ON message."conversationId" = participant."conversationId"
+    JOIN users sender ON sender.id = message."senderId"
     WHERE participant."userId" = ${user.id}
       AND message."senderId" <> ${user.id}
       AND (participant."lastReadAt" IS NULL OR message."createdAt" > participant."lastReadAt")
+    ORDER BY message."createdAt" DESC, message.id DESC LIMIT 1
   `;
-  return NextResponse.json({ count: Number(unread.count) }, { headers });
+  if (!unread) return NextResponse.json({ count: 0 }, { headers });
+  const { count, ...latest } = unread;
+  return NextResponse.json({ count: Number(count), latest }, { headers });
 }
 
 export const GET = withErrorLogging(async () => {

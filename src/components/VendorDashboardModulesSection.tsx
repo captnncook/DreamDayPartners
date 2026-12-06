@@ -1,5 +1,7 @@
 "use client";
 
+import PreferenceSwitch from "@/components/PreferenceSwitch";
+
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Layout } from "lucide-react";
@@ -26,26 +28,6 @@ const STATUS_LABEL: Record<string, string> = {
   approved: "Goedgekeurd",
   rejected: "Afgewezen",
 };
-
-function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      style={{
-        width: "36px", height: "20px", borderRadius: "10px", flexShrink: 0,
-        background: checked ? "var(--primary)" : "var(--border)", border: "none", cursor: "pointer",
-        position: "relative", transition: "background 160ms var(--ease-out)",
-      }}
-    >
-      <div style={{
-        position: "absolute", top: "2px", left: "2px", width: "16px", height: "16px", borderRadius: "50%",
-        background: "white", transform: checked ? "translateX(16px)" : "translateX(0)",
-        transition: "transform 160ms var(--ease-out)", boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
-      }} />
-    </button>
-  );
-}
 
 export default function VendorDashboardModulesSection() {
   const [data, setData] = useState<ModulesData | null>(null);
@@ -78,13 +60,21 @@ export default function VendorDashboardModulesSection() {
     const next = isDisabled(key) ? data.disabledModules.filter((m) => m !== key) : [...data.disabledModules, key];
     setData({ ...data, disabledModules: next });
     setSaving(true);
-    const res = await fetch("/api/vendor/dashboard-modules", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ disabledModules: next }),
-    });
-    if (res.ok) setToast("Dashboard-instellingen opgeslagen");
-    setSaving(false);
+    setToast("");
+    try {
+      const res = await fetch("/api/vendor/dashboard-modules", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ disabledModules: next }),
+      });
+      if (!res.ok) throw new Error();
+      setToast("Dashboard-instellingen opgeslagen");
+    } catch {
+      setData(data);
+      setToast("Opslaan mislukt. Probeer het opnieuw.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function submitRequest(e: React.FormEvent) {
@@ -119,7 +109,7 @@ export default function VendorDashboardModulesSection() {
         <h2 className="font-semibold">Dashboard-functies</h2>
       </div>
 
-      {toast && <p className="text-xs mb-3" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{toast}</p>}
+      {toast && <p role="status" className="text-xs mb-3" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{toast}</p>}
 
       {data.available.length === 0 ? (
         <p className="text-sm" style={{ color: "var(--muted)" }}>Jouw leverancierscategorie heeft geen optionele dashboard-functies.</p>
@@ -127,7 +117,7 @@ export default function VendorDashboardModulesSection() {
         <div className="space-y-3">
           {data.available.map((key) => (
             <div key={key} className="flex items-start gap-3">
-              <Switch checked={!isDisabled(key)} onChange={() => toggleModule(key)} />
+              <PreferenceSwitch label={MODULE_LABELS[key as ModuleKey] ?? key} disabled={saving || !data.isPremium} checked={!isDisabled(key)} onChange={() => toggleModule(key)} />
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-medium">{MODULE_LABELS[key as ModuleKey] ?? key}</div>
                 {data.extraModules.includes(key) && (

@@ -67,7 +67,7 @@ type Vendor = {
 };
 
 function TierSlider({
-  selectedTierIndex, setSelectedTierIndex, billingInterval, setBillingInterval, actionLabel, onAction, disabled, dark = false,
+  selectedTierIndex, setSelectedTierIndex, billingInterval, setBillingInterval, actionLabel, onAction, disabled, busy, dark = false,
 }: {
   selectedTierIndex: number;
   setSelectedTierIndex: (i: number) => void;
@@ -76,9 +76,10 @@ function TierSlider({
   actionLabel: string;
   onAction: () => void;
   disabled: boolean;
+  busy: boolean;
   dark?: boolean;
 }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const tv = t.vendorProfile;
   const tier = WEDDING_TIERS[selectedTierIndex];
   const monthly = tierMonthlyPriceEur(tier);
@@ -95,22 +96,25 @@ function TierSlider({
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
         <span style={{ fontSize: "var(--text-base)", fontWeight: 600, color: textColor }}>
           {tv.tierUpTo.replace("{n}", String(tierLabel(tier)))}
         </span>
-        <span className="ddp-display" style={{ fontSize: "var(--text-4xl)", fontWeight: 700, color: "var(--gold-deep)" }}>
+        <span key={price} className="ddp-display ddp-changing-number" style={{ fontSize: "var(--text-4xl)", fontWeight: 700, color: "var(--gold-deep)" }}>
           €{price}<span style={{ fontSize: "var(--text-sm)", fontWeight: 500, color: mutedColor }}>/{billingInterval === "year" ? tv.perYear : tv.perMonth} {tv.exVat}</span>
         </span>
       </div>
       <input
         type="range"
+        disabled={busy}
+        aria-label={lang === "en" ? "Wedding capacity" : "Aantal bruiloften"}
+        aria-valuetext={tv.tierUpTo.replace("{n}", String(tierLabel(tier)))}
         min={0}
         max={WEDDING_TIERS.length - 1}
         step={1}
         value={selectedTierIndex}
         onChange={(e) => setSelectedTierIndex(parseInt(e.target.value, 10))}
-        className={`ddp-range${dark ? " ddp-range--dark" : ""}`}
+        className="ddp-range ddp-plan-range"
       />
       <div className="flex justify-between" style={{ fontSize: "var(--text-xs)", color: mutedLightColor, marginBottom: "var(--space-5)" }}>
         <span>10</span>
@@ -126,32 +130,12 @@ function TierSlider({
         {tv.hoursSavedOutro}
       </p>
 
-      <div className="flex items-center gap-2.5" style={{ marginBottom: "var(--space-5)" }}>
-        <div style={{ display: "inline-flex", border: `1px solid ${dark ? "rgba(255,255,255,0.25)" : "var(--border)"}`, borderRadius: "var(--radius-full)", overflow: "hidden" }}>
-          <button
-            type="button"
-            onClick={() => setBillingInterval("month")}
-            style={{
-              padding: "0.4rem 1rem", border: "none", cursor: "pointer", whiteSpace: "nowrap",
-              fontSize: "var(--text-sm)", fontWeight: billingInterval === "month" ? 700 : 500,
-              background: billingInterval === "month" ? (dark ? "rgba(255,255,255,0.12)" : "var(--ink)") : "transparent",
-              color: billingInterval === "month" ? (dark ? "var(--ink-text)" : "white") : mutedColor,
-            }}
-          >
-            {tv.monthly}
-          </button>
-          <button
-            type="button"
-            onClick={() => setBillingInterval("year")}
-            style={{
-              padding: "0.4rem 1rem", border: "none", cursor: "pointer", whiteSpace: "nowrap",
-              fontSize: "var(--text-sm)", fontWeight: billingInterval === "year" ? 700 : 500,
-              background: billingInterval === "year" ? (dark ? "rgba(255,255,255,0.12)" : "var(--ink)") : "transparent",
-              color: billingInterval === "year" ? "var(--gold)" : mutedColor,
-            }}
-          >
-            {tv.yearly}
-          </button>
+      <div className="flex flex-wrap items-center gap-2.5" style={{ marginBottom: "var(--space-5)" }}>
+        <div className="ddp-segments">
+          {(["month", "year"] as const).map(interval => (
+            <button type="button" key={interval} disabled={busy} aria-pressed={billingInterval === interval}
+              onClick={() => setBillingInterval(interval)}>{interval === "month" ? tv.monthly : tv.yearly}</button>
+          ))}
         </div>
         <span style={{ fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--gold-deep)" }}>{tv.yearlyBadge}</span>
       </div>
@@ -162,6 +146,7 @@ function TierSlider({
         className="ddp-btn-gold"
         style={{ padding: "0.65rem 1.375rem", borderRadius: "var(--radius-full)", background: "var(--gold)", color: "var(--ink)", border: "none", cursor: disabled ? "not-allowed" : "pointer", fontSize: "var(--text-md)", fontWeight: 700, whiteSpace: "nowrap", opacity: disabled ? 0.6 : 1 }}
       >
+        {busy && <span className="ddp-action-spinner" aria-hidden="true" />}
         {actionLabel}
       </button>
     </div>
@@ -1245,7 +1230,7 @@ function VendorEditPage() {
               </p>
 
               {!cancelAtPeriodEnd && (
-                <TierSlider
+                <TierSlider busy={billingLoading}
                   selectedTierIndex={selectedTierIndex}
                   setSelectedTierIndex={setSelectedTierIndex}
                   billingInterval={billingInterval}
@@ -1301,7 +1286,7 @@ function VendorEditPage() {
                 ))}
               </ul>
 
-              <TierSlider
+              <TierSlider busy={billingLoading}
                 selectedTierIndex={selectedTierIndex}
                 setSelectedTierIndex={setSelectedTierIndex}
                 billingInterval={billingInterval}

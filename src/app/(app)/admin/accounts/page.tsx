@@ -1,9 +1,12 @@
 "use client";
 
+import PreferenceSwitch from "@/components/PreferenceSwitch";
+import SearchField from "@/components/SearchField";
+
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Trash2, Mail, Edit2, Check, X, Upload, ChevronDown, Save, Star, Eye, MessageSquare } from "lucide-react";
+import { Trash2, Mail, Edit2, Check, X, Upload, ChevronDown, Save, Star, Eye, MessageSquare } from "lucide-react";
 import { useLang } from "@/components/LangProvider";
 import AdminNotes from "@/components/AdminNotes";
 
@@ -271,14 +274,7 @@ export default function AccountsPage() {
 
       {/* Filters */}
       <div className="mb-4 flex flex-wrap gap-3">
-        <div className="ddp-search flex-1">
-          <Search />
-          <input
-            value={q}
-            onChange={e => { setQ(e.target.value); setPage(1); }}
-            placeholder={ta.searchPlaceholder}
-          />
-        </div>
+        <SearchField className="flex-1" value={q} onChange={value => { setQ(value); setPage(1); }} placeholder={ta.searchPlaceholder} />
         <select
           value={role}
           aria-label="Accounttype"
@@ -387,23 +383,8 @@ export default function AccountsPage() {
                     return (
                       <div>
                         <div className="flex items-center gap-2">
-                          <label className="relative inline-flex items-center cursor-pointer">
-                            <input
-                              type="checkbox"
-                              className="sr-only"
-                              aria-label={`Premium voor ${u.name}`}
-                              checked={current}
-                              onChange={e => setPendingPremium(p => ({ ...p, [u.id]: e.target.checked }))}
-                            />
-                            <div
-                              className="w-9 h-5 rounded-full transition-colors"
-                              style={{ background: current ? "var(--primary)" : "var(--border)" }}
-                            />
-                            <div
-                              className="absolute w-4 h-4 bg-white rounded-full shadow transition-transform"
-                              style={{ left: "2px", top: "2px", transform: current ? "translateX(16px)" : "translateX(0)" }}
-                            />
-                          </label>
+                          <PreferenceSwitch label={`Premium voor ${u.name}`} checked={current}
+                            onChange={checked => setPendingPremium(p => ({ ...p, [u.id]: checked }))} />
                           {current && !isDirty && <Star className="w-3.5 h-3.5" style={{ color: "var(--primary)" }} />}
                           {isDirty && (
                             <button

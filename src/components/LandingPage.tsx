@@ -104,7 +104,7 @@ function VendorStoryPicker({ stories, painHeading, solutionHeading }: { stories:
       {/* Content */}
       <div className="flex-1 min-w-0">
         {story && (
-          <div key={story.value} className="animate-fade-in" style={{ background: "white", borderRadius: "20px", padding: "2rem", border: "1px solid rgba(0,0,0,0.05)" }}>
+          <div key={story.value} className="ddp-card animate-fade-in">
             <p className="ddp-section-label mb-3" style={{ color: "var(--primary)" }}>{story.label}: {painHeading}</p>
             <p style={{ fontSize: "var(--text-2xl)", color: "var(--foreground)", lineHeight: 1.7, marginBottom: "var(--space-7)" }}>
               {story.pain}
@@ -124,8 +124,13 @@ function VendorStoryPicker({ stories, painHeading, solutionHeading }: { stories:
 
 export default function LandingPage() {
   const router = useRouter();
-  const { t, toggle } = useLang();
+  const { t, toggle, lang } = useLang();
   const l: T["landing"] = t.landing;
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const portfolio = [
+    { src: "/images/20260509_TheRolinos_TEMP_10045.webp", alt: l.recognition.imageAlt },
+    { src: stepImages[0], alt: l.howItWorksSection.steps[0].imageAlt },
+  ];
   const [scrolled, setScrolled] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [audience, setAudience] = useState<"couple" | "vendor">("couple");
@@ -232,13 +237,7 @@ export default function LandingPage() {
                   {l.nav.login}
                 </Link>
               </div>
-              <button
-                onClick={() => switchAudience(audience === "couple" ? "vendor" : "couple")}
-                className="ddp-btn-primary"
-                style={{ fontSize: "var(--text-base)", padding: "0.45rem 0.875rem", whiteSpace: "nowrap", border: "none", cursor: "pointer" }}
-              >
-                {audience === "couple" ? l.nav.forVendors : l.nav.forCouples}
-              </button>
+
             </>
           )}
         </div>
@@ -251,6 +250,10 @@ export default function LandingPage() {
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-12 xl:gap-16">
             {/* Text */}
             <div className="lg:w-1/2 animate-fade-in">
+              <div className="ddp-segments mb-5">
+                <button type="button" aria-pressed={audience === "couple"} onClick={() => switchAudience("couple")}>{l.nav.forCouples}</button>
+                <button type="button" aria-pressed={audience === "vendor"} onClick={() => switchAudience("vendor")}>{l.nav.forVendors}</button>
+              </div>
               <h1
                 className="ddp-display"
                 style={{
@@ -328,14 +331,16 @@ export default function LandingPage() {
               </h2>
             </ScrollReveal>
             <ScrollReveal className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
-              <Image
-                src="/images/20260509_TheRolinos_TEMP_10045.webp"
-                alt={l.recognition.imageAlt}
-                width={1600}
-                height={1067}
-                sizes="(min-width: 1024px) 38vw, calc(100vw - 40px)"
-                className="landing-recognition-photo"
-              />
+              <div className="ddp-photo-stack">
+                <Image src={portfolio[1 - photoIndex].src} alt="" aria-hidden="true" width={1600} height={1067}
+                  sizes="(min-width: 1024px) 38vw, calc(100vw - 40px)" className="landing-recognition-photo ddp-photo-back" />
+                <Image key={photoIndex} src={portfolio[photoIndex].src} alt={portfolio[photoIndex].alt} width={1600} height={1067}
+                  sizes="(min-width: 1024px) 38vw, calc(100vw - 40px)" className="landing-recognition-photo ddp-photo-front" />
+                <button type="button" className="ddp-btn-secondary" onClick={() => setPhotoIndex(1 - photoIndex)}
+                  aria-label={lang === "en" ? "Next wedding photo" : "Volgende trouwfoto"}>
+                  {photoIndex + 1} / {portfolio.length}<ArrowRight size={16} aria-hidden="true" />
+                </button>
+              </div>
             </ScrollReveal>
             <ScrollReveal className="lg:col-start-2 lg:row-start-2 lg:self-start" delay={100}>
               <p style={{ fontSize: "var(--text-2xl)", color: "var(--muted)", lineHeight: 1.75, marginBottom: "var(--space-7)" }}>
@@ -541,7 +546,7 @@ export default function LandingPage() {
           <div className={`grid grid-cols-1 gap-4 items-start ${audience === "couple" ? "" : "md:grid-cols-2"}`} style={audience === "couple" ? { maxWidth: "420px", margin: "0 auto" } : undefined}>
             {audience === "couple" ? (
               <ScrollReveal delay={0}>
-                <div style={{ background: "white", borderRadius: "20px", padding: "2rem", border: "1px solid rgba(0,0,0,0.05)" }}>
+                <div className="ddp-card">
                   <div className="ddp-badge badge-rose mb-5">{l.pricing.couple.badge}</div>
                   <div style={{ fontSize: "2.75rem", fontWeight: 700, letterSpacing: "-0.04em", color: "var(--foreground)", lineHeight: 1, marginBottom: "4px" }}>{l.pricing.couple.price}</div>
                   <div style={{ fontSize: "var(--text-base)", color: "var(--muted)", marginBottom: "var(--space-8)" }}>{l.pricing.couple.subtext}</div>
@@ -561,7 +566,7 @@ export default function LandingPage() {
             ) : (
               <>
                 <ScrollReveal delay={0}>
-                  <div style={{ background: "white", borderRadius: "20px", padding: "2rem", border: "1px solid rgba(0,0,0,0.05)" }}>
+                  <div className="ddp-card">
                     <div className="ddp-badge badge-neutral mb-5">{l.pricing.vendorFree.badge}</div>
                     <div style={{ fontSize: "2.75rem", fontWeight: 700, letterSpacing: "-0.04em", color: "var(--foreground)", lineHeight: 1, marginBottom: "4px" }}>{l.pricing.vendorFree.price}</div>
                     <div style={{ fontSize: "var(--text-base)", color: "var(--muted)", marginBottom: "var(--space-8)" }}>{l.pricing.vendorFree.subtext}</div>
@@ -580,22 +585,22 @@ export default function LandingPage() {
                 </ScrollReveal>
 
                 <ScrollReveal delay={80}>
-                  <div style={{ background: "var(--ink)", borderRadius: "20px", padding: "2rem", position: "relative", overflow: "hidden" }}>
+                  <div className="ddp-card relative overflow-hidden border-t-2" style={{ borderTopColor: "var(--gold)" }}>
                     <div style={{ position: "absolute", top: "1.25rem", right: "1.25rem", background: "var(--gold)", borderRadius: "999px", color: "var(--ink)", fontSize: "var(--text-2xs)", fontWeight: 700, padding: "3px 10px", letterSpacing: "0.05em" }}>
                       {l.pricing.popularBadge}
                     </div>
                     <div className="ddp-badge badge-premium mb-5">{l.pricing.premium.badge}</div>
-                    <div style={{ fontSize: "2.75rem", fontWeight: 700, letterSpacing: "-0.04em", color: "white", lineHeight: 1, marginBottom: "4px" }}>{l.pricing.premium.price}</div>
-                    <div style={{ fontSize: "var(--text-base)", color: "rgba(255,255,255,0.45)", marginBottom: "var(--space-8)" }}>{l.pricing.premium.subtext}</div>
+                    <div style={{ fontSize: "2.75rem", fontWeight: 700, letterSpacing: "-0.04em", color: "var(--primary)", lineHeight: 1, marginBottom: "4px" }}>{l.pricing.premium.price}</div>
+                    <div style={{ fontSize: "var(--text-base)", color: "var(--muted)", marginBottom: "var(--space-8)" }}>{l.pricing.premium.subtext}</div>
                     <ul className="space-y-3 mb-7">
                       {l.pricing.premium.features.map((item) => (
-                        <li key={item} className="flex items-center gap-2.5" style={{ fontSize: "var(--text-md)", color: "rgba(255,255,255,0.85)" }}>
+                        <li key={item} className="flex items-center gap-2.5" style={{ fontSize: "var(--text-md)", color: "var(--foreground)" }}>
                           <Check className="w-4 h-4 flex-shrink-0" style={{ color: "var(--primary-light)" }} />
                           {item}
                         </li>
                       ))}
                     </ul>
-                    <Link href="/aanmelden?type=vendor" className="ddp-btn-primary" style={{ width: "100%", justifyContent: "center", padding: "0.75rem" }}>
+                    <Link href="/aanmelden?type=vendor" className="ddp-btn-gold" style={{ width: "100%", justifyContent: "center", padding: "0.75rem" }}>
                       {l.pricing.premium.cta}
                     </Link>
                   </div>

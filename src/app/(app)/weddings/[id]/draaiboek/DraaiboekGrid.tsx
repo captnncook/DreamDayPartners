@@ -1,4 +1,6 @@
 "use client";
+
+import PreferenceSwitch from "@/components/PreferenceSwitch";
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useRef, useCallback, useEffect, useLayoutEffect } from "react";
@@ -68,6 +70,17 @@ export type WeddingVendorRef = {
   id: string;
   vendor: { id: string; name: string; category: string };
 };
+
+function AudienceStack({ item, vendors }: { item: GridItem; vendors: WeddingVendorRef[] }) {
+  const members = vendors.filter(({ vendor }) => audienceVendorIds(item).includes(vendor.id));
+  if (audienceOf(item) !== "vendors" || members.length < 2) return null;
+  const names = members.map(({ vendor }) => vendor.name).join(", ");
+  return <span className="ddp-member-stack" title={names}>
+    <span className="sr-only">{names}</span>
+    {members.slice(0, 3).map(({ vendor }) => <span aria-hidden="true" key={vendor.id}>{vendor.name.trim().slice(0, 1)}</span>)}
+    {members.length > 3 && <span aria-hidden="true">+{members.length - 3}</span>}
+  </span>;
+}
 
 function getLayout(items: GridItem[], titleHeights: Record<string, number>) {
   const sorted = [...items].sort((a, b) => toMin(a.startTime) - toMin(b.startTime));
@@ -540,9 +553,10 @@ export default function DraaiboekGrid({
               {showGrid ? "Lijst tonen" : "Tijdrooster tonen"}
             </button>
             {showGrid && display.some(canEditItem) && (
-              <button type="button" className="ddp-btn-secondary" aria-pressed={moveEnabled} onClick={() => setMoveEnabled(!moveEnabled)}>
-                {moveEnabled ? "Verslepen vergrendelen" : "Verslepen ontgrendelen"}
-              </button>
+              <label className="ddp-switch-row">
+                <PreferenceSwitch label="Items verplaatsen" checked={moveEnabled} onChange={setMoveEnabled} />
+                Items verplaatsen
+              </label>
             )}
           </div>
           <button
@@ -565,6 +579,7 @@ export default function DraaiboekGrid({
               <span className="min-w-0">
                 <span className="block break-words">{item.title}</span>
                 <span className="block text-xs text-muted break-words">
+                  <AudienceStack item={item} vendors={vendors} />
                   {[item.location, audienceLabel(item, vendors, td)].filter(Boolean).join(" · ")}
                 </span>
               </span>
@@ -685,11 +700,12 @@ export default function DraaiboekGrid({
                   left: `calc(${(l.col / l.total) * 100}% + 2px)`,
                   width: `calc(${(1 / l.total) * 100}% - 4px)`,
                   background: bgColor,
-                  border: `1.5px solid ${borderColor}`,
-                  borderRadius: "6px",
+                  border: "1px solid var(--border)",
+                  borderInlineStart: `3px solid ${borderColor}`,
+                  borderRadius: "8px",
                   zIndex: isSel ? 10 : 2,
                   overflow: "hidden",
-                  boxShadow: isSel ? "0 2px 12px rgba(0,0,0,0.15)" : undefined,
+                  boxShadow: isSel ? "var(--shadow-card)" : undefined,
                   cursor: movable ? "grab" : "pointer",
                   transition: drag.current?.id === item.id ? "none" : "box-shadow 0.15s",
                 }}

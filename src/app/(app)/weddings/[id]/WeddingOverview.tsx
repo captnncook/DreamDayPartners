@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { activeVendorBooking, weddingAccessWhere } from "@/lib/wedding-access";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
+import ShieldAvatar from "@/components/ShieldAvatar";
+import { getDownloadUrl } from "@/lib/r2";
 import VendorDashboardInline from "@/components/VendorDashboardInline";
 import WeddingVendorSlots from "@/components/WeddingVendorSlots";
 import VendorNotesEditor from "@/components/VendorNotesEditor";
@@ -36,6 +38,7 @@ export default async function WeddingOverview({ id, dashboard = false, preparati
                 id: true,
                 name: true,
                 category: true,
+                emblemPhoto: true,
                 contactPerson: true,
                 email: true,
                 phone: true,
@@ -65,6 +68,9 @@ export default async function WeddingOverview({ id, dashboard = false, preparati
     ownVendorCategory = ownVendor?.category ?? null;
   }
 
+  const emblems = new Map(await Promise.all(wedding.vendors.map(async ({ vendor }) =>
+    [vendor.id, vendor.emblemPhoto ? await getDownloadUrl(vendor.emblemPhoto).catch(() => null) : null] as const
+  )));
   const days = daysUntil(wedding.date);
   const isVendor = user.role === "vendor";
   const ownStatus = isVendor ? wedding.vendors.find((wv) => wv.vendor.id === ownVendorId)?.status ?? null : null;
@@ -122,7 +128,7 @@ export default async function WeddingOverview({ id, dashboard = false, preparati
         <div className={dashboard ? "min-w-0" : "min-w-0 lg:col-span-2"}>
 
           {/* Leveranciers: gekoppelde boekingen voor iedereen, invulplekken voor het bruidspaar. */}
-            <section className="mb-8">
+            <section className="ddp-card mb-8">
               <div className="flex items-baseline justify-between mb-1">
                 <h3 className="dash-section-title">{tw.dreamTeam}</h3>
                 {!isVendor && (
@@ -141,13 +147,14 @@ export default async function WeddingOverview({ id, dashboard = false, preparati
                     const statusLabel = tw.vendorStatusLabels[wv.status as keyof typeof tw.vendorStatusLabels] ?? wv.status;
                     const needsAttention = wv.status === "lead";
                     if (isVendor && wv.vendor.id !== ownVendorId) {
-                      return <div key={wv.id} className="dash-row"><div className="min-w-0">
+                      return <div key={wv.id} className="dash-row"><ShieldAvatar clipId={wv.id} photoUrl={emblems.get(wv.vendor.id)} /><div className="min-w-0">
                         <p className="break-words text-sm">{wv.vendor.name}</p>
                         <p className="text-xs capitalize text-muted">{wv.vendor.category}</p>
                       </div></div>;
                     }
                     return (
                       <Link key={wv.id} href={`/weddings/${id}/vendors/${wv.id}`} className="dash-row">
+                        <ShieldAvatar clipId={wv.id} photoUrl={emblems.get(wv.vendor.id)} />
                         <div className="flex-1 min-w-0">
                           <div className="ddp-display text-sm truncate" style={{ fontWeight: 700, color: "var(--foreground)" }}>{wv.vendor.name}</div>
                           <div className="text-xs capitalize" style={{ color: "var(--muted)" }}>{wv.vendor.category}</div>

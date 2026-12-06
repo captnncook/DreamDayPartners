@@ -50,11 +50,13 @@ export default function GuestGroupForm({ weddingId, sideNames, onAdded, onCancel
       <h2 className="dash-section-title">Familie of groep toevoegen</h2>
       <fieldset disabled={saving} className="grid min-w-0 gap-4">
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="grid gap-1 text-sm">Type
-            <select className="ddp-select" value={type} onChange={event => setType(event.target.value === "group" ? "group" : "family")}>
-              <option value="family">Familie</option><option value="group">Groep</option>
-            </select>
-          </label>
+          <fieldset className="grid gap-1 text-sm">
+            <legend>Type</legend>
+            <div className="ddp-segments">
+              {(["family", "group"] as const).map(kind => <button key={kind} type="button" aria-pressed={type === kind}
+                onClick={() => setType(kind)}>{kind === "family" ? "Familie" : "Groep"}</button>)}
+            </div>
+          </fieldset>
           <label className="grid gap-1 text-sm">{type === "family" ? "Familienaam" : "Groepsnaam"}
             <input required maxLength={120} className="ddp-input" value={name} onChange={event => setName(event.target.value)} />
           </label>

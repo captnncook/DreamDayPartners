@@ -1,8 +1,11 @@
 "use client";
 
+import StatusToast from "@/components/StatusToast";
+import PreferenceSwitch from "@/components/PreferenceSwitch";
+
 import { useState, useEffect } from "react";
 import VendorTaskTemplates from "@/components/VendorTaskTemplates";
-import { User, Bell, LogOut, Check } from "lucide-react";
+import { User, Bell, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { SkeletonBlock } from "@/components/Skeleton";
 import VendorDashboardModulesSection from "@/components/VendorDashboardModulesSection";
@@ -18,20 +21,8 @@ const NOTIF_DEFAULTS = {
   emailWeeklyDigest: true,
 };
 
-function Toast({ msg, onDone }: { msg: string; onDone: () => void }) {
-  useEffect(() => {
-    const t = setTimeout(onDone, 3000);
-    return () => clearTimeout(t);
-  }, [onDone]);
-  return (
-    <div role="status" className="ddp-toast">
-      <Check className="w-4 h-4 shrink-0" style={{ color: "var(--success)" }} /> {msg}
-    </div>
-  );
-}
-
 export default function SettingsClient({ locationEditor }: { locationEditor: React.ReactNode }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const ts = t.settings;
   const ROLE_LABELS: Record<string, string> = ts.roleLabels;
   const VENDOR_TYPE_LABELS: Record<string, string> = ts.vendorTypeLabels;
@@ -42,6 +33,7 @@ export default function SettingsClient({ locationEditor }: { locationEditor: Rea
   const [emailDraft, setEmailDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState("");
+  const [savingPreferences, setSavingPreferences] = useState(false);
   const [notifs, setNotifs] = useState(NOTIF_DEFAULTS);
 
   useEffect(() => {
@@ -101,7 +93,7 @@ export default function SettingsClient({ locationEditor }: { locationEditor: Rea
 
   return (
     <div className="p-8 max-w-xl mx-auto">
-      {toast && <Toast msg={toast} onDone={() => setToast("")} />}
+      {toast && <StatusToast msg={toast} onDone={() => setToast("")} />}
 
       <h1 className="ddp-display mb-6" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{ts.title}</h1>
 
@@ -177,13 +169,7 @@ export default function SettingsClient({ locationEditor }: { locationEditor: Rea
             { key: "emailWeeklyDigest", label: ts.notifWeeklyDigest, sub: ts.notifWeeklyDigestSub },
           ] as { key: keyof typeof NOTIF_DEFAULTS; label: string; sub: string }[]).map(({ key, label, sub }) => (
             <label key={key} className="flex items-start gap-3 cursor-pointer">
-              <div className="relative mt-0.5 flex-shrink-0">
-                <input type="checkbox" checked={notifs[key]} onChange={e => setNotifs(p => ({ ...p, [key]: e.target.checked }))}
-                  className="sr-only" />
-                <div style={{ width: "36px", height: "20px", borderRadius: "10px", background: notifs[key] ? "var(--primary)" : "var(--border)", cursor: "pointer", transition: "background 160ms var(--ease-out)", position: "relative" }}>
-                  <div style={{ position: "absolute", top: "2px", left: "2px", width: "16px", height: "16px", borderRadius: "50%", background: "white", transform: notifs[key] ? "translateX(16px)" : "translateX(0)", transition: "transform 160ms var(--ease-out)", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
-                </div>
-              </div>
+              <PreferenceSwitch disabled={savingPreferences} label={label} checked={notifs[key]} onChange={checked => setNotifs(p => ({ ...p, [key]: checked }))} />
               <div>
                 <div className="text-sm font-medium">{label}</div>
                 <div className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>{sub}</div>
@@ -192,16 +178,25 @@ export default function SettingsClient({ locationEditor }: { locationEditor: Rea
           ))}
         </div>
         <button
+          disabled={savingPreferences}
           onClick={async () => {
-            await fetch("/api/me", {
-              method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(notifs),
-            });
-            setToast(ts.notificationsSaved);
+            setSavingPreferences(true);
+            try {
+              const res = await fetch("/api/me", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(notifs),
+              });
+              if (!res.ok) throw new Error();
+              setToast(ts.notificationsSaved);
+            } catch {
+              setToast(lang === "en" ? "Saving failed. Please try again." : "Opslaan mislukt. Probeer het opnieuw.");
+            } finally {
+              setSavingPreferences(false);
+            }
           }}
           className="ddp-btn-primary mt-4">
-          {ts.savePreferences}
+          {savingPreferences ? ts.saving : ts.savePreferences}
         </button>
       </div>}
 

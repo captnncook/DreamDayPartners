@@ -1,5 +1,6 @@
 "use client";
 
+import StatusToast from "@/components/StatusToast";
 import SpatialOverlay from "@/components/SpatialOverlay";
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect, useCallback } from "react";
@@ -51,6 +52,7 @@ export default function TasksPage() {
   const [view, setView] = useState<"list" | "timeline">("list");
   const [form, setForm] = useState(emptyForm);
   const [editing, setEditing] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [isVendor, setIsVendor] = useState(false);
@@ -150,6 +152,7 @@ export default function TasksPage() {
       const { task } = await response.json() as { task: Task };
       setTasks(current => editing ? current.map(item => item.id === task.id ? task : item) : [...current, task]);
       closeForm();
+      setNotice(lang === "en" ? "Task saved" : "Taak opgeslagen");
     } catch {
       setFormError(errorLabel);
     } finally {
@@ -256,6 +259,7 @@ export default function TasksPage() {
         </div>
       </div>
 
+      {notice && <StatusToast msg={notice} onDone={() => setNotice("")} />}
       {showForm && <div className="ddp-card mb-6 p-0">{taskForm}</div>}
       {editing && (
         <SpatialOverlay onDismiss={() => { if (!saving) closeForm(); }} className="fixed inset-0 z-[100] grid place-items-center p-4">
@@ -264,11 +268,13 @@ export default function TasksPage() {
       )}
 
       <div className="flex flex-wrap gap-2 mb-4 items-center">
+        <div className="ddp-segments">
         {(["all", "open", "done"] as const).map((f) => (
-          <button key={f} onClick={() => setFilter(f)} className={`ddp-chip${filter === f ? " active" : ""}`} style={{ padding: "0.35rem 0.875rem", fontSize: "var(--text-sm)" }}>
+          <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f}>
             {f === "all" ? t.tasks.filterAll : f === "open" ? t.tasks.filterOpen : t.tasks.filterDone}
           </button>
         ))}
+        </div>
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "var(--space-3)", flexWrap: "wrap" }}>
           <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}
             className="text-xs rounded-lg px-2 py-1.5 border"
@@ -295,24 +301,15 @@ export default function TasksPage() {
           const isDone = task.status === "done";
           return (
           <div key={task.id} className="dash-row" style={{ alignItems: "flex-start" }}>
-            <button disabled={!task.canUpdateStatus} onClick={() => toggleStatus(task)} className="mt-0.5 flex-shrink-0" title={t.tasks.statusChangeTooltip} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex" }}>
+            <button disabled={!task.canUpdateStatus} onClick={() => toggleStatus(task)} className="ddp-icon-button flex-shrink-0" aria-label={`${task.title} · ${t.tasks.statusChangeTooltip}`} title={t.tasks.statusChangeTooltip} style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex" }}>
               {(() => { const Icon = STATUS_ICON_MAP[task.status] ?? Circle; return <Icon className="w-5 h-5" style={{ color: STATUS_ICON_COLOR[task.status] ?? "var(--muted-light)" }} />; })()}
             </button>
             <div className="flex-1 min-w-0">
-              {task.vendorBookingId && !isVendor ? (
-                <Link href={`/weddings/${id}/vendors/${task.vendorBookingId}`} className="inline-flex items-center gap-1.5 group">
-                  <span className={`text-sm ${isDone ? "line-through" : ""}`}
-                    style={{ fontWeight: isUrgent ? 700 : isDone ? 400 : 500, color: isDone ? "var(--muted-light)" : "var(--foreground)" }}>
-                    {task.title}
-                  </span>
-                  <span style={{ color: "var(--gold-deep)", fontWeight: 600 }}>→</span>
-                </Link>
-              ) : (
-                <span className={`text-sm ${isDone ? "line-through" : ""}`}
-                  style={{ fontWeight: isUrgent ? 700 : isDone ? 400 : 500, color: isDone ? "var(--muted-light)" : "var(--foreground)" }}>
-                  {task.title}
-                </span>
-              )}
+              <button type="button" disabled={!task.canEdit} onClick={() => openEdit(task)}
+                className={`text-left text-sm ${isDone ? "line-through" : ""}`}
+                style={{ fontWeight: isUrgent ? 700 : 500, color: isDone ? "var(--muted)" : "var(--foreground)" }}>
+                {task.title}
+              </button>
               {task.description && (
                 <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>{task.description}</p>
               )}
@@ -324,7 +321,9 @@ export default function TasksPage() {
                 )}
                 {task.dueDate && <span>{formatDate(task.dueDate)}</span>}
                 <span style={{ color: "var(--muted-light)" }}>{t.tasks.status[task.status as keyof typeof t.tasks.status] ?? task.status}</span>
-                {task.vendorBooking && <span>{task.vendorBooking.vendor.name}</span>}
+                {task.vendorBooking && (task.vendorBookingId && !isVendor
+                  ? <Link className="underline" href={`/weddings/${id}/vendors/${task.vendorBookingId}`}>{task.vendorBooking.vendor.name}</Link>
+                  : <span>{task.vendorBooking.vendor.name}</span>)}
                   {task.assignedUser && <span style={{ fontWeight: 600 }}>{task.assignedUser.name}</span>}
               </div>
             </div>

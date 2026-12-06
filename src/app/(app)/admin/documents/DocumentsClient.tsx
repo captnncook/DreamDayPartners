@@ -1,8 +1,9 @@
 "use client";
 
+import SearchField from "@/components/SearchField";
+
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { Search } from "lucide-react";
 import { useLang } from "@/components/LangProvider";
 
 type StorageRow = {
@@ -125,10 +126,7 @@ export default function DocumentsClient() {
       )}
 
       <div className="flex gap-3 mb-5 flex-wrap">
-        <div className="ddp-search flex-1" style={{ minWidth: "220px" }}>
-          <Search />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ad.searchPlaceholder} />
-        </div>
+        <SearchField className="flex-1" value={q} onChange={setQ} placeholder={ad.searchPlaceholder} />
         <select value={category} onChange={(e) => setCategory(e.target.value)} className="ddp-input" style={{ width: "200px" }}>
           <option value="">{ad.allCategories}</option>
           {Object.entries(categoryLabel).map(([v, l]) => (
