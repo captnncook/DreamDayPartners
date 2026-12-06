@@ -1,5 +1,7 @@
 "use client";
 
+import SegmentedControl from "@/components/SegmentedControl";
+
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect } from "react";
@@ -250,10 +252,10 @@ export default function LandingPage() {
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-12 xl:gap-16">
             {/* Text */}
             <div className="lg:w-1/2 animate-fade-in">
-              <div className="ddp-segments mb-5">
+              <SegmentedControl value={audience} className="mb-5">
                 <button type="button" aria-pressed={audience === "couple"} onClick={() => switchAudience("couple")}>{l.nav.forCouples}</button>
                 <button type="button" aria-pressed={audience === "vendor"} onClick={() => switchAudience("vendor")}>{l.nav.forVendors}</button>
-              </div>
+              </SegmentedControl>
               <h1
                 className="ddp-display"
                 style={{

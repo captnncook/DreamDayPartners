@@ -1,5 +1,9 @@
 "use client";
 
+import RollingValue from "@/components/RollingValue";
+
+import SegmentedControl from "@/components/SegmentedControl";
+
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -100,8 +104,8 @@ function TierSlider({
         <span style={{ fontSize: "var(--text-base)", fontWeight: 600, color: textColor }}>
           {tv.tierUpTo.replace("{n}", String(tierLabel(tier)))}
         </span>
-        <span key={price} className="ddp-display ddp-changing-number" style={{ fontSize: "var(--text-4xl)", fontWeight: 700, color: "var(--gold-deep)" }}>
-          €{price}<span style={{ fontSize: "var(--text-sm)", fontWeight: 500, color: mutedColor }}>/{billingInterval === "year" ? tv.perYear : tv.perMonth} {tv.exVat}</span>
+        <span className="ddp-display ddp-changing-number" style={{ fontSize: "var(--text-4xl)", fontWeight: 700, color: "var(--gold-deep)" }}>
+          <RollingValue text={`€${price}`} /><span style={{ fontSize: "var(--text-sm)", fontWeight: 500, color: mutedColor }}>/{billingInterval === "year" ? tv.perYear : tv.perMonth} {tv.exVat}</span>
         </span>
       </div>
       <input
@@ -131,12 +135,12 @@ function TierSlider({
       </p>
 
       <div className="flex flex-wrap items-center gap-2.5" style={{ marginBottom: "var(--space-5)" }}>
-        <div className="ddp-segments">
+        <SegmentedControl value={billingInterval}>
           {(["month", "year"] as const).map(interval => (
             <button type="button" key={interval} disabled={busy} aria-pressed={billingInterval === interval}
               onClick={() => setBillingInterval(interval)}>{interval === "month" ? tv.monthly : tv.yearly}</button>
           ))}
-        </div>
+        </SegmentedControl>
         <span style={{ fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--gold-deep)" }}>{tv.yearlyBadge}</span>
       </div>
 

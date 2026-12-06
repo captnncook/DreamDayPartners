@@ -1,5 +1,7 @@
 "use client";
 
+import SegmentedControl from "@/components/SegmentedControl";
+
 import SearchField from "@/components/SearchField";
 
 import { useState, useEffect, useCallback, lazy, Suspense } from "react";
@@ -265,7 +267,7 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
               {category && ` · ${CATEGORY_MAP[category] ?? category}`}
               {totalPages > 1 && ` · ${vc.page} ${page}/${totalPages}`}
             </p>
-            <div className="ddp-segments">
+            <SegmentedControl value={view}>
               <button
                 onClick={() => setView("list")}
                 aria-pressed={view === "list"} aria-label={vc.listView}
@@ -278,7 +280,7 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
               >
                 <Map className="w-3.5 h-3.5" />
               </button>
-            </div>
+            </SegmentedControl>
           </div>
         )}
 

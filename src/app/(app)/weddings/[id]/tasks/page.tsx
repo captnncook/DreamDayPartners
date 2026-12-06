@@ -1,5 +1,7 @@
 "use client";
 
+import SegmentedControl from "@/components/SegmentedControl";
+
 import StatusToast from "@/components/StatusToast";
 import SpatialOverlay from "@/components/SpatialOverlay";
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
@@ -268,13 +270,13 @@ export default function TasksPage() {
       )}
 
       <div className="flex flex-wrap gap-2 mb-4 items-center">
-        <div className="ddp-segments">
+        <SegmentedControl value={filter}>
         {(["all", "open", "done"] as const).map((f) => (
           <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f}>
             {f === "all" ? t.tasks.filterAll : f === "open" ? t.tasks.filterOpen : t.tasks.filterDone}
           </button>
         ))}
-        </div>
+        </SegmentedControl>
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: "var(--space-3)", flexWrap: "wrap" }}>
           <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}
             className="text-xs rounded-lg px-2 py-1.5 border"

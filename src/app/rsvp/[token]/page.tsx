@@ -1,5 +1,7 @@
 "use client";
 
+import SegmentedControl from "@/components/SegmentedControl";
+
 import Image from "next/image";
 import { useState, useEffect, useRef } from "react";
 import { useParams } from "next/navigation";
@@ -101,11 +103,11 @@ export default function RsvpPage() {
           <h2 className="dash-section-title">{nl ? "Geef je reactie door" : "Send your response"}</h2>
           {!personal && <fieldset className="grid gap-2">
             <legend className="mb-2 text-sm">{nl ? "Hoe meld je je aan?" : "Who are you responding for?"}</legend>
-            <div className="ddp-segments">
+            <SegmentedControl value={kind}>
               {(Object.keys(choices) as Kind[]).map(value => (
                 <button key={value} type="button" aria-pressed={kind === value} onClick={() => chooseKind(value)}>{choices[value]}</button>
               ))}
-            </div>
+            </SegmentedControl>
           </fieldset>}
           <div className="grid gap-3 sm:grid-cols-2">
             {kind !== "group" && <label className="grid gap-1 text-sm">{kind === "family" ? (nl ? "E-mailadres hoofdaanmelder (gast 1)" : "Main contact’s email (guest 1)") : t.email}

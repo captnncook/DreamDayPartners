@@ -1763,3 +1763,40 @@ body:has(.ddp-cookie-banner) .ddp-toast {
   top: calc(1rem + env(safe-area-inset-top, 0px));
   bottom: auto;
 }
+
+/* One moving surface follows the selection even when the buttons wrap. */
+.ddp-segments { position: relative; isolation: isolate; }
+.ddp-selection-pill { display: none; }
+.ddp-segments[data-measured] > .ddp-selection-pill {
+  display: block;
+  position: absolute;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  z-index: -1;
+  background: var(--primary);
+  border-radius: var(--radius-full);
+  width: var(--pill-width);
+  height: var(--pill-height);
+  transform: translate(var(--pill-x), var(--pill-y));
+}
+.ddp-segments[data-measured] > button[aria-pressed="true"] { background: transparent; }
+.ddp-digit-columns { display: inline-flex; white-space: pre; font-variant-numeric: tabular-nums; }
+.ddp-digit-window { display: inline-block; height: 1.2em; overflow: hidden; }
+.ddp-digit-strip { display: flex; flex-direction: column; }
+.ddp-digit-columns, .ddp-digit-strip > span { line-height: 1.2; }
+.ddp-changing-number { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .ddp-selection-pill {
+    transition: transform 320ms cubic-bezier(.22,1,.36,1), width 320ms cubic-bezier(.22,1,.36,1), height 320ms ease-out;
+  }
+  .ddp-digit-strip { transition: transform 380ms cubic-bezier(.22,1,.36,1); }
+  .ddp-switch::after { transition: transform 300ms cubic-bezier(.22,1,.36,1), background-color 180ms; }
+  .ddp-switch:not(:disabled):active::after { scale: 1.12 .92; }
+  .ddp-search-field:focus-within > svg { scale: 1.1; }
+  .ddp-search-field > svg { transform-origin: left top; transition: scale 180ms ease-out; }
+  .ddp-search-field > button svg { animation: ddp-clear-in 180ms ease-out; }
+}
+@keyframes ddp-clear-in {
+  from { opacity: 0; transform: scale(.7) rotate(-35deg); }
+  to { opacity: 1; transform: none; }
+}

@@ -1,5 +1,7 @@
 "use client";
 
+import SegmentedControl from "@/components/SegmentedControl";
+
 import { useState } from "react";
 import GuestMemberRows, { emptyGuestMember } from "./GuestMemberRows";
 
@@ -52,10 +54,10 @@ export default function GuestGroupForm({ weddingId, sideNames, onAdded, onCancel
         <div className="grid gap-3 sm:grid-cols-3">
           <fieldset className="grid gap-1 text-sm">
             <legend>Type</legend>
-            <div className="ddp-segments">
+            <SegmentedControl value={type}>
               {(["family", "group"] as const).map(kind => <button key={kind} type="button" aria-pressed={type === kind}
                 onClick={() => setType(kind)}>{kind === "family" ? "Familie" : "Groep"}</button>)}
-            </div>
+            </SegmentedControl>
           </fieldset>
           <label className="grid gap-1 text-sm">{type === "family" ? "Familienaam" : "Groepsnaam"}
             <input required maxLength={120} className="ddp-input" value={name} onChange={event => setName(event.target.value)} />
