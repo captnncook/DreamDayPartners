@@ -128,11 +128,12 @@ export default function LandingPage() {
   const router = useRouter();
   const { t, toggle, lang } = useLang();
   const l: T["landing"] = t.landing;
-  const [photoIndex, setPhotoIndex] = useState(0);
+  const [photoTurn, setPhotoTurn] = useState(0);
   const portfolio = [
     { src: "/images/20260509_TheRolinos_TEMP_10045.webp", alt: l.recognition.imageAlt },
     { src: stepImages[0], alt: l.howItWorksSection.steps[0].imageAlt },
   ];
+  const photoIndex = photoTurn % portfolio.length;
   const [scrolled, setScrolled] = useState(false);
   const [loggedIn, setLoggedIn] = useState(false);
   const [audience, setAudience] = useState<"couple" | "vendor">("couple");
@@ -333,12 +334,14 @@ export default function LandingPage() {
               </h2>
             </ScrollReveal>
             <ScrollReveal className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
-              <div className="ddp-photo-stack">
-                <Image src={portfolio[1 - photoIndex].src} alt="" aria-hidden="true" width={1600} height={1067}
-                  sizes="(min-width: 1024px) 38vw, calc(100vw - 40px)" className="landing-recognition-photo ddp-photo-back" />
-                <Image key={photoIndex} src={portfolio[photoIndex].src} alt={portfolio[photoIndex].alt} width={1600} height={1067}
-                  sizes="(min-width: 1024px) 38vw, calc(100vw - 40px)" className="landing-recognition-photo ddp-photo-front" />
-                <button type="button" className="ddp-btn-secondary" onClick={() => setPhotoIndex(1 - photoIndex)}
+              <div className="ddp-photo-stack" data-turned={photoTurn > 0}>
+                {portfolio.map((photo, index) => (
+                  <Image key={photo.src} src={photo.src} alt={index === photoIndex ? photo.alt : ""}
+                    aria-hidden={index !== photoIndex} width={1600} height={1067}
+                    sizes="(min-width: 1024px) 38vw, calc(100vw - 40px)"
+                    className={`landing-recognition-photo ddp-photo-${index === photoIndex ? "front" : "back"}`} />
+                ))}
+                <button type="button" className="ddp-btn-secondary" onClick={() => setPhotoTurn(turn => turn + 1)}
                   aria-label={lang === "en" ? "Next wedding photo" : "Volgende trouwfoto"}>
                   {photoIndex + 1} / {portfolio.length}<ArrowRight size={16} aria-hidden="true" />
                 </button>
