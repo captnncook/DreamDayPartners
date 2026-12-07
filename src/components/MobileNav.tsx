@@ -84,6 +84,12 @@ export default function MobileNav({ user, taskWeddingId }: { user: SessionUser; 
   ];
 
   const bottomTabs = getBottomTabs(user, taskHref);
+  const selectedTab = bottomTabs.findIndex(tab =>
+    pathname === tab.href || pathname.startsWith(tab.href + "/") ||
+    (tab.key === "draaiboek" && pathname === `/weddings/${weddingId}/draaiboek`) ||
+    (tab.key === "dashboard" && user.role === "couple" && pathname === `/weddings/${weddingId}`)
+  );
+  const activeIndex = open ? bottomTabs.length : selectedTab;
   const bottomHrefs = new Set(bottomTabs.map((t) => t.href));
   // "Meer" toont alles wat niet al als eigen knop in de onderbalk staat.
   const visibleItems = NAV_ITEMS.filter((i) => i.roles.includes(user.role) && !bottomHrefs.has(i.href));
@@ -332,10 +338,15 @@ export default function MobileNav({ user, taskWeddingId }: { user: SessionUser; 
       )}
 
       {/* ── Onderbalk ── */}
-      <nav className="ddp-bottom-nav">
-        {bottomTabs.map((tab) => {
+      <nav className="ddp-bottom-nav" aria-label="Hoofdnavigatie" style={{ gridTemplateColumns: `repeat(${bottomTabs.length + 1}, minmax(0, 1fr))` }}>
+        <span aria-hidden="true" className="ddp-bottom-pill" style={{
+          width: `calc((100% - 8px) / ${bottomTabs.length + 1})`,
+          transform: `translateX(${Math.max(activeIndex, 0) * 100}%)`,
+          opacity: activeIndex < 0 ? 0 : 1,
+        }} />
+        {bottomTabs.map((tab, index) => {
           const Icon = tab.icon;
-          const active = !open && (pathname === tab.href || pathname.startsWith(tab.href + "/"));
+          const active = !open && index === selectedTab;
           const showBadge = tab.key === "aanvragen" && unreadCount > 0;
           return (
             <Link

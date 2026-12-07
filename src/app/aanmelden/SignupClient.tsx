@@ -1,11 +1,12 @@
 "use client";
 
+import PasswordVisibilityButton from "@/components/PasswordVisibilityButton";
 import { animateSpatial, spatialOrigin } from "@/components/SpatialOverlay";
 import { useState, useEffect, useLayoutEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, ArrowLeft, Check, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, ArrowLeft, Check } from "lucide-react";
 import { APPLE_LOGIN_ENABLED } from "@/lib/featureFlags";
 import WeddingLocationFields from "@/components/WeddingLocationFields";
 import DatePicker from "@/components/DatePicker";
@@ -746,15 +747,8 @@ function AanmeldenForm({ google }: { google: GoogleSignup | null }) {
                       className="ddp-input pr-10"
                       autoFocus
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(sp => !sp)}
-                      aria-label={showPassword ? s.hidePassword : s.showPassword}
-                      className="absolute right-3 top-1/2 -translate-y-1/2"
-                      style={{ color: "var(--muted)" }}
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+                    <PasswordVisibilityButton visible={showPassword} label={showPassword ? s.hidePassword : s.showPassword}
+                  onClick={() => setShowPassword(current => !current)} />
                   </div>
                 </Field>
                 <Field label={s.passwordConfirmLabel}>
