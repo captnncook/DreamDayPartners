@@ -1,12 +1,12 @@
 "use client";
 
+import PasswordVisibilityButton from "@/components/PasswordVisibilityButton";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { APPLE_LOGIN_ENABLED } from "@/lib/featureFlags";
 import { useLang } from "@/components/LangProvider";
-import { Eye, EyeOff } from "lucide-react";
 
 export default function LoginClient({ requireAdminLogin, requireGoogleLink, googleError }: { requireAdminLogin: boolean; requireGoogleLink: boolean; googleError?: "failed" | "expired" }) {
   const { t, toggle } = useLang();
@@ -132,15 +132,8 @@ export default function LoginClient({ requireAdminLogin, requireGoogleLink, goog
                 onChange={e => { setPasswordLogin(e.target.value); setAdminCodeRequired(false); setAdminCode(""); }}
                 className="ddp-input w-full pr-10"
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(s => !s)}
-                aria-label={showPassword ? t.signup.hidePassword : t.signup.showPassword}
-                className="ddp-icon-button absolute right-0 top-1/2 -translate-y-1/2"
-                style={{ color: "var(--muted)" }}
-              >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-              </button>
+              <PasswordVisibilityButton visible={showPassword} label={showPassword ? t.signup.hidePassword : t.signup.showPassword}
+                  onClick={() => setShowPassword(current => !current)} />
               </div>
             </div>
             {adminCodeRequired && (

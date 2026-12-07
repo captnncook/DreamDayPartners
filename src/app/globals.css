@@ -1592,7 +1592,10 @@ svg.lucide { stroke-width: 1.5; }
 }
 .ddp-upload-status[data-status="busy"] { background: var(--primary); color: white; }
 .ddp-upload-status[data-status="done"] svg { animation: anchored-open var(--spatial-duration) var(--spatial-ease); }
-.ddp-upload-status progress { flex: 1; min-width: 4rem; height: .45rem; accent-color: var(--gold); }
+.ddp-upload-status progress { appearance: none; flex: 1; min-width: 4rem; height: .45rem; border: 0; border-radius: 999px; overflow: hidden; background: var(--muted); }
+.ddp-upload-status progress::-webkit-progress-bar { background: var(--muted); }
+.ddp-upload-status progress::-webkit-progress-value { background: var(--gold); }
+.ddp-upload-status progress::-moz-progress-bar { background: var(--gold); }
 .ddp-upload-status progress::-webkit-progress-value { transition: width 180ms ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .ddp-upload-status[data-status="done"] svg { animation: none; }
@@ -1811,4 +1814,34 @@ body:has(.ddp-cookie-banner) .ddp-toast {
 @keyframes ddp-clear-in {
   from { opacity: 0; transform: scale(.7) rotate(-35deg); }
   to { opacity: 1; transform: none; }
+}
+
+.ddp-password-toggle {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  background: transparent;
+  color: var(--muted);
+}
+.ddp-eye-slash { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ddp-eye-slash[data-visible="true"] { stroke-dashoffset: 0; }
+
+@media (max-width: 767.98px) {
+  .ddp-bottom-nav { display: grid; padding-inline: 4px; isolation: isolate; }
+  .ddp-bottom-pill {
+    position: absolute;
+    top: 3px;
+    bottom: calc(3px + env(safe-area-inset-bottom, 0px));
+    left: 4px;
+    border-radius: var(--radius-full);
+    background: var(--surface-2);
+    pointer-events: none;
+    z-index: -1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ddp-eye-slash { transition: stroke-dashoffset 200ms ease-out; }
+  .ddp-bottom-pill { transition: transform 320ms cubic-bezier(.22,1,.36,1), opacity 180ms ease-out; }
 }
