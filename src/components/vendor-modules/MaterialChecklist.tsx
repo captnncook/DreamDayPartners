@@ -1,5 +1,8 @@
 "use client";
 
+import { useRemoveIntakeItem } from "./IntakeRemoval";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import { useState } from "react";
 import { ShoppingBag, Plus, Trash2, Check, X } from "lucide-react";
 
@@ -25,6 +28,12 @@ export default function MaterialChecklist({ intakeData, onUpdate, isVendor, isPl
   const [newItem, setNewItem] = useState("");
   const [showAdd, setShowAdd] = useState(false);
 
+  const removeItem = useRemoveIntakeItem();
+  const removal = useUndoRemoval("MaterialChecklist", async (id: string) => {
+    await removeItem("materialChecklist", id);
+    setItems(current => current.filter(row => row.id !== id));
+  });
+
   function save(updated: Material[]) {
     setItems(updated);
     onUpdate({ materialChecklist: updated });
@@ -41,9 +50,7 @@ export default function MaterialChecklist({ intakeData, onUpdate, isVendor, isPl
     setNewItem("");
   }
 
-  function deleteItem(id: string) {
-    save(items.filter(it => it.id !== id));
-  }
+
 
   function addDefaults() {
     const existing = new Set(items.map(i => i.name.toLowerCase()));
@@ -81,7 +88,7 @@ export default function MaterialChecklist({ intakeData, onUpdate, isVendor, isPl
         </div>
       ) : (
         <div className="space-y-1.5">
-          {items.map(item => (
+          {items.filter(row => !removal.hidden.has(row.id)).map(item => (
             <div key={item.id} className="flex items-center gap-2 px-3 py-2 rounded-lg" style={{ background: "var(--accent)", border: "1px solid var(--border)" }}>
               <button onClick={() => toggleDone(item.id)}
                 style={{ width: "1.25rem", height: "1.25rem", borderRadius: "4px", border: `2px solid ${item.done ? "var(--primary)" : "var(--border)"}`, background: item.done ? "var(--primary)" : "white", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", flexShrink: 0 }}>
@@ -91,7 +98,7 @@ export default function MaterialChecklist({ intakeData, onUpdate, isVendor, isPl
                 {item.name}
               </span>
               {canEdit && (
-                <button onClick={() => deleteItem(item.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
+                <button onClick={() => removal.remove(item.id, item.name, item.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               )}

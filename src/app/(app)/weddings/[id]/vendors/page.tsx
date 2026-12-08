@@ -1,5 +1,8 @@
 "use client";
 
+import { LoadingSkeleton } from "@/components/Skeleton";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams } from "next/navigation";
@@ -157,13 +160,19 @@ export default function VendorsPage() {
     load();
   }
 
+  const removal = useUndoRemoval("vendors", async (wv: WeddingVendor) => {
+    const result = await fetch(`/api/weddings/${id}/vendors/${wv.id}`, { method: "DELETE" });
+    if (!result.ok) throw new Error();
+    await load();
+  });
+
   async function removeVendor(wv: WeddingVendor) {
     if (!await dreamDayDialog(t.vendors.removeConfirm.replace("{name}", wv.vendor.name))) return;
-    await fetch(`/api/weddings/${id}/vendors/${wv.id}`, { method: "DELETE" });
-    load();
+    removal.remove(wv.id, wv.vendor.name, wv);
+
   }
 
-  if (loading) return <div className="p-8" style={{ color: "var(--muted)" }}>{t.vendors.loading}</div>;
+  if (loading) return <LoadingSkeleton className="mx-auto max-w-5xl p-8" label={t.vendors.loading} />;
 
   return (
     <div className="p-8 max-w-5xl mx-auto">
@@ -297,7 +306,7 @@ export default function VendorsPage() {
         </div>
       ) : (
         <div style={{ borderTop: "1px solid var(--border)" }}>
-          {weddingVendors.map((wv) => (
+          {weddingVendors.filter(wv => !removal.hidden.has(wv.id)).map((wv) => (
             <div key={wv.id} className="dash-row" style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
               <div className="ddp-display" style={{ width: "2rem", height: "2rem", borderRadius: "50%", background: "var(--sand)", color: "var(--ink)", fontWeight: 700, fontSize: "var(--text-lg)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 {wv.vendor.name.charAt(0)}

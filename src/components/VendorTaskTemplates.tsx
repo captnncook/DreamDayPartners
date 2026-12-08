@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraftUndo } from "./DraftUndo";
 import { useEffect, useState } from "react";
 
 type Template = { title: string; description: string };
@@ -19,6 +20,12 @@ export default function VendorTaskTemplates() {
     }).catch(() => setMessage("De standaardtaken konden niet worden geladen."));
   }, []);
 
+  const undo = useDraftUndo<Template>((item, index) => setTemplates(current => {
+    const next = [...current];
+    next.splice(index, 0, item);
+    return next;
+  }));
+
   function update(index: number, patch: Partial<Template>) {
     setTemplates(current => current.map((item, position) => position === index ? { ...item, ...patch } : item));
     setMessage("");
@@ -36,6 +43,7 @@ export default function VendorTaskTemplates() {
         });
         if (!response.ok) throw new Error();
         setTemplates((await response.json()).templates);
+        undo.clear();
         setMessage("Standaardtaken opgeslagen.");
       } catch {
         setMessage("De standaardtaken konden niet worden opgeslagen.");
@@ -55,11 +63,13 @@ export default function VendorTaskTemplates() {
               <textarea maxLength={4000} className="ddp-input" value={item.description} onChange={event => update(index, { description: event.target.value })} />
             </label>
             <button type="button" className="ddp-btn-secondary justify-self-start" onClick={() => {
+              undo.remember(item, index, item.title || "Standaardtaak");
               setTemplates(current => current.filter((_, position) => position !== index));
               setMessage("");
             }}>Verwijderen</button>
           </div>
         ))}
+        {templates.length < 30 && undo.controls}
         <div className="flex flex-wrap gap-2">
           <button type="button" className="ddp-btn-secondary" disabled={templates.length >= 30}
             onClick={() => { setTemplates(current => [...current, { title: "", description: "" }]); setMessage(""); }}>

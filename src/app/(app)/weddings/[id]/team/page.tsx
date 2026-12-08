@@ -1,5 +1,8 @@
 "use client";
 
+import { LoadingSkeleton } from "@/components/Skeleton";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import { useState, useEffect, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -103,13 +106,19 @@ export default function TeamPage() {
     }
   }
 
-  async function cancelInvite(inviteId: string) {
-    await fetch(`/api/weddings/${id}/team-invites`, {
+  const removal = useUndoRemoval("team", async (inviteId: string) => {
+    const result = await fetch(`/api/weddings/${id}/team-invites`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ inviteId }),
     });
+    if (!result.ok) throw new Error();
     setInvites(prev => prev.filter(i => i.id !== inviteId));
+  });
+
+  async function cancelInvite(inviteId: string) {
+    removal.remove(inviteId, "Uitnodiging", inviteId);
+
   }
 
   async function startConversation(vendorUserId: string) {
@@ -128,7 +137,7 @@ export default function TeamPage() {
     }
   }
 
-  if (loading) return <div className="p-8" style={{ color: "var(--muted)" }}>{t.common.loading}</div>;
+  if (loading) return <LoadingSkeleton className="mx-auto max-w-5xl p-8" label={t.common.loading} />;
 
   if (access === "none") {
     return (
@@ -272,10 +281,10 @@ export default function TeamPage() {
             <p style={{ fontSize: "var(--text-base)", color: "var(--gold-deep)", marginBottom: "var(--space-6)" }}>{inviteSuccess}</p>
           )}
 
-          {canInvite && invites.filter(i => !i.acceptedAt).length > 0 && (
+          {canInvite && invites.filter(i => !i.acceptedAt && !removal.hidden.has(i.id)).length > 0 && (
             <div className="mb-4">
               <p className="ddp-section-label" style={{ marginBottom: "var(--space-2)" }}>Openstaande uitnodigingen</p>
-              {invites.filter(i => !i.acceptedAt).map(i => (
+              {invites.filter(i => !i.acceptedAt && !removal.hidden.has(i.id)).map(i => (
                 <div key={i.id} className="dash-row" style={{ justifyContent: "space-between" }}>
                   <span>{i.email}</span>
                   <button onClick={() => cancelInvite(i.id)} style={{ background: "none", border: "none", color: "var(--muted)", cursor: "pointer", fontSize: "var(--text-sm)" }}>

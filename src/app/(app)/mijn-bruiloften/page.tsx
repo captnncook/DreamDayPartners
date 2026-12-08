@@ -1,5 +1,8 @@
 "use client";
 
+import { LoadingSkeleton } from "@/components/Skeleton";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -100,10 +103,16 @@ export default function MijnBruiloftenPage() {
     }
   }
 
+  const removal = useUndoRemoval("mijn-bruiloften", async (id: string) => {
+    const result = await fetch(`/api/vendor/weddings/${id}`, { method: "DELETE" });
+    if (!result.ok) throw new Error();
+    setInvites(prev => prev.filter(i => i.id !== id));
+  });
+
   async function handleDelete(id: string) {
     if (!await dreamDayDialog(tm.confirmDeleteInvite)) return;
-    await fetch(`/api/vendor/weddings/${id}`, { method: "DELETE" });
-    setInvites(prev => prev.filter(i => i.id !== id));
+    removal.remove(id, "Uitnodiging", id);
+
   }
 
   const set = (k: keyof typeof form, v: string) => setForm(p => ({ ...p, [k]: v }));
@@ -173,7 +182,7 @@ export default function MijnBruiloftenPage() {
 
       {/* List */}
       {loading ? (
-        <p style={{ color: "var(--muted)", fontSize: "var(--text-md)" }}>{tm.loading}</p>
+        <LoadingSkeleton layout="rows" label={tm.loading} />
       ) : invites.length === 0 ? (
         <div className="text-center py-16" style={{ color: "var(--muted)", borderTop: "1px solid var(--border)" }}>
           <p style={{ fontWeight: 600, marginBottom: "var(--space-3)" }}>{tm.noneTitle}</p>
@@ -181,7 +190,7 @@ export default function MijnBruiloftenPage() {
         </div>
       ) : (
         <div style={{ borderTop: "1px solid var(--border)" }}>
-          {invites.map(invite => {
+          {invites.filter(invite => !removal.hidden.has(invite.id)).map(invite => {
             const linked = !!invite.weddingId;
             const pending = linked && invite.portalAccess === false;
             const canOpen = linked && !pending;

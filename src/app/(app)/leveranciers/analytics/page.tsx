@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton } from "@/components/Skeleton";
 import { useState, useEffect } from "react";
 import { useLang } from "@/components/LangProvider";
 
@@ -48,7 +49,7 @@ export default function VendorAnalyticsPage() {
       </div>
 
       <div style={{ maxWidth: "760px", margin: "0 auto", padding: "2rem 1.25rem 3rem" }}>
-        {loading && <p className="text-sm" style={{ color: "var(--muted)" }}>{ta.loading}</p>}
+        {loading && <LoadingSkeleton layout="cards" label={ta.loading} />}
         {error && <p className="text-sm" style={{ color: "var(--danger)" }}>{error}</p>}
 
         {data && (

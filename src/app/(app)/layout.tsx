@@ -1,3 +1,4 @@
+import { UndoNotices } from "@/components/UndoRemoval";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { weddingAccessWhere } from "@/lib/wedding-access";
@@ -22,6 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <InboxNotifications key={user.id}><div className="flex min-h-screen">
+      <UndoNotices />
       <Sidebar user={user} taskWeddingId={taskWeddingId} />
       <div className="flex-1 min-w-0 flex flex-col">
         <ImpersonationBanner />

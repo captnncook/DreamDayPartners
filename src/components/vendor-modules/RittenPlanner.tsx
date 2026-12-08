@@ -1,5 +1,8 @@
 "use client";
 
+import { useRemoveIntakeItem } from "./IntakeRemoval";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import { useState } from "react";
 import { Car, Plus, Trash2, Edit2, Check, X, Navigation } from "lucide-react";
 
@@ -27,6 +30,12 @@ export default function RittenPlanner({ intakeData, onUpdate, isVendor, isPlanne
   const [ritten, setRitten] = useState<Rit[]>(raw ?? []);
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
   const [form, setForm] = useState(EMPTY);
+
+  const removeItem = useRemoveIntakeItem();
+  const removal = useUndoRemoval("RittenPlanner", async (id: string) => {
+    await removeItem("ritten", id);
+    setRitten(current => current.filter(row => row.id !== id));
+  });
 
   function save(updated: Rit[]) {
     setRitten(updated);
@@ -82,7 +91,7 @@ export default function RittenPlanner({ intakeData, onUpdate, isVendor, isPlanne
       )}
 
       <div className="space-y-2">
-        {ritten.map((rit, idx) => (
+        {ritten.filter(row => !removal.hidden.has(row.id)).map((rit, idx) => (
           <div key={rit.id}>
             {editingId === rit.id ? (
               <RitForm form={form} setForm={setForm} onSave={saveRit} onCancel={() => setEditingId(null)} inputStyle={inputStyle} />
@@ -114,7 +123,7 @@ export default function RittenPlanner({ intakeData, onUpdate, isVendor, isPlanne
                       <button onClick={() => startEdit(rit)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => save(ritten.filter(r => r.id !== rit.id))} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
+                      <button onClick={() => removal.remove(rit.id, "Rit", rit.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>

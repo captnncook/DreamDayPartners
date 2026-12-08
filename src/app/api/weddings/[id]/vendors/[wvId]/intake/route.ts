@@ -27,7 +27,32 @@ async function PATCHHandler(req: NextRequest, { params }: Params) {
   if (append !== undefined && ((append !== "photos" && append !== "moodboardPhotos") || !Array.isArray(patch?.[append]))) {
     return NextResponse.json({ error: "Ongeldige foto’s" }, { status: 400 });
   }
+  const removal = body.removeItem;
+  const lists = ["bruidsteam", "venueRooms", "materialChecklist", "vendorAccessTimes", "ritten", "setlistSongs", "photos", "moodboardPhotos", "shotlistCategories", "menuSections"];
+  if (removal !== undefined && (!removal || !lists.includes(removal.field) || typeof removal.id !== "string" ||
+      (["shotlistCategories", "menuSections"].includes(removal.field) && typeof removal.parentId !== "string"))) {
+    return NextResponse.json({ error: "Ongeldig item" }, { status: 400 });
+  }
   const updated = await prisma.$transaction(async tx => {
+    if (removal) {
+      // Read under the same row lock as photo uploads to retain concurrent additions.
+      await tx.$queryRaw`SELECT id FROM wedding_vendors WHERE id = ${wvId} FOR UPDATE`;
+      const booking = await tx.weddingVendor.findUniqueOrThrow({ where: { id: wvId } });
+      const fields = booking.intakeData;
+      if (!fields || typeof fields !== "object" || Array.isArray(fields)) return booking;
+      const rows = fields[removal.field];
+      if (!Array.isArray(rows)) return booking;
+      const keep = (row: Prisma.JsonValue) => !row || typeof row !== "object" || Array.isArray(row) || row.id !== removal.id;
+      const child = removal.field === "shotlistCategories" ? "shots" : removal.field === "menuSections" ? "courses" : null;
+      const next = child ? rows.map(row => {
+        if (!row || typeof row !== "object" || Array.isArray(row) || row.id !== removal.parentId) return row;
+        const children = row[child];
+        return Array.isArray(children) ? { ...row, [child]: children.filter(keep) } : row;
+      }) : rows.filter(keep);
+      return tx.weddingVendor.update({ where: { id: wvId }, data: {
+        intakeData: { ...fields, [removal.field]: next } as Prisma.InputJsonValue,
+      } });
+    }
     if (append === "photos" || append === "moodboardPhotos") {
       // Serialize additions to the same album across the wedding team.
       await tx.$queryRaw`SELECT id FROM wedding_vendors WHERE id = ${wvId} FOR UPDATE`;

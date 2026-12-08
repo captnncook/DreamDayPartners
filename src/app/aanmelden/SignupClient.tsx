@@ -760,7 +760,7 @@ function AanmeldenForm({ google }: { google: GoogleSignup | null }) {
                     className="ddp-input"
                   />
                 </Field>
-                <button
+                <button data-magnetic
                   onClick={handlePasswordSubmit}
                   disabled={saving}
                   className="ddp-btn-primary w-full"

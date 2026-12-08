@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton } from "@/components/Skeleton";
 import { useState, useEffect } from "react";
 import { useLang } from "@/components/LangProvider";
 
@@ -39,7 +40,7 @@ export default function ActivityClient() {
       </div>
 
       {loading ? (
-        <p className="text-sm" style={{ color: "var(--muted)" }}>{aa.loading}</p>
+        <LoadingSkeleton layout="rows" label={aa.loading} />
       ) : (
         <>
           <div className="mb-8">

@@ -1,5 +1,8 @@
 "use client";
 
+import { LoadingSkeleton } from "@/components/Skeleton";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect, useCallback } from "react";
 import { useLang } from "@/components/LangProvider";
@@ -60,11 +63,16 @@ export default function ErrorsClient() {
     load();
   }
 
+  const removal = useUndoRemoval("ErrorsClient", async (id: string) => {
+    const result = await fetch(`/api/admin/errors/${id}`, { method: "DELETE" });
+    if (!result.ok) throw new Error();
+    setErrors(prev => prev.filter(row => row.id !== id));
+  });
+
   async function deleteRow(id: string) {
     if (!await dreamDayDialog(e.deleteConfirm)) return;
-    setErrors((prev) => prev.filter((r) => r.id !== id));
-    await fetch(`/api/admin/errors/${id}`, { method: "DELETE" });
-    load();
+    removal.remove(id, "Foutmelding", id);
+
   }
 
   function copyForDeveloper(row: ErrorLogRow) {
@@ -120,12 +128,12 @@ export default function ErrorsClient() {
       </div>
 
       {loading ? (
-        <p className="text-sm" style={{ color: "var(--muted)" }}>{e.loading}</p>
+        <LoadingSkeleton layout="rows" label={e.loading} />
       ) : errors.length === 0 ? (
         <p className="text-sm" style={{ color: "var(--muted)" }}>{e.empty}</p>
       ) : (
         <div style={{ borderTop: "1px solid var(--border)" }}>
-          {errors.map((row) => {
+          {errors.filter(row => !removal.hidden.has(row.id)).map((row) => {
             const isOpen = openId === row.id;
             return (
               <div key={row.id} className="dash-row" style={{ flexDirection: "column", alignItems: "stretch", gap: "var(--space-2)" }}>

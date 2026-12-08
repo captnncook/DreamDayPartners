@@ -1,5 +1,8 @@
 "use client";
 
+import { LoadingSkeleton } from "@/components/Skeleton";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import VendorContactButton from "@/components/messaging/VendorContactButton";
 import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect } from "react";
@@ -136,7 +139,6 @@ export default function DreamTeamPage() {
   const [weddingId, setWeddingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [confirmMember, setConfirmMember] = useState<TeamMember | null>(null);
-  const [removing, setRemoving] = useState(false);
 
   useEffect(() => {
     fetch("/api/weddings/dream-team")
@@ -145,17 +147,18 @@ export default function DreamTeamPage() {
       .catch(() => setLoading(false));
   }, []);
 
-  async function handleRemoveConfirmed() {
-    if (!confirmMember || !weddingId) return;
-    setRemoving(true);
-    await fetch(`/api/catalogus/${confirmMember.vendorId}/dream-team`, {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
+  const removal = useUndoRemoval("dream-team", async (member: TeamMember) => {
+    const response = await fetch(`/api/catalogus/${member.vendorId}/dream-team`, {
+      method: "DELETE", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ weddingId }),
     });
-    setTeam(prev => prev.filter(m => m.vendorId !== confirmMember.vendorId));
+    if (!response.ok) throw new Error();
+    setTeam(prev => prev.filter(row => row.vendorId !== member.vendorId));
+  });
+  function handleRemoveConfirmed() {
+    if (!confirmMember || !weddingId) return;
+    removal.remove(confirmMember.vendorId, confirmMember.name, confirmMember);
     setConfirmMember(null);
-    setRemoving(false);
   }
 
   return (
@@ -168,7 +171,7 @@ export default function DreamTeamPage() {
       </div>
 
       {loading ? (
-        <p style={{ color: "var(--muted)", fontSize: "var(--text-md)" }}>{t.dreamTeam.loading}</p>
+        <LoadingSkeleton layout="cards" label={t.dreamTeam.loading} />
       ) : (
         <div
           style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "2rem 1.25rem" }}
@@ -179,7 +182,7 @@ export default function DreamTeamPage() {
               key={category}
               category={category}
               slotLabel={t.dreamTeam.slots[category]}
-              member={team.find(m => m.category === category)}
+              member={team.find(m => !removal.hidden.has(m.vendorId) && m.category === category)}
               weddingId={weddingId}
               onRemove={setConfirmMember}
               t={t}
@@ -194,7 +197,7 @@ export default function DreamTeamPage() {
           i.p.v. stil negeren. */}
       {!loading && (() => {
         const slotCategories = new Set<string>(SLOT_CATEGORIES);
-        const extra = team.filter(m => !slotCategories.has(m.category));
+        const extra = team.filter(m => !removal.hidden.has(m.vendorId) && !slotCategories.has(m.category));
         if (extra.length === 0) return null;
         return (
           <div style={{ marginTop: "var(--space-10)" }}>
@@ -213,13 +216,13 @@ export default function DreamTeamPage() {
 
       {/* Confirmation dialog */}
       {confirmMember && (
-        <SpatialOverlay onDismiss={() => { if (!removing) setConfirmMember(null); }}
+        <SpatialOverlay onDismiss={() => { setConfirmMember(null); }}
           style={{
             position: "fixed", inset: 0, zIndex: 50,
             display: "flex", alignItems: "center", justifyContent: "center",
             padding: "1rem",
           }}
-          onClick={() => !removing && setConfirmMember(null)}
+          onClick={() => setConfirmMember(null)}
         >
           <div
             onClick={e => e.stopPropagation()}
@@ -238,14 +241,12 @@ export default function DreamTeamPage() {
             <div style={{ display: "flex", gap: "var(--space-5)", justifyContent: "flex-end" }}>
               <button
                 onClick={() => setConfirmMember(null)}
-                disabled={removing}
                 className="ddp-btn-secondary"
               >
                 {t.dreamTeam.cancel}
               </button>
               <button
                 onClick={handleRemoveConfirmed}
-                disabled={removing}
                 style={{
                   padding: "0.5rem 1.25rem",
                   borderRadius: "8px",
@@ -253,12 +254,11 @@ export default function DreamTeamPage() {
                   color: "#fff",
                   fontWeight: 600,
                   border: "none",
-                  cursor: removing ? "not-allowed" : "pointer",
-                  opacity: removing ? 0.6 : 1,
+                  cursor: "pointer",
                   fontSize: "var(--text-md)",
                 }}
               >
-                {removing ? t.dreamTeam.removing : t.dreamTeam.confirmRemove}
+                {t.dreamTeam.confirmRemove}
               </button>
             </div>
           </div>

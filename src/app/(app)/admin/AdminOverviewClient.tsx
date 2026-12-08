@@ -1,5 +1,7 @@
 "use client";
 
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import { useState } from "react";
 import { MessageSquare } from "lucide-react";
 import Link from "next/link";
@@ -42,8 +44,7 @@ export default function AdminOverviewClient({
   const [deleting, setDeleting] = useState<string>();
   const [feedback, setFeedback] = useState("");
 
-  async function remove(wedding: WeddingRow) {
-    if (deleting || !await confirm(`‘${wedding.title}’ en de bijbehorende gegevens definitief verwijderen?`)) return;
+  const removal = useUndoRemoval("AdminOverviewClient", async (wedding: WeddingRow) => {
     setDeleting(wedding.id);
     setFeedback("");
     try {
@@ -56,6 +57,12 @@ export default function AdminOverviewClient({
       setFeedback(issue instanceof Error ? issue.message : "De bruiloft kon niet worden verwijderd.");
       router.refresh();
     } finally { setDeleting(undefined); }
+  });
+
+  async function remove(wedding: WeddingRow) {
+    if (deleting || !await confirm(`‘${wedding.title}’ en de bijbehorende gegevens definitief verwijderen?`)) return;
+    removal.remove(wedding.id, wedding.title, wedding);
+
   }
 
   return (
@@ -85,7 +92,7 @@ export default function AdminOverviewClient({
         <h2 className="dash-section-title mb-1">{ta.weddings}</h2>
         {feedback && <p className="my-2 text-sm" role="status">{feedback}</p>}
         <div style={{ borderTop: "1px solid var(--border)" }}>
-          {weddings.map((w) => (
+          {weddings.filter(w => !removal.hidden.has(w.id)).map((w) => (
             <div key={w.id}>
               <div className="dash-row flex-wrap gap-3">
                 <div className="flex-1 min-w-0">

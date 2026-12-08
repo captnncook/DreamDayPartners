@@ -1,5 +1,7 @@
 "use client";
 
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import SegmentedControl from "@/components/SegmentedControl";
 
 import StatusToast from "@/components/StatusToast";
@@ -170,20 +172,25 @@ export default function TasksPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: next }),
     });
-    if (response.ok) void load();
+    if (response.ok) await load();
     else void dreamDayDialog(errorLabel, false);
   }
 
+  const removal = useUndoRemoval("tasks", async (taskId: string) => {
+    const response = await fetch(`/api/weddings/${id}/tasks/${taskId}`, { method: "DELETE" });
+    if (response.ok) await load();
+    else void dreamDayDialog("De taak kon niet worden verwijderd.", false);
+  });
+
   async function deleteTask(taskId: string) {
     if (!await dreamDayDialog(t.tasks.deleteConfirm)) return;
-    const response = await fetch(`/api/weddings/${id}/tasks/${taskId}`, { method: "DELETE" });
-    if (response.ok) void load();
-    else void dreamDayDialog("De taak kon niet worden verwijderd.", false);
+    removal.remove(taskId, tasks.find(task => task.id === taskId)?.title ?? "Taak", taskId);
+
   }
 
   const STATUS_ORDER: Record<string, number> = { in_progress: 0, open: 1, done: 2 };
 
-  const filtered = tasks
+  const filtered = tasks.filter(task => !removal.hidden.has(task.id))
     .filter((t) => filter === "all" ? true : filter === "done" ? t.status === "done" : t.status !== "done")
     .sort((a, b) => {
       if (sort === "deadline") {

@@ -1,5 +1,8 @@
 "use client";
 
+import { LoadingSkeleton, SkeletonBlock } from "@/components/Skeleton";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import PreferenceSwitch from "@/components/PreferenceSwitch";
 import SearchField from "@/components/SearchField";
 
@@ -97,8 +100,7 @@ export default function AccountsPage() {
     setTimeout(() => setFeedback(f => { const n = { ...f }; delete n[id]; return n; }), 3000);
   }
 
-  async function handleDelete(u: User) {
-    if (!await dreamDayDialog(ta.deleteConfirm.replace("{name}", u.name).replace("{email}", u.email))) return;
+  const removal = useUndoRemoval("accounts", async (u: User) => {
     setSaving(u.id);
     const res = await fetch(`/api/admin/accounts/${u.id}`, { method: "DELETE" });
     if (res.ok) {
@@ -108,6 +110,12 @@ export default function AccountsPage() {
       setMsg(u.id, d.error ?? ta.deleteError);
     }
     setSaving(null);
+  });
+
+  async function handleDelete(u: User) {
+    if (!await dreamDayDialog(ta.deleteConfirm.replace("{name}", u.name).replace("{email}", u.email))) return;
+    removal.remove(u.id, u.name, u);
+
   }
 
   async function handleResetPassword(u: User) {
@@ -291,7 +299,7 @@ export default function AccountsPage() {
 
       {/* Table */}
       {loadError && <p className="mb-3 text-danger" role="alert">{loadError}</p>}
-      {loading && <p className="mb-3 text-sm text-muted xl:hidden" role="status">Accounts laden…</p>}
+      {loading && <LoadingSkeleton className="mb-3 xl:hidden" label="Accounts laden…" />}
       <div className="overflow-x-auto rounded-xl border border-border">
         <table className="block w-full text-sm xl:table" aria-label={ta.title}>
           <thead className="sr-only xl:not-sr-only xl:table-header-group">
@@ -307,14 +315,14 @@ export default function AccountsPage() {
                 <tr key={i} className="hidden border-b border-border xl:table-row">
                   {Array.from({ length: 7 }).map((_, j) => (
                     <td key={j} className="px-4 py-3">
-                      <div className="h-4 rounded" style={{ width: `${60 + j * 5}%`, background: "var(--border)", animation: "skeleton-shimmer 1.5s infinite" }} />
+                      <SkeletonBlock className="h-4" style={{ width: `${60 + j * 5}%` }} />
                     </td>
                   ))}
                 </tr>
               ))
             ) : users.length === 0 ? (
               <tr className="block xl:table-row"><td colSpan={7} className="block px-4 py-10 text-center text-sm text-muted xl:table-cell">{ta.noAccountsFound}</td></tr>
-            ) : users.map(u => (
+            ) : users.filter(user => !removal.hidden.has(user.id)).map(u => (
               <React.Fragment key={u.id}>
               <tr className="grid grid-cols-2 items-start gap-x-3 gap-y-2 border-b border-border px-4 py-4 xl:table-row xl:p-0">
                 <td className="col-span-2 min-w-0 break-words font-medium xl:px-3 xl:py-3">{u.name}</td>

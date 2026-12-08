@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraftUndo } from "@/components/DraftUndo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -22,7 +23,15 @@ export default function AdminEvents({ events, vendors }: { events: (EventForm & 
     `${vendor.name} ${vendor.city ?? ""}`.toLocaleLowerCase("nl").includes(search)).slice(0, 12) : [];
   const patch = (change: Partial<EventForm>) => setForm(current => current && ({ ...current, ...change }));
 
+  const undo = useDraftUndo<string>((id, position) => setForm(current => {
+    if (!current || current.vendorIds.includes(id)) return current;
+    const vendorIds = [...current.vendorIds];
+    vendorIds.splice(position, 0, id);
+    return { ...current, vendorIds };
+  }));
+
   function edit(next: EventForm) {
+    undo.clear();
     setForm(next);
     setQuery("");
     setMessage("");
@@ -92,8 +101,12 @@ export default function AdminEvents({ events, vendors }: { events: (EventForm & 
             </ul> : <p className="text-sm text-muted">Geen beschikbare leveranciers gevonden.</p>)}
             {selected.size > 0 && <ul className="flex flex-wrap gap-2">
               {vendors.filter(vendor => selected.has(vendor.id)).map(vendor => <li key={vendor.id}><button type="button" className="ddp-btn-secondary"
-                aria-label={`${vendor.name} verwijderen uit deelnemers`} onClick={() => patch({ vendorIds: form.vendorIds.filter(id => id !== vendor.id) })}>{vendor.name} ×</button></li>)}
+                aria-label={`${vendor.name} verwijderen uit deelnemers`} onClick={() => {
+                  undo.remember(vendor.id, form.vendorIds.indexOf(vendor.id), vendor.name);
+                  patch({ vendorIds: form.vendorIds.filter(id => id !== vendor.id) });
+                }}>{vendor.name} ×</button></li>)}
             </ul>}
+            {undo.controls}
           </section>
           {error && <p className="text-sm text-danger" role="alert">{error}</p>}
           <div className="flex flex-wrap gap-2">
