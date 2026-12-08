@@ -79,3 +79,15 @@ Eerstvolgende actie is de afzonderlijke TypeScript-controle en productiebuild he
 De productiebuild, de afzonderlijke TypeScript-controle en git diff --check slaagden. In de definitieve productiebuild slaagden de cataloguscontroles opnieuw op 390, 768 en 1440 px. Een gesimuleerde fout bij het ophalen van bestanden verving de laadrijen door de foutmelding. In dezelfde build zijn indrukken en loslaten, de magnetische begrenzing, onafhankelijk herstel van twee verwijderingen, herstel na interne navigatie en het herstellen van het draaiboekitem met zijn oorspronkelijke ID gecontroleerd. Twee gelijktijdige verwijderingen via de intake-API behielden de overige foto’s, gangen en hun volgorde in de lokale testdatabase.
 
 Eerstvolgende actie bij hervatting is de drukfeedback, het bereik van Ongedaan maken en de laadweergave op een fysieke iPhone in Safari doorlopen.
+
+## 14. Mobiele laadweergave gecontroleerd in WebKit
+
+GitHub en de lokale branch stonden bij aanvang op `0fcd28c`. De oorspronkelijke apparaatcontrole vereist een fysieke iPhone. Deze Linux-werkruimte heeft geen gekoppeld toestel. De lokale productiebuild is aanvullend getest met Playwright WebKit en de aanraakprofielen van iPhone 13 (390 px) en iPhone SE (320 px). Met vertraagde catalogusdata verscheen één kolom zonder horizontale overflow. Na een tik op de kaartweergave bleef de laadruimte 480 px hoog tot de lege toestand bekend was. Bij verminderde beweging bleven de laadblokken stil.
+
+Eerstvolgende actie is de herstelknop en drukfeedback op het draaiboekitem in dezelfde WebKit-testomgeving controleren.
+
+## 15. Herstelknop en draaiboek gecontroleerd in WebKit
+
+Via lokale HTTPS zijn in het iPhone 13-profiel twee taken met gesimuleerde API-antwoorden verwijderd. Met een tik op Ongedaan maken kwam de eerste taak terug. Alleen voor de tweede taak volgde na de hersteltermijn een verwijderverzoek. Bij een tijdelijk draaiboekitem in de lokale testdatabase is met ingedrukte pointer schaal 0,96 gemeten. Verwijderen en herstellen via de aanraakbediening bracht de rij met dezelfde database-ID terug. Het testitem is daarna opgeruimd. git diff --check slaagde.
+
+Eerstvolgende actie is deze bediening in Safari op een fysieke iPhone verifiëren, inclusief ingedrukt houden met een vinger en de bereikbaarheid van de herstelknop boven de onderste Safari-werkbalk. Daarvoor is een gekoppeld toestel of een toegankelijke echte-apparaatsessie nodig.
