@@ -70,8 +70,31 @@ export function SpatialInteractions() {
         }
       }
     }
+    let held: Element | null = null;
+    function release() {
+      held?.removeAttribute("data-ddp-held");
+      held = null;
+    }
+    function keyPress(event: KeyboardEvent) {
+      if (event.repeat || (event.key !== " " && event.key !== "Enter")) return;
+      if (!(event.target instanceof Element) || !event.target.matches("button, [role='button'], [role='tab'], a[href], input[type='submit'], input[type='button']")) return;
+      release();
+      held = event.target;
+      held.setAttribute("data-ddp-held", "");
+    }
     document.addEventListener("click", remember, true);
-    return () => document.removeEventListener("click", remember, true);
+    document.addEventListener("keydown", keyPress, true);
+    document.addEventListener("keyup", release, true);
+    document.addEventListener("focusout", release, true);
+    window.addEventListener("blur", release);
+    return () => {
+      release();
+      document.removeEventListener("click", remember, true);
+      document.removeEventListener("keydown", keyPress, true);
+      document.removeEventListener("keyup", release, true);
+      document.removeEventListener("focusout", release, true);
+      window.removeEventListener("blur", release);
+    };
   }, []);
 
   useLayoutEffect(() => {

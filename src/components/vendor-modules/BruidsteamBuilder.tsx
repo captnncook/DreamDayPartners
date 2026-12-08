@@ -1,5 +1,8 @@
 "use client";
 
+import { useRemoveIntakeItem } from "./IntakeRemoval";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import { useState } from "react";
 import { Users, Plus, Trash2, Edit2, Check, X } from "lucide-react";
 
@@ -31,6 +34,12 @@ export default function BruidsteamBuilder({ intakeData, onUpdate, isVendor, isPl
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
 
+  const removeItem = useRemoveIntakeItem();
+  const removal = useUndoRemoval("BruidsteamBuilder", async (id: string) => {
+    await removeItem("bruidsteam", id);
+    setPersons(current => current.filter(row => row.id !== id));
+  });
+
   function save(updated: BruidsteamPerson[]) {
     setPersons(updated);
     onUpdate({ bruidsteam: updated });
@@ -56,9 +65,7 @@ export default function BruidsteamBuilder({ intakeData, onUpdate, isVendor, isPl
     setEditingId(null);
   }
 
-  function deletePerson(id: string) {
-    save(persons.filter(p => p.id !== id));
-  }
+
 
   const sel = { width: "100%", padding: "0.5rem 0.75rem", borderRadius: "0.5rem", border: "1px solid var(--border)", fontSize: "var(--text-md)", background: "white", color: "var(--foreground)" } as const;
 
@@ -87,7 +94,7 @@ export default function BruidsteamBuilder({ intakeData, onUpdate, isVendor, isPl
       )}
 
       <div className="space-y-2">
-        {persons.map(p => (
+        {persons.filter(row => !removal.hidden.has(row.id)).map(p => (
           <div key={p.id}>
             {editingId === p.id ? (
               <PersonForm form={form} setForm={setForm} onSave={savePerson} onCancel={() => setEditingId(null)} sel={sel} />
@@ -105,7 +112,7 @@ export default function BruidsteamBuilder({ intakeData, onUpdate, isVendor, isPl
                       <button onClick={() => startEdit(p)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => deletePerson(p.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
+                      <button onClick={() => removal.remove(p.id, p.name, p.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>

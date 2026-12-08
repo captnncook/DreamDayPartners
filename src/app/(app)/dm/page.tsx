@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton } from "@/components/Skeleton";
 import { useSearchParams } from "next/navigation";
 import SearchField from "@/components/SearchField";
 
@@ -62,7 +63,7 @@ function RequestsPanel() {
   }
 
   if (loading) {
-    return <div style={{ padding: "2rem", textAlign: "center", color: "var(--muted)", fontSize: "var(--text-md)" }}>{td.loading}</div>;
+    return <LoadingSkeleton className="p-4" label={td.loading} />;
   }
 
   if (requests.length === 0) {
@@ -244,7 +245,7 @@ function ChatPanel({ conversationId, currentUserId, otherUser, onBack }: { conve
         </div>
       </div>
       <div style={{ flex: 1, overflowY: "auto", padding: "1rem 1.25rem", display: "flex", flexDirection: "column", gap: "var(--space-3)", background: "var(--background)" }}>
-        {loading && <div style={{ textAlign: "center", color: "var(--muted)", marginTop: "var(--space-9)", fontSize: "var(--text-md)" }}>{td.loading}</div>}
+        {loading && <LoadingSkeleton layout="messages" className="p-4" label={td.loading} />}
         {!loading && messages.length === 0 && (
           <div style={{ textAlign: "center", color: "var(--muted)", fontSize: "var(--text-md)", marginTop: "var(--space-10)" }}>{td.startConversationPrompt}</div>
         )}
@@ -404,7 +405,7 @@ export default function DmPage() {
         </div>
 
         <div style={{ flex: 1, overflowY: "auto" }}>
-          {loading && <div style={{ padding: "1.5rem", textAlign: "center", color: "var(--muted)", fontSize: "var(--text-md)" }}>{td.loading}</div>}
+          {loading && <LoadingSkeleton className="p-4" label={td.loading} />}
           {!loading && convs.length === 0 && (
             <div style={{ padding: "2rem 1rem", textAlign: "center", color: "var(--muted)" }}>
               <MessageCircle className="w-6 h-6" style={{ margin: "0 auto 0.5rem", color: "var(--border)" }} />

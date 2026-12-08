@@ -1,5 +1,8 @@
 "use client";
 
+import { useRemoveIntakeItem } from "./IntakeRemoval";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import { useState } from "react";
 import { Music, Plus, Trash2, GripVertical, Heart, X } from "lucide-react";
 
@@ -20,6 +23,12 @@ export default function SetlistPlanner({ intakeData, onUpdate, isVendor, isPlann
   const [songs, setSongs] = useState<Song[]>(rawSongs ?? []);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ title: "", artist: "", moment: "Feest", doNotPlay: false });
+
+  const removeItem = useRemoveIntakeItem();
+  const removal = useUndoRemoval("SetlistPlanner", async (id: string) => {
+    await removeItem("setlistSongs", id);
+    setSongs(current => current.filter(row => row.id !== id));
+  });
 
   function save(updated: Song[]) {
     setSongs(updated);
@@ -45,12 +54,10 @@ export default function SetlistPlanner({ intakeData, onUpdate, isVendor, isPlann
     setShowForm(false);
   }
 
-  function removeSong(id: string) {
-    save(songs.filter(s => s.id !== id));
-  }
 
-  const wantList = songs.filter(s => !s.doNotPlay);
-  const doNotList = songs.filter(s => s.doNotPlay);
+
+  const wantList = songs.filter(s => !s.doNotPlay && !removal.hidden.has(s.id));
+  const doNotList = songs.filter(s => s.doNotPlay && !removal.hidden.has(s.id));
 
   return (
     <div className="ddp-card">
@@ -125,7 +132,7 @@ export default function SetlistPlanner({ intakeData, onUpdate, isVendor, isPlann
                 </div>
                 <span className="text-xs px-2 py-0.5 rounded-full flex-shrink-0" style={{ background: "var(--border)", color: "var(--muted)" }}>{song.moment}</span>
                 {canEdit && (
-                  <button onClick={() => removeSong(song.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex", flexShrink: 0 }}>
+                  <button onClick={() => removal.remove(song.id, song.title, song.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex", flexShrink: 0 }}>
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}
@@ -149,7 +156,7 @@ export default function SetlistPlanner({ intakeData, onUpdate, isVendor, isPlann
                   {song.artist && <span className="text-xs ml-1.5" style={{ color: "var(--muted)" }}>– {song.artist}</span>}
                 </div>
                 {canEdit && (
-                  <button onClick={() => removeSong(song.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex", flexShrink: 0 }}>
+                  <button onClick={() => removal.remove(song.id, song.title, song.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex", flexShrink: 0 }}>
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 )}

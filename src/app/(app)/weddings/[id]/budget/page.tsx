@@ -1,5 +1,7 @@
 "use client";
 
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import RollingValue from "@/components/RollingValue";
 
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
@@ -139,11 +141,16 @@ export default function BudgetPage() {
     setShowForm(true);
   }
 
+  const removal = useUndoRemoval("budget", async (itemId: string) => {
+    const response = await fetch(`${endpoint}/${itemId}`, { method: "DELETE" }).catch(() => null);
+    if (response?.ok) await load();
+    else void dreamDayDialog("De budgetpost kon niet worden verwijderd.", false);
+  });
+
   async function deleteItem(itemId: string) {
     if (!await dreamDayDialog(tb.confirmDelete)) return;
-    const response = await fetch(`${endpoint}/${itemId}`, { method: "DELETE" }).catch(() => null);
-    if (response?.ok) void load();
-    else void dreamDayDialog("De budgetpost kon niet worden verwijderd.", false);
+    removal.remove(itemId, budget?.items.find(item => item.id === itemId)?.description || "Budgetpost", itemId);
+
   }
 
   async function cyclePayStatus(item: BudgetItem) {
@@ -153,7 +160,7 @@ export default function BudgetPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ payStatus: next }),
     }).catch(() => null);
-    if (response?.ok) void load();
+    if (response?.ok) await load();
     else void dreamDayDialog("De betaalstatus kon niet worden opgeslagen.", false);
   }
 
@@ -225,13 +232,14 @@ export default function BudgetPage() {
   if (loading) return <div className="px-4 py-6 md:p-8 max-w-5xl mx-auto"><div className="grid grid-cols-4 gap-4 mb-6">{Array.from({length:4}).map((_,i)=><SkeletonCard key={i} rows={3}/>)}</div><div className="space-y-3">{Array.from({length:4}).map((_,i)=><SkeletonBlock key={i} style={{height:"3rem"}}/>)}</div></div>;
   if (!budget) return <div className="p-8">{tb.notFound}</div>;
 
-  const totalEstimated = budget.items.reduce((s, i) => s + i.estimated, 0);
-  const totalActual = budget.items.reduce((s, i) => s + itemAmount(i), 0);
+  const visibleItems = budget.items.filter(item => !removal.hidden.has(item.id));
+  const totalEstimated = visibleItems.reduce((s, i) => s + i.estimated, 0);
+  const totalActual = visibleItems.reduce((s, i) => s + itemAmount(i), 0);
   const totalBudget = budget.totalAmount ?? 0;
   const remaining = totalBudget - totalActual;
   const pct = totalBudget > 0 ? Math.round((totalActual / totalBudget) * 100) : 0;
 
-  const byCategory = budget.items.reduce<Record<string, BudgetItem[]>>((acc, item) => {
+  const byCategory = visibleItems.reduce<Record<string, BudgetItem[]>>((acc, item) => {
     acc[item.category] = [...(acc[item.category] ?? []), item];
     return acc;
   }, {});

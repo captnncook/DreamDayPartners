@@ -3,6 +3,7 @@ import { Outfit } from "next/font/google";
 import "./globals.css";
 import { LangProvider } from "@/components/LangProvider";
 import DreamDayDialogs from "@/components/DreamDayDialogs";
+import MagneticActions from "@/components/MagneticActions";
 import CookieBanner from "@/components/CookieBanner";
 import ClientErrorReporter from "@/components/ClientErrorReporter";
 import { SpatialInteractions } from "@/components/SpatialOverlay";
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <CookieBanner />
         <ClientErrorReporter />
         <SpatialInteractions />
+        <MagneticActions />
       </body>
     </html>
   );

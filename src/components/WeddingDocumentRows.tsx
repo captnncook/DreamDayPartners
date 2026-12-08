@@ -1,5 +1,7 @@
 "use client";
 
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import { Download, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useDreamDayDialog } from "./DreamDayDialogs";
@@ -26,6 +28,12 @@ export default function WeddingDocumentRows({ documents, weddingId, onCategory, 
   async function save(doc: WeddingDocumentRow, category?: string) {
     if (busy) return;
     if (category === undefined && !await confirm(`‘${doc.name}’ verwijderen?`)) return;
+    if (category === undefined) { removal.remove(doc.id, doc.name, doc); return; }
+    await persist(doc, category);
+  }
+
+  const removal = useUndoRemoval("WeddingDocumentRows", (doc: WeddingDocumentRow) => persist(doc));
+  async function persist(doc: WeddingDocumentRow, category?: string) {
     setBusy(doc.id);
     setError("");
     try {
@@ -43,7 +51,7 @@ export default function WeddingDocumentRows({ documents, weddingId, onCategory, 
   return <>
     {error && <p className="mb-3 text-sm text-danger" role="alert">{error}</p>}
     <ul className="divide-y divide-border border-y border-border">
-      {documents.map(doc => <li key={doc.id} className="grid items-center gap-x-3 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,11rem)_auto]">
+      {documents.filter(doc => !removal.hidden.has(doc.id)).map(doc => <li key={doc.id} className="grid items-center gap-x-3 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,11rem)_auto]">
         <span className="col-span-2 min-w-0 break-words sm:col-span-1">{doc.name}</span>
         {doc.canCategorize
           ? <select className="ddp-select min-w-0" aria-label={`Categorie van ${doc.name}`} disabled={Boolean(busy)}

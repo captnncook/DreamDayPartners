@@ -1,5 +1,8 @@
 "use client";
 
+import { useRemoveIntakeItem } from "./IntakeRemoval";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import UploadZone, { uploadForm, useFileUpload } from "@/components/UploadZone";
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect } from "react";
@@ -81,9 +84,14 @@ export default function MoodboardUploader({ intakeData, onUpdate, isVendor, isPl
     });
   }
 
+  const removeItem = useRemoveIntakeItem();
+  const removal = useUndoRemoval("MoodboardUploader", async (id: string) => {
+    await removeItem("moodboardPhotos", id);
+  });
+
   async function removePhoto(id: string) {
     if (!await dreamDayDialog("Foto verwijderen?")) return;
-    onUpdate({ moodboardPhotos: photos.filter(p => p.id !== id) });
+    removal.remove(id, "Foto", id);
   }
 
   const hasContent = moodboardUrl || moodboardNotes || photos.length > 0;
@@ -133,7 +141,7 @@ export default function MoodboardUploader({ intakeData, onUpdate, isVendor, isPl
               Losse foto&apos;s
             </label>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(90px, 1fr))", gap: "var(--space-3)", marginBottom: "var(--space-3)" }}>
-              {photos.map(p => (
+              {photos.filter(row => !removal.hidden.has(row.id)).map(p => (
                 <MoodboardPhotoCard key={p.id} photo={p} canEdit onRemove={() => removePhoto(p.id)} />
               ))}
             </div>
@@ -154,7 +162,7 @@ export default function MoodboardUploader({ intakeData, onUpdate, isVendor, isPl
         <div style={{ display: "grid", gap: "var(--space-5)" }}>
           {photos.length > 0 && (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(90px, 1fr))", gap: "var(--space-3)" }}>
-              {photos.map(p => (
+              {photos.filter(row => !removal.hidden.has(row.id)).map(p => (
                 <MoodboardPhotoCard key={p.id} photo={p} canEdit={false} onRemove={() => {}} />
               ))}
             </div>

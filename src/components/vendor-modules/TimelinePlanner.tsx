@@ -1,4 +1,6 @@
 "use client";
+
+import { useUndoRemoval } from "@/components/UndoRemoval";
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import SpatialOverlay from "@/components/SpatialOverlay";
 import Link from "next/link";
@@ -199,10 +201,16 @@ export default function TimelinePlanner({ blocks: initial, templates, weddingId,
     setEditingId(null);
   }
 
+  const removal = useUndoRemoval("TimelinePlanner", async (id: string) => {
+    const res = await fetch(`/api/weddings/${weddingId}/vendors/${wvId}/schedule/${id}`, { method: "DELETE" });
+    if (!res.ok) throw new Error();
+    setBlocks(prev => prev.filter(b => b.id !== id));
+  });
+
   async function del(id: string) {
     if (!await dreamDayDialog("Tijdlijn item verwijderen?")) return;
-    const res = await fetch(`/api/weddings/${weddingId}/vendors/${wvId}/schedule/${id}`, { method: "DELETE" });
-    if (res.ok) setBlocks(prev => prev.filter(b => b.id !== id));
+    removal.remove(id, blocks.find(b => b.id === id)?.description || "Tijdlijnitem", id);
+
   }
 
   function startEdit(b: TimelineBlock) {
@@ -296,7 +304,7 @@ export default function TimelinePlanner({ blocks: initial, templates, weddingId,
       )}
 
       <div style={{ display: "grid", gap: "var(--space-3)" }}>
-        {blocks.map(b => (
+        {blocks.filter(b => !removal.hidden.has(b.id)).map(b => (
           <div key={b.id}>
             {editingId === b.id
               ? <EntryForm form={form} setForm={setForm} saving={saving} onSave={() => saveEdit(b.id)} onCancel={() => setEditingId(null)} saveLabel="Opslaan" />

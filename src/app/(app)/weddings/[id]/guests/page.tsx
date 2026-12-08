@@ -1,5 +1,7 @@
 "use client";
 
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import SearchField from "@/components/SearchField";
 
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
@@ -121,13 +123,20 @@ export default function GuestsPage() {
   }
 
 
+  const removal = useUndoRemoval("guests", async (guestId: string) => {
+    const response = await fetch(`/api/weddings/${id}/guests/${guestId}`, { method: "DELETE" });
+    if (!response.ok) throw new Error();
+    await load();
+  });
+
   async function deleteGuest(guestId: string) {
     if (!await dreamDayDialog(tg.confirmDelete)) return;
-    const response = await fetch(`/api/weddings/${id}/guests/${guestId}`, { method: "DELETE" });
-    if (response.ok) void load();
+    removal.remove(guestId, guests.find(guest => guest.id === guestId)?.name ?? "Gast", guestId);
+
   }
 
   const filtered = guests.filter((g) => {
+    if (removal.hidden.has(g.id)) return false;
     const matchSearch = g.name.toLowerCase().includes(search.toLowerCase()) ||
       (g.groupName?.toLowerCase().includes(search.toLowerCase()) ?? false) ||
       (g.email?.toLowerCase().includes(search.toLowerCase()) ?? false);

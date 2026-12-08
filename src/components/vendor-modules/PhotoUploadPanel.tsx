@@ -1,4 +1,7 @@
 "use client";
+
+import { useRemoveIntakeItem } from "./IntakeRemoval";
+import { useUndoRemoval } from "@/components/UndoRemoval";
 import UploadZone, { uploadForm, useFileUpload } from "@/components/UploadZone";
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect } from "react";
@@ -93,9 +96,14 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
     void savePhotos(photos.map(photo => photo.id === id ? { ...photo, category } : photo));
   }
 
+  const removeItem = useRemoveIntakeItem();
+  const removal = useUndoRemoval("PhotoUploadPanel", async (id: string) => {
+    await removeItem("photos", id);
+  });
+
   async function removePhoto(id: string) {
     if (!await dreamDayDialog("Foto verwijderen?")) return;
-    await savePhotos(photos.filter(photo => photo.id !== id));
+    removal.remove(id, "Foto", id);
   }
 
   return (
@@ -126,7 +134,7 @@ export default function PhotoUploadPanel({ intakeData, onUpdate, isVendor, isPla
             {cat.label}
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "var(--space-4)" }}>
-            {photos.filter(p => p.category === cat.key).map(photo => (
+            {photos.filter(p => p.category === cat.key && !removal.hidden.has(p.id)).map(photo => (
               <div key={photo.id} style={{ borderRadius: "0.625rem", overflow: "hidden", border: "1px solid var(--border)", background: "var(--blush-soft)" }}>
                 <PhotoCard fileKey={photo.url}>
                   {canEdit && (

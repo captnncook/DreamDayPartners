@@ -1,5 +1,8 @@
 "use client";
 
+import { SkeletonBlock } from "@/components/Skeleton";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import RollingValue from "@/components/RollingValue";
 
 import SegmentedControl from "@/components/SegmentedControl";
@@ -145,6 +148,7 @@ function TierSlider({
       </div>
 
       <button
+        data-magnetic
         onClick={onAction}
         disabled={disabled}
         className="ddp-btn-gold"
@@ -539,10 +543,11 @@ function VendorEditPage() {
     });
   }
 
-  async function deleteVenueRoom(roomId: string) {
-    setVenueRooms((rooms) => rooms.filter((r) => r.id !== roomId));
-    await fetch(`/api/catalogus/${id}/rooms/${roomId}`, { method: "DELETE" });
-  }
+  const roomRemoval = useUndoRemoval("room", async (roomId: string) => {
+    const response = await fetch(`/api/catalogus/${id}/rooms/${roomId}`, { method: "DELETE" });
+    if (!response.ok) throw new Error();
+    setVenueRooms(rooms => rooms.filter(room => room.id !== roomId));
+  });
 
   async function toggleBusyDate(date: string) {
     const updated = busyDates.includes(date) ? busyDates.filter(d => d !== date) : [...busyDates, date].sort();
@@ -566,11 +571,13 @@ function VendorEditPage() {
     ([photo]) => { setCoverUrl(photo.url); setCoverKey(photo.key); });
   }
 
-  async function handleDeleteCover() {
+  const coverRemoval = useUndoRemoval("cover", async () => {
     const res = await fetch(`/api/catalogus/${id}/cover-photo`, { method: "DELETE" });
-    if (res.ok) { setCoverUrl(null); setCoverKey(null); }
+    if (!res.ok) throw new Error();
+    setCoverUrl(null);
+    setCoverKey(null);
     void coverKey;
-  }
+  });
 
   function handleEmblemCropped(blob: Blob) {
     setEmblemCropFile(null);
@@ -580,10 +587,11 @@ function VendorEditPage() {
     ([photo]) => setEmblemUrl(photo.url));
   }
 
-  async function handleDeleteEmblem() {
+  const emblemRemoval = useUndoRemoval("emblem", async () => {
     const res = await fetch(`/api/catalogus/${id}/emblem-photo`, { method: "DELETE" });
-    if (res.ok) setEmblemUrl(null);
-  }
+    if (!res.ok) throw new Error();
+    setEmblemUrl(null);
+  });
 
   function handleGalleryUpload(files: File[]) {
     void galleryUpload.run(files, (file, progress) =>
@@ -594,17 +602,16 @@ function VendorEditPage() {
     });
   }
 
-  async function handleDeletePhoto(key: string, idx: number) {
+  const galleryRemoval = useUndoRemoval("gallery", async (key: string) => {
     const res = await fetch(`/api/catalogus/${id}/photos`, {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
+      method: "DELETE", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ key }),
     });
-    if (res.ok) {
-      setPhotoUrls(photoUrls.filter((_, i) => i !== idx));
-      setPhotoKeys(photoKeys.filter((k) => k !== key));
-    }
-  }
+    if (!res.ok) throw new Error();
+    const url = photoUrls[photoKeys.indexOf(key)];
+    setPhotoUrls(current => current.filter(photo => photo !== url));
+    setPhotoKeys(current => current.filter(photo => photo !== key));
+  });
 
   async function handleUpgrade(interval: "month" | "year", tier: WeddingTier) {
     setBillingLoading(true);
@@ -724,8 +731,7 @@ function VendorEditPage() {
     return (
       <div style={{ maxWidth: "680px", margin: "0 auto", padding: "2rem 1.25rem" }}>
         {[100, 60, 80, 60, 90, 70].map((w, i) => (
-          <div key={i} style={{ height: i === 0 ? "2.5rem" : "2.75rem", width: `${w}%`, borderRadius: "10px", marginBottom: "var(--space-6)",
-            background: "linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%)", backgroundSize: "200% 100%", animation: "skeleton-shimmer 1.5s infinite" }} />
+          <SkeletonBlock key={i} style={{ height: i === 0 ? "2.5rem" : "2.75rem", width: `${w}%`, marginBottom: "var(--space-6)" }} />
         ))}
       </div>
     );
@@ -807,11 +813,11 @@ function VendorEditPage() {
             {tv.coverHint}
           </p>
 
-          {coverUrl ? (
+          {coverUrl && !coverRemoval.hidden.size ? (
             <div style={{ position: "relative", borderRadius: "12px", overflow: "hidden", aspectRatio: "4/3", maxWidth: "280px" }}>
               <Image src={coverUrl} alt={tv.coverAlt} fill style={{ objectFit: "cover" }} />
               <button
-                onClick={handleDeleteCover}
+                onClick={() => coverRemoval.remove("cover", "Coverfoto", undefined)}
                 style={{
                   position: "absolute", top: "8px", right: "8px",
                   background: "rgba(0,0,0,0.65)", border: "none", borderRadius: "8px",
@@ -823,7 +829,7 @@ function VendorEditPage() {
             </div>
           ) : null}
           <UploadZone accept="image/*" label={coverUrl ? tv.replace : tv.addCover} multiple={false}
-            onFiles={handleCoverUpload} state={coverUpload.state} />
+            disabled={Boolean(coverRemoval.hidden.size)} onFiles={handleCoverUpload} state={coverUpload.state} />
           <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)", marginTop: "var(--space-5)" }}>{tv.maxSizeCover}</p>
         </section>
 
@@ -844,7 +850,7 @@ function VendorEditPage() {
                 </defs>
                 <path d="M60 4 L108 22 L108 72 C108 100 84 124 60 136 C36 124 12 100 12 72 L12 22 Z"
                   fill={emblemUrl ? "var(--ink)" : "#1a1a1a"} stroke="var(--border)" strokeWidth="2" />
-                {emblemUrl ? (
+                {emblemUrl && !emblemRemoval.hidden.size ? (
                   <image href={emblemUrl} x="12" y="4" width="96" height="132" clipPath="url(#shield-clip-edit)" preserveAspectRatio="xMidYMid slice" />
                 ) : (
                   <image href="/images/logo-wit.svg" x="45" y="55" width="30" height="30" opacity={0.85} />
@@ -853,9 +859,9 @@ function VendorEditPage() {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)", paddingTop: "0.5rem" }}>
               <UploadZone accept="image/*" label={emblemUrl ? tv.replace : tv.uploadPhoto} multiple={false}
-                disabled={Boolean(emblemCropFile)} onFiles={([file]) => setEmblemCropFile(file)} state={emblemUpload.state} />
-              {emblemUrl && (
-                <button onClick={handleDeleteEmblem}
+                disabled={Boolean(emblemCropFile || emblemRemoval.hidden.size)} onFiles={([file]) => setEmblemCropFile(file)} state={emblemUpload.state} />
+              {emblemUrl && !emblemRemoval.hidden.size && (
+                <button onClick={() => emblemRemoval.remove("emblem", "Embleemfoto", undefined)}
                   style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "none", color: "var(--danger)", border: "1px solid var(--border)", borderRadius: "8px", padding: "0.5rem 1rem", cursor: "pointer", fontSize: "var(--text-base)" }}>
                   <Trash2 className="w-4 h-4" /> {tv.delete}
                 </button>
@@ -877,11 +883,11 @@ function VendorEditPage() {
           </p>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
-            {photoUrls.map((url, i) => (
+            {photoUrls.map((url, i) => !galleryRemoval.hidden.has(photoKeys[i]) && (
               <div key={i} style={{ position: "relative", borderRadius: "10px", overflow: "hidden", aspectRatio: "4/3" }}>
                 <Image src={url} alt={tv.photoAlt.replace("{n}", String(i + 1))} fill style={{ objectFit: "cover" }} />
                 <button
-                  onClick={() => handleDeletePhoto(photoKeys[i], i)}
+                  onClick={() => galleryRemoval.remove(photoKeys[i], tv.photoAlt.replace("{n}", String(i + 1)), photoKeys[i])}
                   style={{
                     position: "absolute", top: "6px", right: "6px",
                     background: "rgba(0,0,0,0.6)", border: "none", borderRadius: "6px",
@@ -1074,7 +1080,7 @@ function VendorEditPage() {
                 {tv.roomsHint}
               </p>
               <div className="space-y-4 mb-4">
-                {venueRooms.map((room) => (
+                {venueRooms.filter(room => !roomRemoval.hidden.has(room.id)).map((room) => (
                   <div key={room.id} className="p-4" style={{ background: "var(--sand)", borderRadius: "var(--radius-md)" }}>
                     <div className="flex items-center gap-3 mb-3">
                       <input
@@ -1086,7 +1092,7 @@ function VendorEditPage() {
                         className="ddp-input"
                         style={{ flex: 1, fontWeight: 700 }}
                       />
-                      <button type="button" onClick={() => deleteVenueRoom(room.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--danger)" }} aria-label={tv.deleteRoomAria}>
+                      <button type="button" onClick={() => roomRemoval.remove(room.id, room.name, room.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--danger)" }} aria-label={tv.deleteRoomAria}>
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>

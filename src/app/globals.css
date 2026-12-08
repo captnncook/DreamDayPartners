@@ -782,7 +782,7 @@ a.ddp-btn-primary:hover { background: var(--primary-light); }
 }
 
 .ddp-btn-gold:active {
-  transform: scale(0.97);
+  /* Press feedback is shared across interactive controls. */
   filter: brightness(0.97);
   transition-duration: 100ms;
 }
@@ -798,7 +798,7 @@ a.ddp-btn-primary:hover { background: var(--primary-light); }
 }
 
 .ddp-btn-outline-ink:active {
-  transform: scale(0.97);
+  /* Press feedback is shared across interactive controls. */
   transition-duration: 100ms;
 }
 
@@ -1758,8 +1758,14 @@ svg.lucide { stroke-width: 1.5; }
   .ddp-anchored-popover[data-inline="true"] { width: 100% !important; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.ddp-btn-primary,.ddp-btn-secondary,.ddp-btn-gold,.ddp-icon-button):active:not(:disabled) {
-    translate: 0 1px;
+  :is(button, input[type="submit"], input[type="button"], [role="button"], [role="tab"], a[class*="ddp-btn"], .ddp-upload-trigger, .ddp-nav-item, .ddp-bottom-nav a, a[aria-current="page"], .ddp-scroll-fade a):is(:active, [data-ddp-held]):not(:disabled, [aria-disabled="true"]) {
+    scale: .96;
+  }
+}
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is([data-magnetic], a[href^="/aanmelden"][class*="ddp-btn"]) {
+    translate: var(--lean-x, 0px) var(--lean-y, 0px);
+    transition: translate 120ms ease-out, scale 100ms ease-out, background-color 180ms ease;
   }
 }
 .ddp-member-stack { display: inline-flex; vertical-align: middle; padding-inline-end: .4rem; }
@@ -1844,4 +1850,31 @@ body:has(.ddp-cookie-banner) .ddp-toast {
 @media (prefers-reduced-motion: no-preference) {
   .ddp-eye-slash { transition: stroke-dashoffset 200ms ease-out; }
   .ddp-bottom-pill { transition: transform 320ms cubic-bezier(.22,1,.36,1), opacity 180ms ease-out; }
+}
+
+.ddp-undo-notices {
+  position: fixed; z-index: 1250;
+  inset-inline: 1rem; bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  display: grid; justify-items: center; gap: .5rem;
+  max-height: 45vh; overflow-y: auto; pointer-events: none;
+}
+.ddp-undo-notice {
+  display: flex; align-items: center; gap: 1rem; pointer-events: auto;
+  max-width: 100%; padding: .5rem .75rem; border-radius: var(--radius-lg);
+  background: var(--surface); color: var(--ink-text); border: 1px solid var(--border); box-shadow: var(--shadow-card);
+}
+.ddp-undo-notice span { overflow-wrap: anywhere; min-width: 0; }
+.ddp-undo-notice button { flex-shrink: 0; }
+@media (min-width: 768px) { .ddp-undo-notices { bottom: 1.5rem; } }
+
+.ddp-skeleton {
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ddp-skeleton {
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  }
 }

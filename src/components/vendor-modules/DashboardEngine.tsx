@@ -1,4 +1,5 @@
 "use client";
+import { IntakeRemovalContext } from "./IntakeRemoval";
 import { useState, useCallback } from "react";
 import { getVendorTypeConfig } from "@/lib/vendorTypeConfigs";
 import ContractPayment from "./ContractPayment";
@@ -130,8 +131,18 @@ export default function DashboardEngine({
     return true;
   }, [weddingId, wvId]);
 
+  const removeItem = useCallback(async (field: string, id: string, parentId?: string) => {
+    const response = await fetch(`/api/weddings/${weddingId}/vendors/${wvId}/intake`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ removeItem: { field, id, parentId } }),
+    });
+    if (!response.ok) throw new Error();
+    const { booking: updated } = await response.json();
+    setBooking(updated);
+  }, [weddingId, wvId]);
+
   return (
-    <div style={{ display: "grid", gap: "var(--space-6)" }}>
+    <IntakeRemovalContext.Provider value={removeItem}><div style={{ display: "grid", gap: "var(--space-6)" }}>
       {venueInfo && <VenueInfo venue={venueInfo} />}
 
       <ContractPayment
@@ -283,6 +294,6 @@ export default function DashboardEngine({
       {isPlanner && (
         <ApprovalButton status={booking.status} onUpdate={patchBooking} isPlanner={isPlanner} />
       )}
-    </div>
+    </div></IntakeRemovalContext.Provider>
   );
 }

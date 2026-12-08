@@ -1,5 +1,8 @@
 "use client";
 
+import { useRemoveIntakeItem } from "./IntakeRemoval";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import { useState } from "react";
 import { ChefHat, Plus, Trash2, Edit2, Check, X } from "lucide-react";
 
@@ -62,9 +65,13 @@ export default function MenuBuilder({ intakeData, onUpdate, isVendor, isPlanner 
     setEditingCourse(null);
   }
 
-  function deleteCourse(sectionId: string, courseId: string) {
-    save(sections.map(s => s.id === sectionId ? { ...s, courses: s.courses.filter(c => c.id !== courseId) } : s));
-  }
+  const removeItem = useRemoveIntakeItem();
+  const removal = useUndoRemoval("MenuBuilder", async ([parentId, id]: [string, string]) => {
+    await removeItem("menuSections", id, parentId);
+    setSections(current => current.map(row => row.id === parentId
+      ? { ...row, courses: row.courses.filter(item => item.id !== id) } : row));
+  });
+
 
   return (
     <div className="ddp-card">
@@ -109,7 +116,7 @@ export default function MenuBuilder({ intakeData, onUpdate, isVendor, isPlanner 
             )}
 
             <div className="space-y-1.5">
-              {section.courses.map(course => (
+              {section.courses.filter(row => !removal.hidden.has(`${section.id}/${row.id}`)).map(course => (
                 <div key={course.id}>
                   {editingCourse?.courseId === course.id ? (
                     <div className="p-3 rounded-xl space-y-2" style={{ background: "var(--accent)", border: "1px solid var(--border)" }}>
@@ -142,7 +149,7 @@ export default function MenuBuilder({ intakeData, onUpdate, isVendor, isPlanner 
                           <button onClick={() => startEditCourse(section.id, course)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
-                          <button onClick={() => deleteCourse(section.id, course.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
+                          <button onClick={() => removal.remove(`${section.id}/${course.id}`, course.name, [section.id, course.id])} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>

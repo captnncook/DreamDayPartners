@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton } from "@/components/Skeleton";
 import SearchField from "@/components/SearchField";
 
 import { useState, useEffect, useCallback } from "react";
@@ -91,7 +92,7 @@ export default function DocumentsClient() {
           <h2 className="dash-section-title mb-1">{ad.storageTitle}</h2>
           <p className="text-xs mb-3" style={{ color: "var(--muted)" }}>{ad.storageSubtitle}</p>
           {storageLoading || !storage ? (
-            <p className="text-sm" style={{ color: "var(--muted)" }}>{ad.loading}</p>
+            <LoadingSkeleton layout="rows" label={ad.loading} />
           ) : storage.perWedding.length === 0 ? (
             <p className="text-sm" style={{ color: "var(--muted)" }}>{ad.storageEmpty}</p>
           ) : (
@@ -136,7 +137,7 @@ export default function DocumentsClient() {
       </div>
 
       {loading ? (
-        <p className="text-sm" style={{ color: "var(--muted)" }}>{ad.loading}</p>
+        <LoadingSkeleton layout="rows" label={ad.loading} />
       ) : docs.length === 0 ? (
         <p className="text-sm" style={{ color: "var(--muted)" }}>{ad.empty}</p>
       ) : (

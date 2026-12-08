@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton } from "@/components/Skeleton";
 import SegmentedControl from "@/components/SegmentedControl";
 
 import SearchField from "@/components/SearchField";
@@ -289,9 +290,7 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
             {lang === "en" ? "Vendor results could not be loaded." : "De leveranciers konden niet worden geladen."}
           </p>
         ) : loading ? (
-          <div style={{ textAlign: "center", padding: "5rem 0", color: "var(--muted)" }}>
-            <p style={{ fontSize: "var(--text-lg)" }}>{vc.loading}</p>
-          </div>
+          <LoadingSkeleton layout={view === "map" ? "map" : "catalog"} count={6} label={vc.loading} />
         ) : vendors.length === 0 ? (
           <div style={{ textAlign: "center", padding: "5rem 0" }}>
             <h3 className="ddp-display" style={{ fontSize: "var(--text-3xl)", marginBottom: "var(--space-3)", color: "var(--foreground)" }}>{vc.noneFound}</h3>
@@ -304,14 +303,10 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
           </div>
         ) : view === "map" ? (
           mapLoading ? (
-            <div style={{ height: "480px", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--sand)", borderRadius: "var(--radius-lg)" }}>
-              <p style={{ color: "var(--muted)" }}>{vc.mapLoading}</p>
-            </div>
+            <LoadingSkeleton layout="map" label={vc.mapLoading} />
           ) : (
             <Suspense fallback={
-              <div style={{ height: "480px", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--sand)", borderRadius: "var(--radius-lg)" }}>
-                <p style={{ color: "var(--muted)" }}>{vc.mapLoading}</p>
-              </div>
+              <LoadingSkeleton layout="map" label={vc.mapLoading} />
             }>
               {mapVendors.length > 0
                 ? <VendorMap vendors={mapVendors} />

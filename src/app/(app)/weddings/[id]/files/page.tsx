@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton } from "@/components/Skeleton";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -75,7 +76,7 @@ export default function FilesPage() {
             <option key={value} value={value}>{DOCUMENT_CATEGORIES[value] ?? value}</option>)}
         </select>
       </label>}
-      {loading ? <p className="text-muted">Bestanden laden…</p> : error ? <p role="alert" className="text-danger">{error}</p> : (
+      {loading ? <LoadingSkeleton label="Bestanden laden…" /> : error ? <p role="alert" className="text-danger">{error}</p> : (
         filtered.length ? <WeddingDocumentRows documents={filtered} weddingId={id}
           onCategory={(file, category) => setDocuments(current => current.map(doc => doc.id === file ? { ...doc, category } : doc))}
           onDelete={file => setDocuments(current => current.filter(doc => doc.id !== file))} />

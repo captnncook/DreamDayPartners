@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingSkeleton } from "@/components/Skeleton";
 import PreferenceSwitch from "@/components/PreferenceSwitch";
 import SearchField from "@/components/SearchField";
 
@@ -127,7 +128,7 @@ export default function AdminVendorsPage() {
 
       {moduleError && <p role="alert">{moduleError}</p>}
       {loading ? (
-        <p className="text-sm" style={{ color: "var(--muted)" }}>{tv.loading}</p>
+        <LoadingSkeleton layout="cards" label={tv.loading} />
       ) : vendors.length === 0 ? (
         <p className="text-sm" style={{ color: "var(--muted)" }}>{tv.noneFound}</p>
       ) : (

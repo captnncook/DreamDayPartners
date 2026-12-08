@@ -1,5 +1,8 @@
 "use client";
 
+import { useRemoveIntakeItem } from "./IntakeRemoval";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import { useState } from "react";
 import { Clock, Plus, Trash2, Edit2, Check, X } from "lucide-react";
 
@@ -31,6 +34,12 @@ export default function VendorAccessTimes({ intakeData, onUpdate, isVendor, isPl
   const [slots, setSlots] = useState<AccessSlot[]>(raw ?? []);
   const [editingId, setEditingId] = useState<string | "new" | null>(null);
   const [form, setForm] = useState(EMPTY);
+
+  const removeItem = useRemoveIntakeItem();
+  const removal = useUndoRemoval("VendorAccessTimes", async (id: string) => {
+    await removeItem("vendorAccessTimes", id);
+    setSlots(current => current.filter(row => row.id !== id));
+  });
 
   function save(updated: AccessSlot[]) {
     setSlots(updated);
@@ -78,7 +87,7 @@ export default function VendorAccessTimes({ intakeData, onUpdate, isVendor, isPl
       )}
 
       <div className="space-y-2">
-        {slots.map(slot => (
+        {slots.filter(row => !removal.hidden.has(row.id)).map(slot => (
           <div key={slot.id}>
             {editingId === slot.id ? (
               <SlotForm form={form} setForm={setForm} onSave={saveSlot} onCancel={() => setEditingId(null)} inputStyle={inputStyle} />
@@ -99,7 +108,7 @@ export default function VendorAccessTimes({ intakeData, onUpdate, isVendor, isPl
                     <button onClick={() => startEdit(slot)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
-                    <button onClick={() => save(slots.filter(s => s.id !== slot.id))} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
+                    <button onClick={() => removal.remove(slot.id, "Toegangstijd", slot.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>

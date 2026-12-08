@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { UndoNotices, useUndoRemoval } from "@/components/UndoRemoval";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 
@@ -39,8 +40,10 @@ export default function VerwijderBevestigenPage() {
     }
   }
 
+  const removal = useUndoRemoval("vendor-account", handleConfirm);
   return (
     <div className="min-h-screen flex items-center justify-center px-4" style={{ background: "var(--background)" }}>
+      <UndoNotices />
       <div className="w-full max-w-md ddp-card shadow-lg text-center space-y-5">
         {status === "done" ? (
           <>
@@ -55,7 +58,7 @@ export default function VerwijderBevestigenPage() {
             <AlertTriangle className="w-12 h-12 mx-auto" style={{ color: "var(--danger)" }} />
             <h1 className="text-xl font-bold">Profiel definitief verwijderen?</h1>
             <p className="text-sm" style={{ color: "var(--muted)" }}>
-              Dit verwijdert je profiel, je account en alle bijbehorende gegevens permanent. Deze actie kan niet ongedaan worden gemaakt.
+              Dit verwijdert je profiel, je account en alle bijbehorende gegevens permanent. Na bevestiging heb je tien seconden om dit ongedaan te maken.
             </p>
 
             {status === "error" && (
@@ -69,8 +72,8 @@ export default function VerwijderBevestigenPage() {
                 Annuleren
               </Link>
               <button
-                onClick={handleConfirm}
-                disabled={status === "loading"}
+                onClick={() => removal.remove("profile", "Leveranciersprofiel", undefined)}
+                disabled={status === "loading" || removal.hidden.size > 0}
                 className="flex-1 py-2.5 px-4 rounded-xl font-semibold text-sm text-white transition-opacity"
                 style={{ background: "var(--danger)", opacity: status === "loading" ? 0.7 : 1, cursor: "pointer" }}
               >

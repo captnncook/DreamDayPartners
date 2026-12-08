@@ -1,5 +1,7 @@
 "use client";
 
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -86,7 +88,14 @@ export default function DraaiboekClient({
   });
   const activeDayIndex = Math.min(requestedDay, days.length - 1);
   const visibleSchedules = useMemo(() => draaiboeken.filter(d => timelineDayIndex(days, d.date) === activeDayIndex), [draaiboeken, days, activeDayIndex]);
-  const visibleItems = useMemo(() => visibleSchedules.flatMap(schedule => schedule.items), [visibleSchedules]);
+  const removal = useUndoRemoval("DraaiboekClient", async ({ timelineId, itemId }: { timelineId: string; itemId: string }) => {
+    const response = await fetch(`/api/weddings/${weddingId}/draaiboek/${timelineId}/items/${itemId}`, { method: "DELETE" });
+    if (!response.ok) throw new Error();
+    setDraaiboeken(current => current.map(schedule => schedule.id === timelineId
+      ? { ...schedule, items: schedule.items.filter(row => row.id !== itemId) }
+      : schedule));
+  });
+  const visibleItems = useMemo(() => visibleSchedules.flatMap(schedule => schedule.items).filter(item => !removal.hidden.has(item.id)), [visibleSchedules, removal.hidden]);
   const activeDraaiboekId = visibleSchedules[0]?.id;
 
   const [exporting, setExporting] = useState(false);
@@ -258,11 +267,8 @@ export default function DraaiboekClient({
   async function deleteItem(itemId: string) {
     const timeline = visibleSchedules.find(d => d.items.some(item => item.id === itemId));
     if (!timeline) return false;
-    const response = await fetch(`/api/weddings/${weddingId}/draaiboek/${timeline.id}/items/${itemId}`, { method: "DELETE" });
-    if (!response.ok) return false;
-    setDraaiboeken(current => current.map(schedule => schedule.id === timeline.id
-      ? { ...schedule, items: schedule.items.filter(row => row.id !== itemId) }
-      : schedule));
+    const item = timeline.items.find(row => row.id === itemId);
+    removal.remove(itemId, item?.title ?? "Draaiboekitem", { timelineId: timeline.id, itemId });
     return true;
   }
 

@@ -1,5 +1,8 @@
 "use client";
 
+import { useRemoveIntakeItem } from "./IntakeRemoval";
+import { useUndoRemoval } from "@/components/UndoRemoval";
+
 import { useState } from "react";
 import { Building2, Plus, Trash2, Edit2, Check, X } from "lucide-react";
 
@@ -62,6 +65,12 @@ export default function VenueRooms({ intakeData, onUpdate, isVendor, isPlanner, 
     }
   }
 
+  const removeItem = useRemoveIntakeItem();
+  const removal = useUndoRemoval("VenueRooms", async (id: string) => {
+    await removeItem("venueRooms", id);
+    setRooms(current => current.filter(row => row.id !== id));
+  });
+
   function save(updated: VenueRoom[]) {
     setRooms(updated);
     onUpdate({ venueRooms: updated });
@@ -122,7 +131,7 @@ export default function VenueRooms({ intakeData, onUpdate, isVendor, isPlanner, 
       )}
 
       <div className="space-y-2">
-        {rooms.map(room => (
+        {rooms.filter(row => !removal.hidden.has(row.id)).map(room => (
           <div key={room.id}>
             {editingId === room.id ? (
               <RoomForm form={form} setForm={setForm} onSave={saveRoom} onCancel={() => setEditingId(null)} inputStyle={inputStyle} />
@@ -141,7 +150,7 @@ export default function VenueRooms({ intakeData, onUpdate, isVendor, isPlanner, 
                       <button onClick={() => startEdit(room)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => save(rooms.filter(r => r.id !== room.id))} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
+                      <button onClick={() => removal.remove(room.id, room.name, room.id)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--muted)", display: "flex" }}>
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>

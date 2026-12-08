@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraftUndo } from "./DraftUndo";
 import { Plus, X } from "lucide-react";
 
 export type GuestMember = {
@@ -23,6 +24,11 @@ export default function GuestMemberRows({ members, onChange, group, english = fa
   details?: boolean;
   dietary?: boolean;
 }) {
+  const undo = useDraftUndo<GuestMember>((member, index) => {
+    const next = [...members];
+    next.splice(index, 0, member);
+    onChange(next);
+  }, english);
   const update = (index: number, patch: Partial<GuestMember>) =>
     onChange(members.map((member, position) => position === index ? { ...member, ...patch } : member));
 
@@ -57,11 +63,15 @@ export default function GuestMemberRows({ members, onChange, group, english = fa
               <input maxLength={1000} className="ddp-input" value={member.dietary} onChange={event => update(index, { dietary: event.target.value })} />
             </label>}
           </div>}
-          {index > 0 && members.length > 2 && <button className="ddp-btn-secondary mt-3" type="button" onClick={() => onChange(members.filter((_, position) => position !== index))}>
+          {index > 0 && members.length > 2 && <button className="ddp-btn-secondary mt-3" type="button" onClick={() => {
+            undo.remember(member, index, member.name || (english ? "Guest" : "Gast"));
+            onChange(members.filter((_, position) => position !== index));
+          }}>
             <X size={15} />{english ? "Remove guest" : "Gast verwijderen"}
           </button>}
         </fieldset>
       ))}
+      {group !== "single" && members.length < 20 && undo.controls}
       {group !== "single" && members.length < 20 && <button type="button" className="ddp-btn-secondary justify-self-start" onClick={() => onChange([...members, { ...emptyGuestMember }])}>
         <Plus size={16} />{english ? "Add guest" : "Gast toevoegen"}
       </button>}

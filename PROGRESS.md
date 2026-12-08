@@ -53,3 +53,41 @@ Eerstvolgende actie is de uploadweergave opnieuw bekijken, verminderde beweging 
 Ook de openbare galerijvoorbeelden van Number flow en Progress zijn nu daadwerkelijk in beeld bekeken. Teseria toont individuele cijferkolommen en een voortgangsdemo met een balk en ringen. In DreamDay is de balk tijdens de upload champagnegoud binnen de groene knop. De herhaalde uploadtest doorliep percentage, 1/2 en 2/2. Bij verminderde beweging waren de overgangsduren voor de mobiele pil en de oogstreep korter dan één milliseconde. De Next.js-productiebuild, TypeScript en git diff --check slaagden.
 
 De eerstvolgende controle bij hervatting is de mobiele navigatie en het wachtwoordveld op een fysieke iPhone in Safari doorlopen. De controles in deze ronde zijn in Chromium uitgevoerd.
+
+## 9. Drukfeedback en magnetische acties
+
+Knoppen en draaiboekitems gebruiken de afzonderlijke CSS-schaal .96 tijdens indrukken. De registratie- en abonnementsknoppen volgen de muis op schermen vanaf 1024 px binnen een straal van 48 px rond de knop. De totale verplaatsing is begrensd op 10 px. Beide effecten respecteren verminderde beweging. git diff --check uitgevoerd. Eerstvolgende actie is herstelbare verwijderingen aansluiten en in de browser testen.
+
+## 10. Verwijderingen herstelbaar gemaakt
+
+Opgeslagen items worden direct uit de weergave gefilterd. Iedere verwijdering krijgt een eigen knop Ongedaan maken. Pas na tien seconden wordt de bestaande opslagactie uitgevoerd. In invoerformulieren worden verwijderde conceptrijen bewaard zodat ze op hun plaats kunnen worden teruggezet. De eerste TypeScript-controle voor de opgeslagen items slaagde. Eerstvolgende actie is de eindcontrole van indrukken, loslaten, magnetische afstand, ongedaan maken en definitief verwijderen.
+
+## 11. Laadindeling op gegevensrijke pagina’s
+
+De publieke catalogus en leveranciersprofielen hebben nu een laadweergave tijdens servernavigatie. Bij zoeken, filteren, pagineren en het openen van de kaart toont de catalogus kaarten of een kaartvlak op de plek van de resultaten. Ook documenten, Dream Team, leveranciers, berichten, uitnodigingen, analytische overzichten en beheer gebruiken nu laadrijen of kaarten. De centrale laadblokken zijn decoratief voor schermlezers en blijven stil bij verminderde beweging. git diff --check slaagde.
+
+De browsercontrole op drukfeedback, het herstellen van het oorspronkelijke draaiboekitem, twee onafhankelijke verwijderingen en magnetische acties is geslaagd. Eerstvolgende actie is de laadindelingen met vertraagde antwoorden op drie schermbreedtes testen en de productiebuild draaien.
+
+## 12. Responsieve laadweergaven getest
+
+Met vertraagde antwoorden in de productiebuild zijn categorie kiezen, resultaten tonen en de kaart laden getest op 390, 768 en 1440 px. De catalogus toonde respectievelijk één, twee en drie kolommen zonder horizontale overflow. Na het laden verdwenen de placeholders. De kaart behield 480 px hoogte tot de lege toestand bekend was. Bij verminderde beweging waren de laadblokken stil. Ook de voortgang van een verwijdering blijft bij interne navigatie beschikbaar. Voor leveranciermodules wordt een item na de hersteltermijn op ID uit de actuele databaseversie verwijderd.
+
+Eerstvolgende actie is de afzonderlijke TypeScript-controle en productiebuild herhalen en de definitieve opslagactie met lokale testgegevens controleren.
+
+## 13. Eindcontrole
+
+De productiebuild, de afzonderlijke TypeScript-controle en git diff --check slaagden. In de definitieve productiebuild slaagden de cataloguscontroles opnieuw op 390, 768 en 1440 px. Een gesimuleerde fout bij het ophalen van bestanden verving de laadrijen door de foutmelding. In dezelfde build zijn indrukken en loslaten, de magnetische begrenzing, onafhankelijk herstel van twee verwijderingen, herstel na interne navigatie en het herstellen van het draaiboekitem met zijn oorspronkelijke ID gecontroleerd. Twee gelijktijdige verwijderingen via de intake-API behielden de overige foto’s, gangen en hun volgorde in de lokale testdatabase.
+
+Eerstvolgende actie bij hervatting is de drukfeedback, het bereik van Ongedaan maken en de laadweergave op een fysieke iPhone in Safari doorlopen.
+
+## 14. Mobiele laadweergave gecontroleerd in WebKit
+
+GitHub en de lokale branch stonden bij aanvang op `0fcd28c`. De oorspronkelijke apparaatcontrole vereist een fysieke iPhone. Deze Linux-werkruimte heeft geen gekoppeld toestel. De lokale productiebuild is aanvullend getest met Playwright WebKit en de aanraakprofielen van iPhone 13 (390 px) en iPhone SE (320 px). Met vertraagde catalogusdata verscheen één kolom zonder horizontale overflow. Na een tik op de kaartweergave bleef de laadruimte 480 px hoog tot de lege toestand bekend was. Bij verminderde beweging bleven de laadblokken stil.
+
+Eerstvolgende actie is de herstelknop en drukfeedback op het draaiboekitem in dezelfde WebKit-testomgeving controleren.
+
+## 15. Herstelknop en draaiboek gecontroleerd in WebKit
+
+Via lokale HTTPS zijn in het iPhone 13-profiel twee taken met gesimuleerde API-antwoorden verwijderd. Met een tik op Ongedaan maken kwam de eerste taak terug. Alleen voor de tweede taak volgde na de hersteltermijn een verwijderverzoek. Bij een tijdelijk draaiboekitem in de lokale testdatabase is met ingedrukte pointer schaal 0,96 gemeten. Verwijderen en herstellen via de aanraakbediening bracht de rij met dezelfde database-ID terug. Het testitem is daarna opgeruimd. git diff --check slaagde.
+
+Eerstvolgende actie is deze bediening in Safari op een fysieke iPhone verifiëren, inclusief ingedrukt houden met een vinger en de bereikbaarheid van de herstelknop boven de onderste Safari-werkbalk. Daarvoor is een gekoppeld toestel of een toegankelijke echte-apparaatsessie nodig.
