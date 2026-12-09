@@ -1,3 +1,4 @@
+import Link from "next/link";
 import CoupleSetupChecklist from "./CoupleSetupChecklist";
 import WeddingOverview from "../weddings/[id]/WeddingOverview";
 import { getSession } from "@/lib/session";
@@ -176,9 +177,13 @@ export default async function DashboardPage() {
     }));
   }
 
+  const pendingEvents = user.role === "admin" ? await prisma.eventAttendanceRequest.count() : 0;
   const coupleWedding = user.role === "couple" ? weddings[0] : undefined;
   return (
     <>
+    {pendingEvents > 0 && <aside className="ddp-card mb-4" role="status">
+      <Link href="/admin/evenementen">{pendingEvents === 1 ? "Eén deelnameaanvraag voor een evenement" : `${pendingEvents} deelnameaanvragen voor evenementen`} · Aanvragen beoordelen →</Link>
+    </aside>}
     {coupleWedding && <WeddingOverview id={coupleWedding.id} dashboard preparation={coupleSetup && daysUntil(coupleWedding.date) >= 0 ? <CoupleSetupChecklist setup={coupleSetup} /> : null} />}
     <DashboardClient showWeddingOverview={Boolean(coupleWedding)}
       user={{ id: user.id, name: user.name, role: user.role }}

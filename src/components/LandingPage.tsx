@@ -7,7 +7,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import HomeEvents from "@/components/HomeEvents";
+import SavingsExample from "./SavingsExample";
+import HomeEvents, { type HomeHighlights } from "@/components/HomeEvents";
 import ScrollReveal from "@/components/ScrollReveal";
 import { Check, ArrowRight, ChevronDown, LogOut } from "lucide-react";
 import { useLang } from "@/components/LangProvider";
@@ -125,7 +126,7 @@ function VendorStoryPicker({ stories, painHeading, solutionHeading }: { stories:
 
 /* ─── Page ──────────────────────────────────────────────── */
 
-export default function LandingPage() {
+export default function LandingPage({ events, blogs }: HomeHighlights) {
   const router = useRouter();
   const { t, toggle, lang } = useLang();
   const l: T["landing"] = t.landing;
@@ -320,7 +321,7 @@ export default function LandingPage() {
 
       {/* ── "The Future" brand strip ──────────────────────── */}
       <section className="ddp-light-panel border-y border-border px-5 py-12 text-center">
-        <h2>{l.brandStrip.title}</h2>
+        <h2>{audience === "vendor" ? (lang === "nl" ? "Grip op elke bruiloft." : "Keep every wedding on track.") : l.brandStrip.title}</h2>
         <p className="mt-3 text-muted">{l.brandStrip.sub}</p>
       </section>
 
@@ -530,6 +531,7 @@ export default function LandingPage() {
             </p>
           </ScrollReveal>
           <ScrollReveal delay={80}>
+            <SavingsExample english={lang === "en"} />
             <VendorStoryPicker stories={l.perVendor.stories} painHeading={l.perVendor.painHeading} solutionHeading={l.perVendor.solutionHeading} />
           </ScrollReveal>
         </div>
@@ -540,12 +542,12 @@ export default function LandingPage() {
       <section id="prijzen" className="px-5 py-24 md:py-32" style={{ background: "var(--sand)" }}>
         <div style={{ maxWidth: "clamp(1040px, 74vw, 1440px)", margin: "0 auto" }}>
           <ScrollReveal>
-            <p style={{ fontSize: "var(--text-sm)", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "var(--primary)", marginBottom: "var(--space-5)" }}>{l.pricing.label}</p>
+            <p style={{ fontSize: "var(--text-sm)", fontWeight: 700, letterSpacing: "0.10em", textTransform: "uppercase", color: "var(--primary)", marginBottom: "var(--space-5)" }}>{audience === "couple" ? l.couples.label : l.pricing.label}</p>
             <h2 className="ddp-display" style={{ fontSize: "clamp(2rem, 5vw, 3rem)", letterSpacing: "-0.045em", lineHeight: 1.05, color: "var(--foreground)", marginBottom: "var(--space-5)" }}>
-              {l.pricing.title}
+              {audience === "couple" ? (lang === "nl" ? "Jullie planning bij elkaar." : "Your wedding in one place.") : l.pricing.title}
             </h2>
             <p style={{ fontSize: "var(--text-xl)", color: "var(--muted)", marginBottom: "3.5rem" }}>
-              {l.pricing.sub}
+              {audience === "couple" ? l.couples.sub : l.pricing.sub}
             </p>
           </ScrollReveal>
 
@@ -618,7 +620,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── FAQ ──────────────────────────────────────────── */}
-      <HomeEvents />
+      <HomeEvents events={events} blogs={blogs} vendor={audience === "vendor"} />
 
       <section id="faq" className="px-5 pb-12 pt-16 md:pb-16 md:pt-24" style={{ background: "var(--background)" }}>
         <div style={{ maxWidth: "680px", margin: "0 auto" }}>

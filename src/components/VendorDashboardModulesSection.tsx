@@ -1,9 +1,10 @@
 "use client";
 
+import PremiumUpgrade from "@/components/PremiumUpgrade";
+
 import PreferenceSwitch from "@/components/PreferenceSwitch";
 
 import { useState, useEffect, useCallback } from "react";
-import Link from "next/link";
 import { Layout } from "lucide-react";
 import { MODULE_LABELS, TOGGLEABLE_MODULE_KEYS, type ModuleKey } from "@/lib/vendorTypeConfigs";
 
@@ -130,13 +131,11 @@ export default function VendorDashboardModulesSection() {
       )}
 
       {!data.isPremium && (
-        <p className="text-xs mt-4" style={{ color: "var(--muted)" }}>
+        <div className="text-xs mt-4" style={{ color: "var(--muted)" }}>
           Je ziet hierboven de standaard functies voor jouw categorie. Wil je zelf functies aan- of uitzetten en extra
           functies aanvragen?{" "}
-          <Link href={`/leveranciers/${data.vendorId}/bewerken`} style={{ color: "var(--gold-deep)", fontWeight: 600 }}>
-            Upgrade naar Premium
-          </Link>.
-        </p>
+          <PremiumUpgrade />
+        </div>
       )}
 
       {data.isPremium && (

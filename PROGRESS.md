@@ -129,3 +129,15 @@ De soortkeuze gebruikt gegroepeerde tekstrijen. Een categoriekeuze verplaatst fo
 
 ## 25. Uploads, catalogus en merkweergave gecontroleerd
 De lokale Chromium-test heeft een profielfoto en evenementfoto via slepen toegevoegd, de publicatie gecontroleerd en de voltooiingsstatus in beide uploadvelden teruggevonden. Op 390 en 1440 px kwam de resultaatkop na de categoriekeuze in beeld en kreeg deze toetsenbordfocus. De berekende goudkleur van Platform was gelijk op de homepage, login, registratie, instellingen en privacy. De gedeelde mailkop, mailvoet en draaiboek-pdf gebruiken dezelfde goudtint. TypeScript en git diff --check slaagden. Eerstvolgende praktijkcontrole is bestanden kiezen en slepen op een fysieke telefoon of tablet.
+
+## 26. Homepage en tijdwinst
+De agenda toont komende evenementen en een lege toestand. Beide doelgroepen zien drie recente blogs. De leverancierspagina heeft een interactief rekenvoorbeeld dat begint bij vijf bruiloften. Git diff --check geslaagd. Volgende stap is deelname aan evenementen en beheerbeoordeling.
+
+## 27. Evenementdeelname
+Leveranciers kunnen deelname aanvragen vanaf de evenementpagina. Beheer krijgt een melding en kan de aanvraag beoordelen. Goedkeuring koppelt het profiel aan de bestaande deelnemerslijst en catalogusfilter. Het programma en een optionele ticketlink staan onder een compacte foto. Prisma-generatie en diff gecontroleerd. Volgende stap is de Premium-pop-up.
+
+## 28. Premium en meldingen
+De upgradeknoppen openen op hun eigen pagina dezelfde plankeuze als in het leveranciersprofiel. De maandkeuze legt het jaarvoordeel uit. Prijzen en checkout gebruiken de bestaande tarieflogica. De eerste TypeScript-controle slaagde. De homepage levert agenda en blogkaarten nu direct in de HTML. Volgende stap is de productiebuild en een lokale praktijkcontrole.
+
+## 29. Homepage, deelname en Premium getest
+De productiebuild, TypeScript en git diff --check slaagden. Chromium controleerde de homepage op 390, 768 en 1440 px, drie bloglinks, een komend evenement en het verschuifbare rekenvoorbeeld. Met afzonderlijke lokale testaccounts zijn deelname aanvragen, de beheermelding, goedkeuren en publicatie van het leveranciersprofiel doorlopen. Bij Premium zijn de maand- en jaarstand, het sluiten van het venster en de aanvraag aan checkout met een gesimuleerde betaalrespons getest. Eerstvolgende acceptatiecontrole is een volledige betaling en terugkeer met Stripe in testmodus.

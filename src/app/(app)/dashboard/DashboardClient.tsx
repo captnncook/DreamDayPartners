@@ -1,5 +1,7 @@
 "use client";
 
+import PremiumUpgrade from "@/components/PremiumUpgrade";
+
 import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -111,9 +113,7 @@ export default function DashboardClient({ user, greeting, stats, weddings, vendo
                 {t.dashboardPage.vendorLimitSub}
               </p>
             </div>
-            <Link href="/leveranciers/mijn-profiel" className="ddp-btn-gold" style={{ background: "var(--gold)", color: "var(--ink)", fontWeight: 700, fontSize: "var(--text-base)", padding: "0.6rem 1.25rem", borderRadius: "var(--radius-full)", textDecoration: "none", whiteSpace: "nowrap" }}>
-              {t.dashboardPage.upgradeToPremium}
-            </Link>
+            <PremiumUpgrade />
           </div>
         </section>
       )}

@@ -1,7 +1,10 @@
 import { prisma } from "./prisma";
 
-export async function listWeddingEvents() {
+import { eventToday } from "./event-labels";
+
+export async function listWeddingEvents(upcomingLimit?: number) {
   const events = await prisma.weddingEvent.findMany({
+    ...(upcomingLimit && { where: { endsOn: { gte: new Date(eventToday()) } }, take: upcomingLimit }),
     select: { id: true, title: true, kind: true, startsOn: true, endsOn: true, location: true, displayPhoto: { select: { version: true } } },
     orderBy: [{ startsOn: "asc" }, { title: "asc" }],
   });
