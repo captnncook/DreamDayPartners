@@ -26,7 +26,7 @@ export default function TabNav({ id, isVendor = false, isAdmin = false, hideTeam
   return (
     <div className="ddp-scroll-fade" style={{ marginBottom: "var(--space-9)" }}>
       <div
-        className="flex gap-1.5 overflow-x-auto pb-0.5"
+        className="flex flex-wrap gap-1.5 pb-0.5"
         style={{ scrollbarWidth: "none" }}
       >
         {tabs.map((tab) => {

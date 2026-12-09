@@ -8,7 +8,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, ArrowLeft, Check } from "lucide-react";
 import { APPLE_LOGIN_ENABLED } from "@/lib/featureFlags";
-import WeddingLocationFields from "@/components/WeddingLocationFields";
 import DatePicker from "@/components/DatePicker";
 import { VENDOR_CATEGORY_VALUES } from "@/lib/registration-categories";
 import { useLang } from "@/components/LangProvider";
@@ -92,7 +91,9 @@ function AanmeldenForm({ google }: { google: GoogleSignup | null }) {
   // Herstel voortgang na de eerste render, zodat server en browser dezelfde stap hydrateren.
   useLayoutEffect(() => {
     const stored = loadStoredProgress(storageKey);
-    const saved = stored.googleEmail === googleEmail ? stored : {};
+    const requested = new URLSearchParams(window.location.search).get("type");
+    const differentRole = (requested === "vendor" || requested === "couple") && stored.account !== requested;
+    const saved = stored.googleEmail === googleEmail && !differentRole ? stored : {};
     restored.current = saved;
     setAccount(saved.account ?? null);
     setFormStep(saved.formStep ?? 0);
@@ -518,11 +519,6 @@ function AanmeldenForm({ google }: { google: GoogleSignup | null }) {
                     {s.venueHint}
                   </p>
                 </Field>
-                <WeddingLocationFields
-                  city={couple.locationCity ?? ""}
-                  province={couple.province ?? ""}
-                  onChange={(locationCity, province) => setCouple(current => ({ ...current, locationCity, province }))}
-                />
                 <Field label={s.guestCountLabel}>
                   <input aria-label={s.guestCountLabel} type="number" min={1} value={couple.guestCount} onChange={e => setCouple({ ...couple, guestCount: e.target.value })} placeholder={s.guestCountPlaceholder} className="ddp-input" />
                 </Field>

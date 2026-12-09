@@ -64,6 +64,7 @@ export async function verifyGoogleIdentity(idToken: unknown, nonce: string, clie
     if (!email) return null;
     return {
       subject: payload.sub,
+      picture: typeof payload.picture === "string" && /^https:\/\/([a-z0-9-]+\.)*googleusercontent\.com\//i.test(payload.picture) && payload.picture.length < 2048 ? payload.picture : null,
       email,
       name: typeof payload.name === "string" ? payload.name : "",
       hostedDomain: typeof payload.hd === "string" ? payload.hd.toLowerCase() : null,

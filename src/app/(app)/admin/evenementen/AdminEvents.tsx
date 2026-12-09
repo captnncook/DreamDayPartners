@@ -3,6 +3,7 @@
 import { useDraftUndo } from "@/components/DraftUndo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import DatePicker from "@/components/DatePicker";
 import { useState } from "react";
 import { EVENT_KINDS, eventDates } from "@/lib/event-labels";
 
@@ -13,6 +14,7 @@ const empty: EventForm = { title: "", kind: "beurs", startsOn: "", endsOn: "", l
 export default function AdminEvents({ events, vendors, vendorMode = false }: { events: (EventForm & { id: string })[]; vendors: Vendor[]; vendorMode?: boolean }) {
   const router = useRouter();
   const [form, setForm] = useState<EventForm | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -32,6 +34,7 @@ export default function AdminEvents({ events, vendors, vendorMode = false }: { e
 
   function edit(next: EventForm) {
     undo.clear();
+    setPhoto(null);
     setForm(next);
     setQuery("");
     setMessage("");
@@ -44,8 +47,11 @@ export default function AdminEvents({ events, vendors, vendorMode = false }: { e
     setBusy(true);
     setError("");
     try {
+      const payload = new FormData();
+      payload.set("event", JSON.stringify(form));
+      if (photo) payload.set("photo", photo);
       const res = await fetch(vendorMode ? "/api/vendor/evenementen" : "/api/admin/evenementen", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form),
+        method: "POST", body: payload,
       });
       if (!res.ok) throw new Error((await res.json()).error ?? "Opslaan is mislukt.");
       setForm(null);
@@ -57,7 +63,7 @@ export default function AdminEvents({ events, vendors, vendorMode = false }: { e
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-7 sm:px-8">
+    <div className="ddp-workspace mx-auto max-w-5xl px-5 py-7 sm:px-8">
       <Link href={vendorMode ? "/leveranciers/mijn-profiel" : "/admin"} className="text-sm text-gold-deep">{vendorMode ? "← Mijn profiel" : "← Beheer"}</Link>
       <header className="mb-6 mt-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="ddp-display">{vendorMode ? "Mijn evenementen" : "Evenementen beheren"}</h1>
@@ -76,13 +82,12 @@ export default function AdminEvents({ events, vendors, vendorMode = false }: { e
                 {Object.entries(EVENT_KINDS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
               </select>
             </label>
-            <label className="grid min-w-0 gap-1 text-sm">Begindatum
-              <input required type="date" className="ddp-input min-w-0" value={form.startsOn} onChange={event => patch({ startsOn: event.target.value })} />
-            </label>
-            <label className="grid min-w-0 gap-1 text-sm">Einddatum (optioneel)
-              <input type="date" className="ddp-input min-w-0" min={form.startsOn} value={form.endsOn} onChange={event => patch({ endsOn: event.target.value })} />
-            </label>
+            <div className="grid min-w-0 gap-1 text-sm"><span>Begindatum</span><DatePicker label="Begindatum" value={form.startsOn} onChange={value => patch({ startsOn: value })} /></div>
+            <div className="grid min-w-0 gap-1 text-sm"><span>Einddatum (optioneel)</span><DatePicker label="Einddatum (optioneel)" value={form.endsOn} min={form.startsOn} onChange={value => patch({ endsOn: value })} /></div>
           </div>
+          <label className="grid min-w-0 gap-1 text-sm">Evenementfoto (optioneel)
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setPhoto(e.target.files?.[0] ?? null)} />
+          </label>
           <label className="grid min-w-0 gap-1 text-sm">Locatie
             <input required maxLength={160} className="ddp-input" value={form.location} onChange={event => patch({ location: event.target.value })} />
           </label>

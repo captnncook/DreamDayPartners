@@ -76,7 +76,7 @@ export default function DocumentsClient() {
   };
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
+    <div className="ddp-workspace p-6 max-w-6xl mx-auto">
       <div className="flex items-end justify-between flex-wrap gap-3 mb-6">
         <div>
           <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{ad.pageTitle}</h1>

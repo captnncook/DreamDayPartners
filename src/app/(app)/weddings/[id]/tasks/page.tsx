@@ -202,7 +202,7 @@ export default function TasksPage() {
       return (STATUS_ORDER[a.status] ?? 1) - (STATUS_ORDER[b.status] ?? 1);
     });
 
-  if (loading) return <div className="px-4 py-6 md:p-8 max-w-4xl mx-auto space-y-3">{Array.from({length:5}).map((_,i)=><SkeletonCard key={i} rows={2}/>)}</div>;
+  if (loading) return <div className="ddp-workspace px-4 py-6 md:p-8 max-w-4xl mx-auto space-y-3">{Array.from({length:5}).map((_,i)=><SkeletonCard key={i} rows={2}/>)}</div>;
 
   if (loadError) return <p role="alert" className="p-6">Deze takenlijst kon niet worden geladen.</p>;
 
@@ -257,7 +257,7 @@ export default function TasksPage() {
   );
 
   return (
-    <div className="px-4 py-6 md:p-8 max-w-4xl mx-auto">
+    <div className="ddp-workspace px-4 py-6 md:p-8 max-w-4xl mx-auto">
       <div className="mb-6">
         <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{t.vendors.back}</Link>
         <div className="flex items-center justify-between mt-4 flex-wrap gap-3">

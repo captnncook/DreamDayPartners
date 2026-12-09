@@ -7,7 +7,7 @@ import { geocodeCity } from "@/lib/geocode";
 
 export async function completePendingRegistrationViaOAuth(
   verifiedToken: string,
-  identity: { email: string; subject: string },
+  identity: { email: string; subject: string; picture?: string | null },
 ): Promise<{ ok: true; redirect: string } | { ok: false; error: string }> {
   const rows = await prisma.$queryRaw<Array<{
     id: string; email: string; type: string; data: string; verified: boolean; codeExpiresAt: Date;
@@ -34,12 +34,12 @@ const accountExists = { ok: false, error: "Dit account bestaat al. Log in en kop
 export async function completeGoogleRegistration(
   type: "couple" | "vendor",
   data: RegistrationData,
-  identity: { email: string; subject: string },
+  identity: { email: string; subject: string; picture?: string | null },
   verifiedToken?: string,
 ): Promise<{ ok: true; redirect: string } | { ok: false; error: string }> {
   const email = identity.email;
   const geo = type === "vendor" ? await geocodeCity(data.city) : {};
-  const location = type === "couple" ? await signupWeddingLocation(data.locationCity, data.province) : {};
+  const location = type === "couple" ? signupWeddingLocation(data.locationCity, data.province) : {};
   const result = await prisma.$transaction(async tx => {
     const existing = await tx.user.findFirst({
       where: { OR: [{ email: { equals: email, mode: "insensitive" } }, { googleSubject: identity.subject }] },
@@ -57,7 +57,7 @@ export async function completeGoogleRegistration(
       const coupleName = partner1 && partner2 ? `${partner1} & ${partner2}` : partner1 || "Bruidspaar";
 
       const user = await tx.user.create({
-        data: { email, googleSubject: identity.subject, name: coupleName, role: "couple", isPremium: false },
+        data: { email, googleSubject: identity.subject, name: coupleName, avatar: identity.picture ?? null, role: "couple", isPremium: false },
       });
 
       // Als een leverancier deze bruiloft al zelf had geregistreerd bestaat er

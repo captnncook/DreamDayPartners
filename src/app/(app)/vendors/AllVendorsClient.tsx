@@ -11,7 +11,7 @@ export default function AllVendorsClient({ weddings }: { weddings: WeddingWithVe
   const total = weddings.reduce((s, w) => s + w.vendors.length, 0);
 
   return (
-    <div className="p-8 max-w-3xl mx-auto">
+    <div className="ddp-workspace p-8 max-w-3xl mx-auto">
       <div className="mb-8">
         <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{t.vendors.allVendorsTitle}</h1>
         <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>

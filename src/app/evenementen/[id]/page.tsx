@@ -10,7 +10,7 @@ import { fixtureVendorFilter } from "@/lib/fixture-vendors";
 const getEvent = cache(async (id: string) => {
   const event = await prisma.weddingEvent.findUnique({
     where: { id },
-    include: { exhibits: {
+    include: { displayPhoto: { select: { version: true } }, exhibits: {
       where: { vendor: { archivedAt: null, ...fixtureVendorFilter() } },
       select: { vendor: { select: { id: true, name: true, city: true } } },
       orderBy: { vendor: { name: "asc" } },
@@ -32,6 +32,7 @@ export default async function EventDetailPage({ params }: Props) {
   return (
     <PublicPageShell title={event.title} prose={false} intro={`${EVENT_KINDS[event.kind] ?? EVENT_KINDS.overig} · ${eventDates(event.startsOn.toISOString().slice(0, 10), event.endsOn.toISOString().slice(0, 10))} · ${event.location}`} spatialDetail>
       <Link href="/evenementen" className="text-sm text-gold-deep">← Alle evenementen</Link>
+      {event.displayPhoto && <img src={`/api/fotos/evenement/${event.id}?v=${event.displayPhoto.version}`} alt="" className="mt-5 max-h-96 w-full rounded-3xl object-cover" />}
       {event.description && <p className="mt-6 whitespace-pre-line break-words">{event.description}</p>}
       <section className="mt-8">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">

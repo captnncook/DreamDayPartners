@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS "event_photos" ("id" TEXT PRIMARY KEY REFERENCES "wedding_events"("id") ON DELETE CASCADE, "bytes" BYTEA NOT NULL, "version" TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS "profile_photos" ("id" TEXT PRIMARY KEY REFERENCES "users"("id") ON DELETE CASCADE, "bytes" BYTEA NOT NULL, "version" TEXT NOT NULL);

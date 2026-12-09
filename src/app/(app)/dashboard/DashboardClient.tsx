@@ -72,7 +72,7 @@ export default function DashboardClient({ user, greeting, stats, weddings, vendo
   const restWeddings = heroWedding ? sortedWeddings.filter((w) => w.id !== heroWedding.id) : sortedWeddings;
 
   return (
-    <div className="px-4 py-6 md:p-8 max-w-3xl mx-auto">
+    <div className="ddp-workspace px-4 py-6 md:p-8 max-w-3xl mx-auto">
       {/* Header */}
       {!showWeddingOverview && <div className="mb-8" style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: "var(--space-5)" }}>
         <div>

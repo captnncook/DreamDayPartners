@@ -24,7 +24,7 @@ export default function HomeEvents() {
       <div className="mx-auto max-w-[1040px] grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:gap-10">
         <div>
           <h2 className="ddp-display">Evenementen</h2>
-          <p className="mt-2 max-w-md text-muted">Ontdek bruidsbeurzen en open dagen en bekijk welke leveranciers deelnemen.</p>
+          <p className="mt-2 max-w-md text-muted">Een leverancier gesproken op een bruidsbeurs of open dag? Zoek het evenement op en vind het bedrijf terug in de deelnemerslijst.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link href="/evenementen" className="ddp-btn-secondary">Bekijk evenementen</Link>
             <Link href="/blog" className="ddp-btn-ghost">Blog</Link>

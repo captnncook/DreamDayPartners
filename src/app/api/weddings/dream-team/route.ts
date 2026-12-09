@@ -44,7 +44,7 @@ async function GETHandler() {
     photo: photoKey ? await getDownloadUrl(photoKey, 3600).catch(() => null) : null,
   })));
 
-  return NextResponse.json({ weddingId: wedding.id, team });
+  return NextResponse.json({ weddingId: wedding.id, hiddenVendorCategories: wedding.hiddenVendorCategories, team });
 }
 
 export const GET = withErrorLogging(GETHandler);

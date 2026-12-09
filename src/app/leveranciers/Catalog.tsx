@@ -17,7 +17,7 @@ import type { WeddingEventSummary } from "@/lib/wedding-events";
 
 const VendorMap = lazy(() => import("@/components/VendorMap"));
 
-import { CATEGORY_VALUES } from "@/lib/catalog-categories";
+import { CATEGORY_GROUPS, CATEGORY_VALUES } from "@/lib/catalog-categories";
 import type { listCatalogVendors } from "@/lib/catalog";
 
 type Vendor = {
@@ -231,8 +231,9 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
           </select>
         </label></>}
         <h2 className="ddp-display mb-4 text-xl">{lang === "en" ? "Choose a vendor type" : "Kies een leverancierssoort"}</h2>
-        <div className="flex flex-wrap gap-2">
-          {CATEGORIES.map(c => (
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {CATEGORY_GROUPS.map(group => <section key={group.nl}><h3 className="mb-2 text-sm">{lang === "en" ? group.en : group.nl}</h3><div className="flex flex-wrap gap-2">
+          {CATEGORIES.filter(c => group.types.includes(c.value)).map(c => (
             <Link key={c.value} prefetch={false} aria-current={category === c.value ? "page" : undefined}
               href={{ pathname: "/leveranciers", query: { ...(event && { evenement: event }), ...(category !== c.value && { category: c.value }) } }}
               onNavigate={e => {
@@ -247,7 +248,7 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
               className={category === c.value ? "ddp-btn-primary" : "ddp-btn-secondary"}>
               {c.label}
             </Link>
-          ))}
+          ))}</div></section>)}
         </div>
       </div>
 

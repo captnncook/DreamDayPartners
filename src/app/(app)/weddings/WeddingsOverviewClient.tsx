@@ -30,7 +30,7 @@ export default function WeddingsOverviewClient({ weddings }: { weddings: Wedding
   };
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
+    <div className="ddp-workspace p-8 max-w-5xl mx-auto">
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tw.title}</h1>

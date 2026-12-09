@@ -172,10 +172,10 @@ export default function VendorsPage() {
 
   }
 
-  if (loading) return <LoadingSkeleton className="mx-auto max-w-5xl p-8" label={t.vendors.loading} />;
+  if (loading) return <LoadingSkeleton className="ddp-workspace mx-auto max-w-5xl p-8" label={t.vendors.loading} />;
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
+    <div className="ddp-workspace p-8 max-w-5xl mx-auto">
       <div className="mb-6">
         <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{t.vendors.back}</Link>
         <div className="flex items-center justify-between mt-4">

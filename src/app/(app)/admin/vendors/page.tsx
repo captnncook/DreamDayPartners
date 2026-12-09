@@ -104,7 +104,7 @@ export default function AdminVendorsPage() {
   const totalPages = Math.max(1, Math.ceil(total / 40));
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
+    <div className="ddp-workspace p-8 max-w-4xl mx-auto">
       <h1 className="ddp-display mb-1" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>
         {tv.title}
       </h1>

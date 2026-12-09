@@ -14,7 +14,7 @@ export default function BudgetOverviewClient({ weddings }: { weddings: WeddingWi
   const tb = t.budget;
 
   return (
-    <div className="p-8 max-w-3xl mx-auto">
+    <div className="ddp-workspace p-8 max-w-3xl mx-auto">
       <div className="mb-8">
         <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tb.title}</h1>
         <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{tb.overviewSubtitle.replace("{n}", String(weddings.length)).replace("{s}", weddings.length !== 1 ? "en" : "")}</p>

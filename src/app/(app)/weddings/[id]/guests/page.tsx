@@ -151,10 +151,10 @@ export default function GuestsPage() {
     no_response: guests.filter((g) => g.rsvpStatus === "no_response").length,
   };
 
-  if (loading) return <div className="p-8 max-w-5xl mx-auto space-y-3">{Array.from({length:6}).map((_,i)=><SkeletonCard key={i} rows={2}/>)}</div>;
+  if (loading) return <div className="ddp-workspace p-8 max-w-5xl mx-auto space-y-3">{Array.from({length:6}).map((_,i)=><SkeletonCard key={i} rows={2}/>)}</div>;
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
+    <div className="ddp-workspace p-8 max-w-5xl mx-auto">
       <div className="mb-6">
         <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{tg.back}</Link>
         <div className="flex items-center justify-between mt-4 flex-wrap gap-3">

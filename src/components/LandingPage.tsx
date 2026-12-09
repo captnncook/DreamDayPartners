@@ -278,7 +278,7 @@ export default function LandingPage() {
               <div className="flex flex-wrap gap-3 mb-6" style={{ position: "relative", zIndex: 1 }}>
                 {audience === "couple" ? (
                   <>
-                    <Link href="/aanmelden" className="ddp-btn-primary" style={{ fontSize: "var(--text-lg)", padding: "0.75rem 1.875rem" }}>
+                    <Link href="/aanmelden?type=couple" className="ddp-btn-primary" style={{ fontSize: "var(--text-lg)", padding: "0.75rem 1.875rem" }}>
                       {l.hero.ctaPrimary}
                     </Link>
                     <Link href="/leveranciers" className="ddp-btn-secondary" style={{ fontSize: "var(--text-lg)", padding: "0.75rem 1.875rem", borderColor: "var(--color-charcoal)", color: "var(--color-charcoal)" }}>
@@ -433,7 +433,7 @@ export default function LandingPage() {
               </div>
 
               <ScrollReveal>
-                <Link href="/aanmelden" className="ddp-btn-primary" style={{ fontSize: "var(--text-lg)", padding: "0.75rem 1.875rem" }}>
+                <Link href="/aanmelden?type=couple" className="ddp-btn-primary" style={{ fontSize: "var(--text-lg)", padding: "0.75rem 1.875rem" }}>
                   {l.couples.cta} <ArrowRight className="w-4 h-4" />
                 </Link>
               </ScrollReveal>
@@ -563,7 +563,7 @@ export default function LandingPage() {
                       </li>
                     ))}
                   </ul>
-                  <Link href="/aanmelden" className="ddp-btn-primary" style={{ width: "100%", justifyContent: "center", padding: "0.75rem" }}>
+                  <Link href="/aanmelden?type=couple" className="ddp-btn-primary" style={{ width: "100%", justifyContent: "center", padding: "0.75rem" }}>
                     {l.pricing.couple.cta}
                   </Link>
                 </div>
@@ -648,7 +648,7 @@ export default function LandingPage() {
               {l.finalCta.sub}
             </p>
             <div className="flex flex-wrap gap-3 justify-center">
-              <Link href="/aanmelden" className="ddp-btn-primary">
+              <Link href={`/aanmelden?type=${audience}`} className="ddp-btn-primary">
                 {l.finalCta.ctaPrimary} <ArrowRight className="w-4 h-4" />
               </Link>
               <Link href="/leveranciers" className="ddp-btn-secondary">

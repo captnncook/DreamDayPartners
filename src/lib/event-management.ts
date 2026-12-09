@@ -1,3 +1,4 @@
+import { preparePhoto } from "./display-photo";
 import { getSession, isSessionRequestAllowed } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
@@ -17,7 +18,15 @@ export function eventPost(role: "admin" | "vendor") {
       where: { userId: user.id, archivedAt: null }, select: { id: true },
     }) : null;
     if (role === "vendor" && !ownVendor) return Response.json({ error: "Geen actief leveranciersprofiel." }, { status: 403 });
-    const body = await req.json().catch(() => null);
+    const multipart = req.headers.get("content-type")?.startsWith("multipart/form-data");
+    const form = multipart ? await req.formData().catch(() => null) : null;
+    let body;
+    try {
+      body = multipart ? JSON.parse(String(form?.get("event"))) : await req.json();
+    } catch { return Response.json({ error: "Ongeldige evenementgegevens." }, { status: 400 }); }
+    const file = form?.get("photo");
+    const photo = file ? await preparePhoto(file, 1440).catch(() => null) : null;
+    if (file && !photo) return Response.json({ error: "Kies een JPG-, PNG- of WebP-foto van maximaal 8 MB." }, { status: 400 });
     const title = typeof body?.title === "string" ? body.title.trim() : "";
     const location = typeof body?.location === "string" ? body.location.trim() : "";
     const description = typeof body?.description === "string" ? body.description.trim() : "";
@@ -37,10 +46,11 @@ export function eventPost(role: "admin" | "vendor") {
       if (vendors.length !== vendorIds.length) return null;
       const data = { title, kind, location, startsOn, endsOn, description: description || null };
       if (!id) {
-        return tx.weddingEvent.create({ data: { ...data, organizerVendorId: ownVendor?.id, exhibits: { createMany: { data: vendorIds.map(vendorId => ({ vendorId })) } } }, select: { id: true } });
+        return tx.weddingEvent.create({ data: { ...data, ...(photo && { displayPhoto: { create: photo } }), organizerVendorId: ownVendor?.id, exhibits: { createMany: { data: vendorIds.map(vendorId => ({ vendorId })) } } }, select: { id: true } });
       }
       const updated = await tx.weddingEvent.updateMany({ where: { id, ...(ownVendor && { organizerVendorId: ownVendor.id }) }, data });
       if (!updated.count) return null;
+      if (photo) await tx.eventPhoto.upsert({ where: { id }, create: { id, ...photo }, update: photo });
       if (ownVendor) return { id };
       await tx.weddingEventVendor.deleteMany({ where: { eventId: id } });
       if (vendorIds.length) await tx.weddingEventVendor.createMany({ data: vendorIds.map(vendorId => ({ vendorId, eventId: id })) });

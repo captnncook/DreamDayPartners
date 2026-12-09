@@ -54,7 +54,7 @@ export default function FilesPage() {
     !["vendor-photo", "moodboard-photo"].includes(doc.category));
 
   return (
-    <div className="mx-auto max-w-5xl px-5 py-7 sm:px-8">
+    <div className="ddp-workspace mx-auto max-w-5xl px-5 py-7 sm:px-8">
       <Link href={`/weddings/${id}`} className="text-sm text-gold-deep">← Terug naar de bruiloft</Link>
       <header className="mb-6 mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>

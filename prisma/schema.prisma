@@ -8,6 +8,7 @@ datasource db {
 }
 
 model User {
+  displayPhoto ProfilePhoto?
   id         String   @id @default(uuid())
   email      String   @unique
   name       String
@@ -311,6 +312,7 @@ model Vendor {
 }
 
 model WeddingEvent {
+  displayPhoto EventPhoto?
   id          String   @id @default(uuid())
   title       String
   kind        String
@@ -799,4 +801,20 @@ model ErrorLog {
   @@map("error_logs")
   @@index([status])
   @@index([createdAt])
+}
+
+model EventPhoto {
+  id String @id
+  owner WeddingEvent @relation(fields: [id], references: [id], onDelete: Cascade)
+  bytes Bytes
+  version String
+  @@map("event_photos")
+}
+
+model ProfilePhoto {
+  id String @id
+  owner User @relation(fields: [id], references: [id], onDelete: Cascade)
+  bytes Bytes
+  version String
+  @@map("profile_photos")
 }
