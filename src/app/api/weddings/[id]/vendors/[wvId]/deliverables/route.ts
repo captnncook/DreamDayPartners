@@ -26,21 +26,23 @@ async function POSTHandler(req: NextRequest, { params }: Params) {
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
 
-  if (!["admin", "planner", "team_member"].includes(user.role)) {
+  if (!["admin", "planner", "team_member", "vendor", "couple"].includes(user.role)) {
     return NextResponse.json({ error: "Geen toegang" }, { status: 403 });
   }
 
   const { id: weddingId, wvId } = await params;
-  const auth = await authorizeWeddingVendor(user, wvId, weddingId, "manage");
+  const auth = await authorizeWeddingVendor(user, wvId, weddingId, "collaborate");
   if (!auth.ok) return auth.response;
 
   const body = await req.json();
+  if (typeof body?.label !== "string" || !body.label.trim() || typeof body.key !== "string" || !body.key.trim() ||
+      (body.dueDate && !Number.isFinite(Date.parse(body.dueDate)))) return NextResponse.json({ error: "Controleer naam en deadline" }, { status: 400 });
   const deliverable = await prisma.deliverable.create({
     data: {
       vendorBookingId: wvId,
       key: body.key,
       label: body.label,
-      status: body.status ?? "pending",
+      status: "pending",
       dueDate: body.dueDate ? new Date(body.dueDate) : null,
       approvalRequired: body.approvalRequired ?? false,
       notes: body.notes ?? null,

@@ -10,7 +10,7 @@ type EventForm = { id?: string; title: string; kind: string; startsOn: string; e
 type Vendor = { id: string; name: string; city: string | null };
 const empty: EventForm = { title: "", kind: "beurs", startsOn: "", endsOn: "", location: "", description: "", vendorIds: [] };
 
-export default function AdminEvents({ events, vendors }: { events: (EventForm & { id: string })[]; vendors: Vendor[] }) {
+export default function AdminEvents({ events, vendors, vendorMode = false }: { events: (EventForm & { id: string })[]; vendors: Vendor[]; vendorMode?: boolean }) {
   const router = useRouter();
   const [form, setForm] = useState<EventForm | null>(null);
   const [query, setQuery] = useState("");
@@ -44,7 +44,7 @@ export default function AdminEvents({ events, vendors }: { events: (EventForm & 
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/admin/evenementen", {
+      const res = await fetch(vendorMode ? "/api/vendor/evenementen" : "/api/admin/evenementen", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form),
       });
       if (!res.ok) throw new Error((await res.json()).error ?? "Opslaan is mislukt.");
@@ -58,9 +58,9 @@ export default function AdminEvents({ events, vendors }: { events: (EventForm & 
 
   return (
     <div className="mx-auto max-w-5xl px-5 py-7 sm:px-8">
-      <Link href="/admin" className="text-sm text-gold-deep">← Beheer</Link>
+      <Link href={vendorMode ? "/leveranciers/mijn-profiel" : "/admin"} className="text-sm text-gold-deep">{vendorMode ? "← Mijn profiel" : "← Beheer"}</Link>
       <header className="mb-6 mt-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="ddp-display">Evenementen beheren</h1>
+        <h1 className="ddp-display">{vendorMode ? "Mijn evenementen" : "Evenementen beheren"}</h1>
         {!form && <button className="ddp-btn-primary" type="button" onClick={() => edit(empty)}>Evenement toevoegen</button>}
       </header>
       {message && <p className="my-3" role="status">{message}</p>}
@@ -89,7 +89,7 @@ export default function AdminEvents({ events, vendors }: { events: (EventForm & 
           <label className="grid min-w-0 gap-1 text-sm">Beschrijving
             <textarea rows={3} maxLength={4000} className="ddp-input" value={form.description} onChange={event => patch({ description: event.target.value })} />
           </label>
-          <section aria-label="Deelnemende leveranciers" className="space-y-2">
+          {vendorMode ? <p className="text-sm text-muted">Je bedrijf staat als deelnemer op de evenementpagina en in het beursfilter van de catalogus.</p> : <section aria-label="Deelnemende leveranciers" className="space-y-2">
             <label className="grid min-w-0 gap-1 text-sm">Leveranciers zoeken
               <input type="search" className="ddp-input" value={query} onChange={event => setQuery(event.target.value)} />
             </label>
@@ -107,7 +107,7 @@ export default function AdminEvents({ events, vendors }: { events: (EventForm & 
                 }}>{vendor.name} ×</button></li>)}
             </ul>}
             {undo.controls}
-          </section>
+          </section>}
           {error && <p className="text-sm text-danger" role="alert">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="ddp-btn-primary">{busy ? "Bezig…" : "Publiceren"}</button>

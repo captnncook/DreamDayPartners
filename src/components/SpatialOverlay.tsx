@@ -26,15 +26,18 @@ export function animateSpatial(panel: HTMLElement, origin?: Origin, reverse = fa
   const bounds = panel.getBoundingClientRect();
   const start = origin?.element.isConnected ? origin.element.getBoundingClientRect() : origin?.bounds;
   const radius = styles.borderTopLeftRadius;
-  const from = start?.width && start.height && bounds.width && bounds.height
-    ? {
-        transform: `translate(${start.left - bounds.left}px, ${start.top - bounds.top}px) scale(${start.width / bounds.width}, ${start.height / bounds.height})`,
-        transformOrigin: "top left",
-        borderRadius: origin?.radius ?? radius,
-        opacity: 0.3,
-      }
-    : { opacity: 0, transformOrigin: "top center", transform: "translateY(4px)", borderRadius: radius };
-  const to = { opacity: 1, transformOrigin: from.transformOrigin, transform: "none", borderRadius: radius };
+  // Reveal the panel at its final text size. Scaling the panel stretched every glyph,
+  // especially when a wide, short trigger opened a tall dialog.
+  const insetX = start ? Math.max(0, (bounds.width - start.width) / 2) : 0;
+  const insetY = start ? Math.max(0, (bounds.height - start.height) / 2) : 0;
+  const dx = start ? start.left + start.width / 2 - bounds.left - bounds.width / 2 : 0;
+  const dy = start ? start.top + start.height / 2 - bounds.top - bounds.height / 2 : 4;
+  const from = {
+    transform: `translate(${dx}px, ${dy}px)`,
+    clipPath: `inset(${insetY}px ${insetX}px round ${origin?.radius || radius})`,
+    opacity: 0.3,
+  };
+  const to = { transform: "translate(0px, 0px)", clipPath: `inset(0px 0px round ${radius})`, opacity: 1 };
   return panel.animate(reverse ? [to, from] : [from, to], { duration, easing });
 }
 

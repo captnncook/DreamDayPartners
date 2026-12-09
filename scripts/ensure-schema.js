@@ -383,7 +383,7 @@ async function main() {
   }
 
   try {
-    for (const migration of ["20261129000000_server_sessions", "20261129010000_google_oidc", "20261130000000_auth_rate_limits", "20261205000000_events_and_admin"]) {
+    for (const migration of ["20261129000000_server_sessions", "20261129010000_google_oidc", "20261130000000_auth_rate_limits", "20261205000000_events_and_admin", "20261208000000_vendor_events_booking"]) {
       await pool.query(readFileSync(join(__dirname, "../prisma/migrations", migration, "migration.sql"), "utf8"));
     }
   } finally {

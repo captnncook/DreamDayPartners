@@ -26,7 +26,7 @@ type VenueRoom = {
 
 type Vendor = {
   id: string; name: string; category: string; contactPerson?: string;
-  email?: string; phone?: string; website?: string; description?: string | null;
+  email?: string; phone?: string; website?: string; bookingUrl?: string | null; description?: string | null;
   isPremium: boolean; photos?: string[]; city?: string | null; userId?: string;
   priceFrom?: number; priceTo?: number; priceUnit?: string; specializations?: string[]; busyDates?: string[];
   averageWeddingPrice?: number | null;
@@ -488,12 +488,15 @@ export default function VendorProfile({ initialVendor }: { initialVendor: Vendor
                     <ContactRow icon={<Phone className="w-4 h-4" />} label={vendor.phone} />
                   </a>
                 )}
+                {vendor.bookingUrl && (
+                  <a className="ddp-btn-secondary" href={vendor.bookingUrl} target="_blank" rel="noopener noreferrer">Plan een afspraak</a>
+                )}
                 {vendor.website && (
                   <a href={vendor.website} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none" }}>
                     <ContactRow icon={<Globe className="w-4 h-4" />} label={vendor.website.replace(/^https?:\/\//, "")} />
                   </a>
                 )}
-                {!vendor.contactPerson && !vendor.email && !vendor.phone && !vendor.website && (
+                {!vendor.contactPerson && !vendor.email && !vendor.phone && !vendor.website && !vendor.bookingUrl && (
                   <p style={{ fontSize: "var(--text-md)", color: "var(--muted-light)" }}>Nog geen contactgegevens ingevuld.</p>
                 )}
               </div>

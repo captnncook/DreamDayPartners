@@ -392,7 +392,7 @@ function VendorEditPage() {
   const [profileViews, setProfileViews] = useState<number | null>(null);
 
   const [form, setForm] = useState({
-    description: "", city: "", contactPerson: "", phone: "", website: "", reviewLinkUrl: "",
+    description: "", city: "", contactPerson: "", phone: "", website: "", bookingUrl: "", reviewLinkUrl: "",
     priceFrom: "", priceTo: "", priceUnit: "", specializations: "",
     averageWeddingPrice: "",
     ceremonyMinGuests: "", ceremonyMaxGuests: "", receptionMinGuests: "", receptionMaxGuests: "",
@@ -439,6 +439,7 @@ function VendorEditPage() {
       city: v.city ?? "",
       contactPerson: v.contactPerson ?? "",
       phone: v.phone ?? "",
+      bookingUrl: v.bookingUrl ?? "",
       website: v.website ?? "",
       reviewLinkUrl: v.reviewLinkUrl ?? "",
       priceFrom: v.priceFrom != null ? String(v.priceFrom) : "",
@@ -806,6 +807,8 @@ function VendorEditPage() {
           );
         })()}
 
+        <Link href="/mijn-evenementen" className="ddp-btn-secondary mb-6">Mijn evenementen beheren</Link>
+
         {/* Profielfoto (cover) */}
         <section className="pt-6 mb-8" style={{ borderTop: "1px solid var(--border)" }}>
           <h2 className="dash-section-title mb-1">{tv.coverTitle}</h2>
@@ -929,14 +932,15 @@ function VendorEditPage() {
                 { key: "contactPerson", label: tv.contactPersonLabel, placeholder: tv.contactPersonPlaceholder },
                 { key: "phone", label: tv.phoneLabel, placeholder: "+31 6 12345678" },
                 { key: "website", label: tv.websiteLabel, placeholder: "https://www.example.nl" },
+                { key: "bookingUrl", label: "Link om een afspraak te plannen", placeholder: "Bijv. https://calendly.com/jouw-bedrijf" },
                 { key: "reviewLinkUrl", label: tv.reviewLinkLabel, placeholder: "https://g.page/r/...../review" },
               ].map(({ key, label, placeholder }) => (
                 <div key={key}>
-                  <label style={{ fontSize: "var(--text-base)", fontWeight: 600, color: "var(--foreground)", display: "block", marginBottom: "var(--space-2)" }}>
+                  <label htmlFor={`vendor-${key}`} style={{ fontSize: "var(--text-base)", fontWeight: 600, color: "var(--foreground)", display: "block", marginBottom: "var(--space-2)" }}>
                     {label}
                   </label>
                   <input
-                    type="text"
+                    id={`vendor-${key}`} type={key === "bookingUrl" ? "url" : "text"}
                     value={form[key as keyof typeof form]}
                     onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                     placeholder={placeholder}

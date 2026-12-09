@@ -15,6 +15,7 @@ async function GETImpl(_req: NextRequest, { params }: { params: Promise<{ id: st
       email: true,
       phone: true,
       website: true,
+      bookingUrl: true,
       reviewLinkUrl: true,
       description: true,
       isPremium: true,
@@ -93,6 +94,22 @@ async function PATCHImpl(req: NextRequest, { params }: { params: Promise<{ id: s
     profileDetails,
   } = body;
 
+  let bookingUrl: string | null | undefined;
+  if (body.bookingUrl !== undefined) {
+    const input = body.bookingUrl;
+    if (input === null || (typeof input === "string" && !input.trim())) bookingUrl = null;
+    else {
+      try {
+        if (typeof input !== "string" || input.length > 2048) throw new Error();
+        const url = new URL(input.trim());
+        if (url.protocol !== "https:" || url.username || url.password) throw new Error();
+        bookingUrl = url.href;
+      } catch {
+        return NextResponse.json({ error: "Vul een geldige https-link naar je afsprakenpagina in." }, { status: 400 });
+      }
+    }
+  }
+
   const toIntOrNull = (v: unknown) => (v === undefined ? undefined : v === null || v === "" ? null : Number(v));
 
   let geoData: { latitude?: number; longitude?: number } = {};
@@ -119,6 +136,7 @@ async function PATCHImpl(req: NextRequest, { params }: { params: Promise<{ id: s
       ...(city !== undefined ? { city } : {}),
       ...(contactPerson !== undefined ? { contactPerson } : {}),
       ...(phone !== undefined ? { phone } : {}),
+      bookingUrl,
       ...(website !== undefined ? { website } : {}),
       ...(reviewLinkUrl !== undefined ? { reviewLinkUrl: reviewLinkUrl || null } : {}),
       ...(priceFrom !== undefined ? { priceFrom: priceFrom ? Number(priceFrom) : null } : {}),

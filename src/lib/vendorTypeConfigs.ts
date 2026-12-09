@@ -947,7 +947,7 @@ export const VENDOR_TYPE_CONFIGS: VendorTypeConfig[] = [
 export function getVendorTypeConfig(type: string | null | undefined): VendorTypeConfig {
   const normalized = (type ?? "").toLowerCase().trim();
   return (
-    VENDOR_TYPE_CONFIGS.find((c) => c.type === normalized) ??
+    VENDOR_TYPE_CONFIGS.find((c) => c.type === (normalized === "ceremoniemeester" ? "weddingplanner" : normalized)) ??
     VENDOR_TYPE_CONFIGS.find((c) => c.type === "overig")!
   );
 }
