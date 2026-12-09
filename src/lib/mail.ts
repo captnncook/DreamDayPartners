@@ -139,7 +139,7 @@ function emailLayout(opts: {
 
         <!-- Logo -->
         <tr><td style="padding-bottom:24px;text-align:center;">
-          <span style="font-size:20px;font-weight:700;letter-spacing:0.05em;color:#142B23;">DreamDay <span style="color:#A9863E;">Platform</span></span>
+          <span style="font-size:20px;font-weight:700;letter-spacing:0.05em;color:#142B23;">DreamDay <span style="color:#765927;">Platform</span></span>
         </td></tr>
 
         <!-- Card -->
@@ -152,7 +152,7 @@ function emailLayout(opts: {
 
         <!-- Footer -->
         <tr><td style="padding-top:24px;text-align:center;font-size:12px;color:#565F5A;">
-          © ${new Date().getFullYear()} DreamDay Platform &nbsp;·&nbsp;
+          © ${new Date().getFullYear()} DreamDay <span style="color:#765927;">Platform</span> &nbsp;·&nbsp;
           <a href="mailto:info@dreamdaypartners.com" style="color:#565F5A;text-decoration:underline;">info@dreamdaypartners.com</a>
         </td></tr>
 

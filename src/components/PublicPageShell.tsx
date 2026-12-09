@@ -1,3 +1,4 @@
+import BrandText from "@/components/BrandText";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -23,7 +24,7 @@ export default function PublicPageShell({
           <Link href="/" className="inline-flex items-center gap-2">
             <Image src="/images/logo.svg" alt="DreamDay Platform" width={28} height={28} />
             <span className="ddp-display" style={{ fontWeight: 700, fontSize: "0.95rem", letterSpacing: "-0.02em", color: "var(--foreground)" }}>
-              DreamDay<span style={{ color: "var(--primary)" }}> Platform</span>
+              DreamDay<span className="ddp-brand-platform"> Platform</span>
             </span>
           </Link>
           <Link href="/login" className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>
@@ -34,10 +35,10 @@ export default function PublicPageShell({
 
       <main className="px-5 py-10 md:py-14" style={{ maxWidth: prose ? "720px" : "90rem", margin: "0 auto" }}>
         <h1 data-spatial-detail={spatialDetail || undefined} className="ddp-display" style={{ letterSpacing: "-0.015em", lineHeight: 1.15, color: "var(--foreground)" }}>
-          {title}
+          <BrandText>{title}</BrandText>
         </h1>
         {intro && (
-          <p className="mt-3 text-base" style={{ color: "var(--muted)", lineHeight: 1.65 }}>{intro}</p>
+          <p className="mt-3 text-base" style={{ color: "var(--muted)", lineHeight: 1.65 }}><BrandText>{intro}</BrandText></p>
         )}
         <div className={prose ? "mt-8 ddp-prose" : "mt-8"}>{children}</div>
       </main>
@@ -46,7 +47,7 @@ export default function PublicPageShell({
         <div className="flex flex-col md:flex-row items-center justify-between gap-5" style={{ maxWidth: "1040px", margin: "0 auto" }}>
           <div className="flex items-center gap-2">
             <Image src="/images/logo.svg" alt="DreamDay Platform" width={24} height={24} />
-            <span style={{ fontWeight: 600, fontSize: "var(--text-md)", color: "var(--muted)" }}>DreamDay Platform</span>
+            <span style={{ fontWeight: 600, fontSize: "var(--text-md)", color: "var(--muted)" }}><BrandText /></span>
           </div>
           <div className="flex flex-wrap justify-center gap-5">
             {[
@@ -59,7 +60,7 @@ export default function PublicPageShell({
               <Link key={l.href} href={l.href} style={{ fontSize: "var(--text-base)", color: "var(--muted)", textDecoration: "none" }}>{l.label}</Link>
             ))}
           </div>
-          <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>© 2026 DreamDay Platform</p>
+          <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>© 2026 <BrandText /></p>
         </div>
       </footer>
     </div>

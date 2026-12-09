@@ -1,5 +1,6 @@
 "use client";
 
+import BrandText from "@/components/BrandText";
 import SegmentedControl from "@/components/SegmentedControl";
 
 import Link from "next/link";
@@ -45,12 +46,12 @@ function FaqItem({ q, a }: { q: string; a: string }) {
         className="w-full text-left flex items-center justify-between gap-4"
         style={{ background: "none", border: "none", cursor: "pointer", padding: "1.375rem 0" }}
       >
-        <span style={{ fontSize: "var(--text-lg)", fontWeight: 600, color: "var(--foreground)", letterSpacing: "-0.01em" }}>{q}</span>
+        <span style={{ fontSize: "var(--text-lg)", fontWeight: 600, color: "var(--foreground)", letterSpacing: "-0.01em" }}><BrandText>{q}</BrandText></span>
         <ChevronDown className="w-4 h-4 flex-shrink-0" style={{ color: "var(--muted)", transform: open ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 0.25s" }} />
       </button>
       <div className="ddp-disclosure" data-open={open} inert={!open}>
         <div>
-          <p className="pb-5 text-muted">{a}</p>
+          <p className="pb-5 text-muted"><BrandText>{a}</BrandText></p>
         </div>
       </div>
     </div>
@@ -191,7 +192,7 @@ export default function LandingPage() {
         <Link href="/" className="flex items-center gap-2 flex-shrink-0" aria-label="DreamDay Platform">
           <Image src="/images/logo.svg" alt="DreamDay Platform" width={28} height={28} />
           <span className="hidden min-[440px]:inline" style={{ fontWeight: 600, fontSize: "0.9rem", letterSpacing: "-0.03em", color: "var(--foreground)" }}>
-            DreamDay<span className="hidden sm:inline" style={{ color: "var(--primary)" }}> Platform</span>
+            DreamDay<span className="hidden sm:inline ddp-brand-platform"> Platform</span>
           </span>
         </Link>
 
@@ -352,7 +353,7 @@ export default function LandingPage() {
                 {l.recognition.p1}
               </p>
               <p style={{ fontSize: "var(--text-2xl)", color: "var(--foreground)", lineHeight: 1.75, fontWeight: 500 }}>
-                {l.recognition.p2}
+                <BrandText>{l.recognition.p2}</BrandText>
               </p>
             </ScrollReveal>
           </div>
@@ -473,7 +474,7 @@ export default function LandingPage() {
                   {l.vendorsSection.title1}{" "}<span style={{ color: "var(--muted)", fontWeight: 500 }}>{l.vendorsSection.title2}</span>
                 </h2>
                 <p style={{ fontSize: "var(--text-xl)", color: "var(--muted)", lineHeight: 1.65, marginBottom: "2.5rem", maxWidth: "400px" }}>
-                  {l.vendorsSection.sub}
+                  <BrandText>{l.vendorsSection.sub}</BrandText>
                 </p>
               </ScrollReveal>
 
@@ -666,14 +667,14 @@ export default function LandingPage() {
         <div className="flex flex-col md:flex-row items-center justify-between gap-5" style={{ maxWidth: "clamp(1040px, 74vw, 1440px)", margin: "0 auto" }}>
           <div className="flex items-center gap-2">
             <Image src="/images/logo.svg" alt="DreamDay Platform" width={26} height={26} />
-            <span style={{ fontWeight: 600, fontSize: "0.9rem", color: "var(--muted)", letterSpacing: "-0.02em" }}>{l.footer.tagline}</span>
+            <span style={{ fontWeight: 600, fontSize: "0.9rem", color: "var(--muted)", letterSpacing: "-0.02em" }}><BrandText>{l.footer.tagline}</BrandText></span>
           </div>
           <div className="flex flex-wrap justify-center gap-5">
             {l.footer.links.map((n) => (
               <a key={n.href} href={n.href} style={{ fontSize: "var(--text-base)", color: "var(--muted)", textDecoration: "none" }}>{n.label}</a>
             ))}
           </div>
-          <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>© 2026 DreamDay Platform</p>
+          <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>© 2026 <BrandText /></p>
         </div>
       </footer>
     </div>

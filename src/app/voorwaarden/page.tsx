@@ -1,3 +1,4 @@
+import BrandText from "@/components/BrandText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import PublicPageShell from "@/components/PublicPageShell";
@@ -17,7 +18,7 @@ export default function VoorwaardenPage() {
 
       <h2>1. Wat DreamDay is</h2>
       <p>
-        DreamDay Platform is een online omgeving waarin bruidsparen, weddingplanners en leveranciers samen een bruiloft
+        <BrandText /> is een online omgeving waarin bruidsparen, weddingplanners en leveranciers samen een bruiloft
         plannen: met een gedeeld draaiboek, taken, gastenlijst, budget en berichten. Deze voorwaarden gelden voor
         iedereen die een account aanmaakt of het platform gebruikt.
       </p>

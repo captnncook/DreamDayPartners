@@ -79,7 +79,7 @@ export default function Sidebar({ user, taskWeddingId }: SidebarProps) {
           <Image src="/images/logo.svg" alt="DreamDay Platform" width={30} height={30} className="flex-shrink-0" />
           <div className="min-w-0">
             <div className="font-bold text-sm leading-none" style={{ color: "var(--ink-text)", letterSpacing: "-0.02em" }}>DreamDay</div>
-            <div className="ddp-display text-xs leading-none mt-0.5" style={{ color: "var(--gold-deep)", fontSize: "0.7rem" }}>Platform</div>
+            <div className="ddp-brand-platform ddp-display text-xs leading-none mt-0.5" style={{ fontSize: "0.7rem" }}>Platform</div>
           </div>
         </Link>
       </div>

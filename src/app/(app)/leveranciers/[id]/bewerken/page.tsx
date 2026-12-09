@@ -1,5 +1,6 @@
 "use client";
 
+import BrandText from "@/components/BrandText";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { useUndoRemoval } from "@/components/UndoRemoval";
 
@@ -761,7 +762,7 @@ function VendorEditPage() {
         )}
         {upgradeStatus === "success" && (
           <div style={{ background: "var(--sand)", borderLeft: "3px solid var(--gold)", borderRadius: "0 var(--radius-md) var(--radius-md) 0", padding: "0.875rem 1rem", fontSize: "var(--text-md)", color: "var(--foreground)", marginBottom: "var(--space-6)" }}>
-            {tv.upgradeSuccess}
+            <BrandText>{tv.upgradeSuccess}</BrandText>
           </div>
         )}
         {upgradeStatus === "cancelled" && (
