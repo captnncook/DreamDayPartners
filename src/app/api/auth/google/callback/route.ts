@@ -56,6 +56,9 @@ async function GETImpl(req: NextRequest) {
           OR: [{ googleSubject: null }, { googleSubject: identity.subject }] },
         data: { googleSubject: identity.subject },
       });
+      if (updated.count && identity.picture && session.user.role === "couple") {
+        await prisma.user.updateMany({ where: { id: flow.linkUserId, avatar: null }, data: { avatar: identity.picture } });
+      }
       return updated.count ? NextResponse.redirect(`${appUrl}/instellingen?google=linked`) : linkError();
     } catch (linkFailure) {
       if (typeof linkFailure === "object" && linkFailure && "code" in linkFailure && linkFailure.code === "P2002") return linkError();
@@ -100,6 +103,7 @@ async function GETImpl(req: NextRequest) {
     return NextResponse.redirect(`${appUrl}/aanmelden?google=1`);
   }
 
+  if (identity.picture && user.role === "couple") await prisma.user.updateMany({ where: { id: user.id, avatar: null }, data: { avatar: identity.picture } });
   if (!(await setSession(user.id))) return NextResponse.redirect(`${appUrl}/login?error=admin_mfa_required`);
   await clearGoogleRegistration();
   return NextResponse.redirect(`${appUrl}/dashboard`);

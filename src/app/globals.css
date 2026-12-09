@@ -1878,3 +1878,10 @@ body:has(.ddp-cookie-banner) .ddp-toast {
     animation: skeleton-shimmer 1.6s ease-in-out infinite;
   }
 }
+
+.ddp-nav-group { padding: .8rem .75rem .25rem; font-size: .75rem; color: var(--muted); font-weight: 500; }
+.ddp-sidebar { overflow-y: auto; }
+@media (min-width: 1024px) {
+  .ddp-main-content { --workspace-width: 100rem; }
+  .ddp-workspace { width: 100%; max-width: var(--workspace-width) !important; }
+}

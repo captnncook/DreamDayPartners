@@ -32,7 +32,7 @@ export default function PublicPageShell({
         </div>
       </header>
 
-      <main className="px-5 py-10 md:py-14" style={{ maxWidth: "720px", margin: "0 auto" }}>
+      <main className="px-5 py-10 md:py-14" style={{ maxWidth: prose ? "720px" : "90rem", margin: "0 auto" }}>
         <h1 data-spatial-detail={spatialDetail || undefined} className="ddp-display" style={{ letterSpacing: "-0.015em", lineHeight: 1.15, color: "var(--foreground)" }}>
           {title}
         </h1>

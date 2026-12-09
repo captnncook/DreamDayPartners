@@ -10,6 +10,7 @@ import Link from "next/link";
 import { Plus, X } from "lucide-react";
 import { getVendorTypeConfig } from "@/lib/vendorTypeConfigs";
 import { useLang } from "@/components/LangProvider";
+import WeddingVendorSlots from "@/components/WeddingVendorSlots";
 import type { T } from "@/lib/i18n";
 
 const SLOT_CATEGORIES = [
@@ -137,13 +138,14 @@ export default function DreamTeamPage() {
   const { t } = useLang();
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [weddingId, setWeddingId] = useState<string | null>(null);
+  const [hiddenCategories, setHiddenCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [confirmMember, setConfirmMember] = useState<TeamMember | null>(null);
 
   useEffect(() => {
     fetch("/api/weddings/dream-team")
       .then(r => r.json())
-      .then(d => { setTeam(d.team ?? []); setWeddingId(d.weddingId ?? null); setLoading(false); })
+      .then(d => { setTeam(d.team ?? []); setHiddenCategories(d.hiddenVendorCategories ?? []); setWeddingId(d.weddingId ?? null); setLoading(false); })
       .catch(() => setLoading(false));
   }, []);
 
@@ -162,7 +164,7 @@ export default function DreamTeamPage() {
   }
 
   return (
-    <div style={{ maxWidth: "860px", margin: "0 auto", padding: "2rem 1.25rem 4rem" }}>
+    <div className="ddp-workspace" style={{ maxWidth: "860px", margin: "0 auto", padding: "2rem 1.25rem 4rem" }}>
       <div className="mb-8">
         <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{t.dreamTeam.title}</h1>
         <p style={{ fontSize: "var(--text-md)", color: "var(--muted)", marginTop: "4px" }}>
@@ -177,7 +179,7 @@ export default function DreamTeamPage() {
           style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "2rem 1.25rem" }}
           className="dream-team-grid"
         >
-          {SLOT_CATEGORIES.map(category => (
+          {SLOT_CATEGORIES.filter(category => team.some(member => member.category === category && !removal.hidden.has(member.vendorId))).map(category => (
             <ShieldCard
               key={category}
               category={category}
@@ -190,6 +192,10 @@ export default function DreamTeamPage() {
           ))}
         </div>
       )}
+
+      {!loading && weddingId && <section className="my-8"><h2 className="dash-section-title">Vul jullie Dream Team aan</h2>
+        <WeddingVendorSlots weddingId={weddingId} linked={team.map(member => member.category)} initialHidden={hiddenCategories} />
+      </section>}
 
       {/* Leveranciers met een categorie buiten de vaste schild-set (bijv.
           ceremoniespreker, of "overig") verdwenen anders volledig uit dit

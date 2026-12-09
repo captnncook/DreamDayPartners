@@ -42,13 +42,13 @@ export default function VendorAnalyticsPage() {
   return (
     <div className="min-h-screen" style={{ background: "var(--background)" }}>
       <div className="dash-hero" style={{ borderRadius: 0, padding: "1.25rem 1.25rem 2rem" }}>
-        <div style={{ maxWidth: "760px", margin: "0 auto" }}>
+        <div className="ddp-workspace" style={{ maxWidth: "760px", margin: "0 auto" }}>
           <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--ink-text)" }}>{ta.title}</h1>
           <p style={{ fontSize: "0.9rem", color: "var(--ink-muted)", marginTop: "var(--space-1)" }}>{ta.subtitle}</p>
         </div>
       </div>
 
-      <div style={{ maxWidth: "760px", margin: "0 auto", padding: "2rem 1.25rem 3rem" }}>
+      <div className="ddp-workspace" style={{ maxWidth: "760px", margin: "0 auto", padding: "2rem 1.25rem 3rem" }}>
         {loading && <LoadingSkeleton layout="cards" label={ta.loading} />}
         {error && <p className="text-sm" style={{ color: "var(--danger)" }}>{error}</p>}
 

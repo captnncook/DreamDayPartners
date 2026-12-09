@@ -86,7 +86,7 @@ export default async function WeddingOverview({ id, dashboard = false, preparati
   const urgent = days >= 0 && days <= 14;
 
   return (
-    <div className="px-4 py-6 md:p-8 max-w-5xl mx-auto">
+    <div className="ddp-workspace px-4 py-6 md:p-8 max-w-5xl mx-auto">
 
       {/* Breadcrumb */}
       {!dashboard && <Link href="/dashboard" className="inline-flex items-center gap-1 mb-5 text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>
@@ -156,7 +156,7 @@ export default async function WeddingOverview({ id, dashboard = false, preparati
                       <Link key={wv.id} href={`/weddings/${id}/vendors/${wv.id}`} className="dash-row">
                         <ShieldAvatar clipId={wv.id} photoUrl={emblems.get(wv.vendor.id)} />
                         <div className="flex-1 min-w-0">
-                          <div className="ddp-display text-sm truncate" style={{ fontWeight: 700, color: "var(--foreground)" }}>{wv.vendor.name}</div>
+                          <div className="ddp-display text-sm break-words" style={{ fontWeight: 700, color: "var(--foreground)" }}>{wv.vendor.name}</div>
                           <div className="text-xs capitalize" style={{ color: "var(--muted)" }}>{wv.vendor.category}</div>
                         </div>
                         <span

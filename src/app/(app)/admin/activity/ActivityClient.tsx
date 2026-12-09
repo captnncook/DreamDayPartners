@@ -33,7 +33,7 @@ export default function ActivityClient() {
   };
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="ddp-workspace p-6 max-w-4xl mx-auto">
       <div className="mb-6">
         <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{aa.pageTitle}</h1>
         <p className="text-sm mt-1" style={{ color: "var(--muted)", maxWidth: "560px" }}>{aa.subtitle}</p>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import type { SessionUser } from "@/lib/session";
+import { groupNavigation } from "@/lib/navigation-groups";
 import { useLang } from "@/components/LangProvider";
 import { Globe, LogOut } from "lucide-react";
 import { useUnreadDmCount, formatUnreadBadge } from "@/lib/useUnreadDmCount";
@@ -19,7 +20,7 @@ export default function Sidebar({ user, taskWeddingId }: SidebarProps) {
   const taskHref = weddingId && !["new", "wizard"].includes(weddingId) ? `/weddings/${weddingId}/tasks` : undefined;
   const guestsHref = taskHref && user.role !== "vendor" ? taskHref.replace(/tasks$/, "guests") : "/guests";
   const router = useRouter();
-  const { t, toggle } = useLang();
+  const { t, toggle, lang } = useLang();
   const n = t.nav;
   const unreadCount = useUnreadDmCount();
 
@@ -87,11 +88,11 @@ export default function Sidebar({ user, taskWeddingId }: SidebarProps) {
       <div className="px-4 py-3 mx-3 my-3">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0" style={{ background: "var(--gold)", color: "var(--ink)" }}>
-            {initials}
+            {user.avatar ? <img src={user.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : initials}
           </div>
           <div className="min-w-0">
-            <div className="text-sm font-semibold truncate" style={{ color: "var(--ink-text)" }}>{user.name}</div>
-            <div className="text-xs truncate" style={{ color: "var(--ink-muted)" }}>{roleLabels[user.role] ?? user.role}</div>
+            <div className="text-sm font-semibold break-words" style={{ color: "var(--ink-text)" }}>{user.name}</div>
+            <div className="text-xs break-words" style={{ color: "var(--ink-muted)" }}>{roleLabels[user.role] ?? user.role}</div>
             {user.isPremium && (
               <div
                 className="text-xs font-semibold mt-0.5"
@@ -106,7 +107,7 @@ export default function Sidebar({ user, taskWeddingId }: SidebarProps) {
 
       {/* Nav */}
       <nav className="flex-1 px-3 pb-3 space-y-0.5">
-        {visibleItems.map((item) => {
+        {groupNavigation(visibleItems, lang === "en").map(([group, items]) => <section key={group} aria-label={group}><h2 className="ddp-nav-group">{group}</h2>{items.map((item) => {
           const active =
             pathname === item.href ||
             pathname.startsWith(item.href + "/") ||
@@ -137,7 +138,7 @@ export default function Sidebar({ user, taskWeddingId }: SidebarProps) {
               )}
             </Link>
           );
-        })}
+        })}</section>)}
       </nav>
 
       {/* Language + Logout + Website */}

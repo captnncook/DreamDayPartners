@@ -29,7 +29,7 @@ export default function GuestsOverviewClient({
   };
 
   return (
-    <div className="p-8 max-w-3xl mx-auto">
+    <div className="ddp-workspace p-8 max-w-3xl mx-auto">
       <div className="mb-8">
         <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tg.title}</h1>
         <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{tg.overviewSubtitle.replace("{n}", String(totalGuests)).replace("{m}", String(totalConfirmed))}</p>

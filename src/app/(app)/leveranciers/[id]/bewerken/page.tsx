@@ -730,7 +730,7 @@ function VendorEditPage() {
 
   if (loading) {
     return (
-      <div style={{ maxWidth: "680px", margin: "0 auto", padding: "2rem 1.25rem" }}>
+      <div className="ddp-workspace" style={{ maxWidth: "680px", margin: "0 auto", padding: "2rem 1.25rem" }}>
         {[100, 60, 80, 60, 90, 70].map((w, i) => (
           <SkeletonBlock key={i} style={{ height: i === 0 ? "2.5rem" : "2.75rem", width: `${w}%`, marginBottom: "var(--space-6)" }} />
         ))}
@@ -743,7 +743,7 @@ function VendorEditPage() {
   return (
     <div className="min-h-screen" style={{ background: "var(--background)", color: "var(--foreground)" }}>
       <div className="dash-hero" style={{ borderRadius: 0, padding: "1.75rem 1.25rem 2rem" }}>
-        <div style={{ maxWidth: "760px", margin: "0 auto" }}>
+        <div className="ddp-workspace" style={{ maxWidth: "760px", margin: "0 auto" }}>
           <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--ink-text)" }}>
             {tv.title}
           </h1>

@@ -276,7 +276,7 @@ export default function DraaiboekClient({
     new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "nl-NL", { weekday: "short", day: "numeric", month: "short" }).format(d);
 
   return (
-    <div style={{ maxWidth: "1100px", margin: "0 auto", padding: "2rem 1.25rem 4rem" }}>
+    <div className="ddp-workspace" style={{ maxWidth: "1100px", margin: "0 auto", padding: "2rem 1.25rem 4rem" }}>
       {/* Header */}
       <div className="mb-6">
         <Link href={`/weddings/${weddingId}`} className="inline-flex items-center gap-1 text-sm mb-4" style={{ color: "var(--muted)" }}>

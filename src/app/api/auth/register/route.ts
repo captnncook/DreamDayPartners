@@ -50,7 +50,7 @@ async function POSTImpl(req: NextRequest) {
     if (!date) {
       return NextResponse.json({ error: "Trouwdatum ontbreekt. Ga terug en vul jullie trouwdatum in." }, { status: 400 });
     }
-    const location = await signupWeddingLocation(data.locationCity, data.province);
+    const location = signupWeddingLocation(data.locationCity, data.province);
     const coupleName = partner1 && partner2 ? `${partner1} & ${partner2}` : partner1 || "Bruidspaar";
 
     const user = await prisma.user.create({

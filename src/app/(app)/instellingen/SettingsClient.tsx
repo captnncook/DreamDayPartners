@@ -12,7 +12,9 @@ import VendorDashboardModulesSection from "@/components/VendorDashboardModulesSe
 import CoupleDeleteSection from "@/components/CoupleDeleteSection";
 import { useLang } from "@/components/LangProvider";
 
-type UserInfo = { id: string; name: string; email: string; role: string; vendorType?: string | null };
+import ProfilePhotoInput from "@/components/ProfilePhotoInput";
+
+type UserInfo = { avatar?: string | null; id: string; name: string; email: string; role: string; vendorType?: string | null };
 
 const NOTIF_DEFAULTS = {
   emailNewMessage: true,
@@ -21,7 +23,7 @@ const NOTIF_DEFAULTS = {
   emailWeeklyDigest: true,
 };
 
-export default function SettingsClient({ locationEditor }: { locationEditor: React.ReactNode }) {
+export default function SettingsClient() {
   const { t, lang } = useLang();
   const ts = t.settings;
   const ROLE_LABELS: Record<string, string> = ts.roleLabels;
@@ -83,7 +85,7 @@ export default function SettingsClient({ locationEditor }: { locationEditor: Rea
   }
 
   if (loading) return (
-    <div className="p-8 max-w-xl mx-auto space-y-4">
+    <div className="ddp-workspace p-4 sm:p-8 max-w-xl mx-auto space-y-4">
       <SkeletonBlock style={{ height: "1.75rem", width: "60%", marginBottom: "var(--space-6)" }} />
       <SkeletonBlock style={{ height: "220px", borderRadius: "16px" }} />
       <SkeletonBlock style={{ height: "180px", borderRadius: "16px" }} />
@@ -92,11 +94,12 @@ export default function SettingsClient({ locationEditor }: { locationEditor: Rea
   );
 
   return (
-    <div className="p-8 max-w-xl mx-auto">
+    <div className="ddp-workspace p-4 sm:p-8 max-w-xl mx-auto">
       {toast && <StatusToast msg={toast} onDone={() => setToast("")} />}
 
       <h1 className="ddp-display mb-6" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{ts.title}</h1>
 
+      <div className="grid items-start gap-x-6 xl:grid-cols-2">
       {/* Account */}
       <div className="ddp-card mb-6">
         <div className="flex items-center gap-3 mb-4">
@@ -150,6 +153,7 @@ export default function SettingsClient({ locationEditor }: { locationEditor: Rea
         )}
       </div>
 
+      {user?.role === "couple" && <ProfilePhotoInput initial={user.avatar} />}
       {user?.role === "vendor" && <VendorDashboardModulesSection />}
       {user?.role === "vendor" && <VendorTaskTemplates />}
 
@@ -200,7 +204,7 @@ export default function SettingsClient({ locationEditor }: { locationEditor: Rea
         </button>
       </div>}
 
-      {locationEditor}
+
 
       {/* Logout */}
       <div className="ddp-card">
@@ -209,6 +213,7 @@ export default function SettingsClient({ locationEditor }: { locationEditor: Rea
           <LogOut className="w-4 h-4" /> {ts.logout}
         </button>
         {user?.role === "couple" && <CoupleDeleteSection />}
+      </div>
       </div>
     </div>
   );

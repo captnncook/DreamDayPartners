@@ -3,13 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
+import { CATEGORY_GROUPS } from "@/lib/catalog-categories";
 import { VENDOR_CATEGORY_VALUES } from "@/lib/registration-categories";
 import { useLang } from "./LangProvider";
 
 export default function WeddingVendorSlots({ weddingId, linked, initialHidden }: {
   weddingId: string; linked: string[]; initialHidden: string[];
 }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [hidden, setHidden] = useState(initialHidden);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -35,8 +36,9 @@ export default function WeddingVendorSlots({ weddingId, linked, initialHidden }:
 
   return (
     <div className="mt-4">
-      {options.length > 0 && <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {options.map(category => {
+      {options.length > 0 && <><p className="mb-4 text-sm text-muted">{lang === "en" ? "Choose a service to search the directory. Use the cross to hide a service you do not need. You can restore it below." : "Kies een leverancierssoort om in de catalogus te zoeken. Hebben jullie bijvoorbeeld geen DJ nodig? Verberg die soort met het kruisje. Je kunt jullie keuze hieronder altijd terugzetten."}</p><div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {CATEGORY_GROUPS.filter(group => options.some(c => group.types.includes(c))).map(group => <section key={group.nl}><h3 className="mb-2 text-sm">{lang === "en" ? group.en : group.nl}</h3><div className="grid gap-2">
+        {options.filter(c => group.types.includes(c)).map(category => {
           const label = t.vendorCatalog.categories[category];
           return (
             <div className="flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-1" key={category}>
@@ -45,7 +47,8 @@ export default function WeddingVendorSlots({ weddingId, linked, initialHidden }:
             </div>
           );
         })}
-      </div>}
+        </div></section>)}
+      </div></>}
       {excluded.length > 0 && (
         <details className="mt-3 text-sm text-muted">
           <summary className="cursor-pointer">Verborgen leverancierssoorten ({excluded.length})</summary>

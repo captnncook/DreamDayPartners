@@ -137,11 +137,11 @@ export default function TeamPage() {
     }
   }
 
-  if (loading) return <LoadingSkeleton className="mx-auto max-w-5xl p-8" label={t.common.loading} />;
+  if (loading) return <LoadingSkeleton className="ddp-workspace mx-auto max-w-5xl p-8" label={t.common.loading} />;
 
   if (access === "none") {
     return (
-      <div className="p-8 max-w-5xl mx-auto">
+      <div className="ddp-workspace p-8 max-w-5xl mx-auto">
         <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>
           ← {t.tabs.overview}
         </Link>
@@ -157,7 +157,7 @@ export default function TeamPage() {
     : weddingVendors;
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
+    <div className="ddp-workspace p-8 max-w-5xl mx-auto">
       <div className="mb-6">
         <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>
           ← {t.tabs.overview}

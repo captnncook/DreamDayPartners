@@ -193,7 +193,7 @@ export default function VendorProfile({ initialVendor }: { initialVendor: Vendor
       {/* ── Photo header ─────────────────────────────── */}
       <div style={{ position: "relative" }}>
         {/* Logo linksboven + back link */}
-        <div className="flex items-center justify-between" style={{ maxWidth: "1040px", margin: "0 auto", padding: "1.25rem 1.25rem 0" }}>
+        <div className="flex items-center justify-between" style={{ maxWidth: "90rem", margin: "0 auto", padding: "1.25rem 1.25rem 0" }}>
           <Link href="/leveranciers" className="inline-flex items-center gap-1.5 text-sm" style={{ color: "var(--muted)" }}>
             <ArrowLeft className="w-4 h-4" /> Alle leveranciers
           </Link>
@@ -207,7 +207,7 @@ export default function VendorProfile({ initialVendor }: { initialVendor: Vendor
 
         {/* Photos: cover left + gallery right */}
         {(coverUrl || photoUrls.length > 0) ? (
-          <div style={{ maxWidth: "1040px", margin: "1.25rem auto 0", padding: "0 1.25rem" }}>
+          <div style={{ maxWidth: "90rem", margin: "1.25rem auto 0", padding: "0 1.25rem" }}>
             <div style={{ display: "grid", gridTemplateColumns: photoUrls.length > 0 ? "1fr 1fr" : "1fr", gap: "4px", borderRadius: "var(--radius-lg)", overflow: "hidden", height: "380px" }}>
               {/* Cover / hoofdfoto */}
               <div style={{ position: "relative", height: "100%" }}>
@@ -239,7 +239,7 @@ export default function VendorProfile({ initialVendor }: { initialVendor: Vendor
             </div>
           </div>
         ) : (
-          <div style={{ maxWidth: "1040px", margin: "1.25rem auto 0", padding: "0 1.25rem" }}>
+          <div style={{ maxWidth: "90rem", margin: "1.25rem auto 0", padding: "0 1.25rem" }}>
             <div style={{ height: "220px", borderRadius: "var(--radius-lg)", background: "var(--sand)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Image src="/images/logo.svg" alt="" width={56} height={56} style={{ opacity: 0.5 }} />
             </div>
@@ -247,7 +247,7 @@ export default function VendorProfile({ initialVendor }: { initialVendor: Vendor
         )}
 
         {/* Vendor header info */}
-        <div style={{ maxWidth: "1040px", margin: "0 auto", padding: "1.5rem 1.25rem 2rem" }}>
+        <div style={{ maxWidth: "90rem", margin: "0 auto", padding: "1.5rem 1.25rem 2rem" }}>
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
               {vendor.isPremium && (
@@ -275,7 +275,7 @@ export default function VendorProfile({ initialVendor }: { initialVendor: Vendor
       </div>
 
       {/* ── Content ──────────────────────────────────── */}
-      <div style={{ maxWidth: "1040px", margin: "0 auto", padding: "0 1.25rem 4rem" }}>
+      <div style={{ maxWidth: "90rem", margin: "0 auto", padding: "0 1.25rem 4rem" }}>
         <div className="flex flex-col lg:flex-row gap-10">
 
           {/* Main */}

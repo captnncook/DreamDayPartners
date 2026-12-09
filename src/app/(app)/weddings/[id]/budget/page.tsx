@@ -229,7 +229,7 @@ export default function BudgetPage() {
     }
   }
 
-  if (loading) return <div className="px-4 py-6 md:p-8 max-w-5xl mx-auto"><div className="grid grid-cols-4 gap-4 mb-6">{Array.from({length:4}).map((_,i)=><SkeletonCard key={i} rows={3}/>)}</div><div className="space-y-3">{Array.from({length:4}).map((_,i)=><SkeletonBlock key={i} style={{height:"3rem"}}/>)}</div></div>;
+  if (loading) return <div className="ddp-workspace px-4 py-6 md:p-8 max-w-5xl mx-auto"><div className="grid grid-cols-4 gap-4 mb-6">{Array.from({length:4}).map((_,i)=><SkeletonCard key={i} rows={3}/>)}</div><div className="space-y-3">{Array.from({length:4}).map((_,i)=><SkeletonBlock key={i} style={{height:"3rem"}}/>)}</div></div>;
   if (!budget) return <div className="p-8">{tb.notFound}</div>;
 
   const visibleItems = budget.items.filter(item => !removal.hidden.has(item.id));
@@ -253,7 +253,7 @@ export default function BudgetPage() {
   const estimatedOverBudget = totalBudget > 0 && totalEstimated > totalBudget;
 
   return (
-    <div className="px-4 py-6 md:p-8 max-w-5xl mx-auto">
+    <div className="ddp-workspace px-4 py-6 md:p-8 max-w-5xl mx-auto">
       <div className="mb-6">
         <Link href={`/weddings/${id}`} className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>{tb.back}</Link>
         <div className="flex items-center justify-between mt-4 flex-wrap gap-3">

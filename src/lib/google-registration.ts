@@ -13,10 +13,10 @@ function encryptionKey() {
   return secret ? createHash("sha256").update("dreamday-google-registration:").update(secret).digest() : null;
 }
 
-export async function beginGoogleRegistration(identity: { subject: string; email: string; name: string }) {
+export async function beginGoogleRegistration(identity: { subject: string; email: string; name: string; picture?: string | null }) {
   const key = encryptionKey();
   if (!key) throw new Error("Missing Google configuration");
-  const token = await new EncryptJWT({ email: identity.email, name: identity.name.slice(0, 160) })
+  const token = await new EncryptJWT({ email: identity.email, picture: identity.picture ?? null, name: identity.name.slice(0, 160) })
     .setProtectedHeader({ alg: "dir", enc: "A256GCM" })
     .setSubject(identity.subject)
     .setAudience(audience)
@@ -36,7 +36,7 @@ export async function getGoogleRegistration() {
       requiredClaims: ["sub", "exp", "email", "name"],
     });
     if (typeof payload.sub !== "string" || typeof payload.email !== "string" || typeof payload.name !== "string") return null;
-    return { subject: payload.sub, email: payload.email, name: payload.name };
+    return { subject: payload.sub, email: payload.email, name: payload.name, picture: typeof payload.picture === "string" ? payload.picture : null };
   } catch {
     return null;
   }

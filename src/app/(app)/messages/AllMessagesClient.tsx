@@ -22,7 +22,7 @@ export default function AllMessagesClient({ threads }: { threads: Thread[] }) {
   const THREAD_LABELS: Record<string, string> = { internal: tm.typeInternal, couple: tm.typeCouple, vendor: tm.typeVendor };
 
   return (
-    <div className="p-8 max-w-3xl mx-auto">
+    <div className="ddp-workspace p-8 max-w-3xl mx-auto">
       <div className="mb-8">
         <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{tm.allMessagesTitle}</h1>
         <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>{threads.length} {threads.length !== 1 ? tm.conversationPlural : tm.conversationSingular}</p>

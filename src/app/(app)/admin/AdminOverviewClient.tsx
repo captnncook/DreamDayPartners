@@ -66,7 +66,7 @@ export default function AdminOverviewClient({
   }
 
   return (
-    <div className="p-8 max-w-6xl mx-auto">
+    <div className="ddp-workspace p-8 max-w-6xl mx-auto">
       <div className="flex items-end justify-between mb-8 flex-wrap gap-3">
         <h1 className="ddp-display" style={{ letterSpacing: "-0.01em", color: "var(--foreground)" }}>{ta.pageTitle}</h1>
         <div className="flex gap-6">

@@ -29,7 +29,7 @@ export default function VendorBookingClient({ weddingId, weddingTitle, weddingDa
   const { t } = useLang();
 
   return (
-    <div style={{ maxWidth: "800px", margin: "0 auto", padding: "1.5rem 1rem" }}>
+    <div className="ddp-workspace" style={{ maxWidth: "800px", margin: "0 auto", padding: "1.5rem 1rem" }}>
       {/* Back navigation */}
       <div style={{ marginBottom: "var(--space-7)" }}>
         <Link

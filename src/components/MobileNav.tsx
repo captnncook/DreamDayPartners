@@ -10,6 +10,7 @@ import {
   LogOut, X, Globe, MessageCircle, Home, CalendarClock, Users, CheckSquare,
   MoreHorizontal, User as UserIcon, Inbox, CalendarRange, ShieldCheck,
 } from "lucide-react";
+import { groupNavigation } from "@/lib/navigation-groups";
 import { useLang } from "./LangProvider";
 import { useUnreadDmCount, formatUnreadBadge } from "@/lib/useUnreadDmCount";
 
@@ -60,7 +61,7 @@ export default function MobileNav({ user, taskWeddingId }: { user: SessionUser; 
   const taskHref = weddingId && !["new", "wizard"].includes(weddingId) ? `/weddings/${weddingId}/tasks` : undefined;
   const guestsHref = taskHref && user.role !== "vendor" ? taskHref.replace(/tasks$/, "guests") : "/guests";
   const router = useRouter();
-  const { t, toggle } = useLang();
+  const { t, toggle, lang } = useLang();
   const n = t.nav;
   const unreadCount = useUnreadDmCount();
 
@@ -264,7 +265,7 @@ export default function MobileNav({ user, taskWeddingId }: { user: SessionUser; 
                   flexShrink: 0,
                 }}
               >
-                {initials}
+                {user.avatar ? <img src={user.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : initials}
               </div>
               <div>
                 <div
@@ -287,7 +288,7 @@ export default function MobileNav({ user, taskWeddingId }: { user: SessionUser; 
           {/* Nav items */}
           <nav style={{ flex: 1, padding: "8px 16px", overflowY: "auto" }}>
             <div style={{ overflow: "hidden" }}>
-              {visibleItems.map((item) => {
+              {groupNavigation(visibleItems, lang === "en").map(([group, items]) => <section key={group} aria-label={group}><h2 className="ddp-nav-group">{group}</h2>{items.map((item) => {
                 const active = pathname === item.href || pathname.startsWith(item.href + "/");
                 return (
                   <Link
@@ -301,7 +302,7 @@ export default function MobileNav({ user, taskWeddingId }: { user: SessionUser; 
                     <span style={{ flex: 1, fontSize: "15px" }}>{item.label}</span>
                   </Link>
                 );
-              })}
+              })}</section>)}
             </div>
           </nav>
 
