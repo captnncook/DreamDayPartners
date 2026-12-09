@@ -17,6 +17,7 @@ async function PATCHHandler(req: NextRequest, { params }: Params) {
   if (!(await prisma.deliverable.findFirst({ where: scope, select: { id: true } }))) return NextResponse.json({ error: "Niet gevonden" }, { status: 404 });
 
   const body = await req.json();
+  if (body.status !== undefined && !["pending", "submitted", "approved", "rejected"].includes(body.status)) return NextResponse.json({ error: "Ongeldige status" }, { status: 400 });
   if (user.role === "vendor" && (body.status === "approved" || body.status === "rejected" ||
       body.approvalRequired !== undefined || body.dueDate !== undefined || body.label !== undefined)) {
     return NextResponse.json({ error: "Geen toegang" }, { status: 403 });

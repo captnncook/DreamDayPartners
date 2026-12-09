@@ -91,3 +91,21 @@ Eerstvolgende actie is de herstelknop en drukfeedback op het draaiboekitem in de
 Via lokale HTTPS zijn in het iPhone 13-profiel twee taken met gesimuleerde API-antwoorden verwijderd. Met een tik op Ongedaan maken kwam de eerste taak terug. Alleen voor de tweede taak volgde na de hersteltermijn een verwijderverzoek. Bij een tijdelijk draaiboekitem in de lokale testdatabase is met ingedrukte pointer schaal 0,96 gemeten. Verwijderen en herstellen via de aanraakbediening bracht de rij met dezelfde database-ID terug. Het testitem is daarna opgeruimd. git diff --check slaagde.
 
 Eerstvolgende actie is deze bediening in Safari op een fysieke iPhone verifiëren, inclusief ingedrukt houden met een vinger en de bereikbaarheid van de herstelknop boven de onderste Safari-werkbalk. Daarvoor is een gekoppeld toestel of een toegankelijke echte-apparaatsessie nodig.
+
+## 16. Tekst tijdens vensterbeweging
+
+Het paneel gebruikte verschillende schaalfactoren voor breedte en hoogte. Daardoor werden de letters tijdens de overgang uitgerekt. De centrale beweging gebruikt nu verplaatsing en een groeiend zichtbaar gebied. Ook popovers en suggesties openen met tekst op eindgrootte. De bestaande aanraakfeedback blijft beschikbaar. git diff --check uitgevoerd. Volgende actie is evenementbeheer en afspraaklinks aansluiten, gevolgd door de browsertest.
+
+## 17. Evenementen en afspraaklinks aangesloten
+
+Het bestaande adminformulier is hergebruikt. Een leverancier kan via het profiel evenementen publiceren, is automatisch deelnemer en kan de eigen evenementen bewerken. De server bepaalt het eigenaarschap. Bij bewerken blijven andere deelnemers behouden. Het profiel heeft een optioneel veld voor een externe HTTPS-afspraaklink. Prisma Client is opnieuw gegenereerd. Volgende actie is de leveranciersconfiguraties doorlopen en de nieuwe routes testen.
+
+## 18. Leveranciersfuncties en toegangsrechten gecontroleerd
+
+In Chromium zijn alle 26 leveranciersconfiguraties geopend als leverancier en bruidspaar. Per categorie is een intakeveld opgeslagen en met de andere rol opnieuw opgehaald. Bestanden zijn nu bereikbaar voor ieder type. Opleveringen ondersteunen indienen door de leverancier en goedkeuren door het bruidspaar. Beide rollen en de geweigerde leveranciersgoedkeuring zijn getest. Evenementen aanmaken en bewerken als admin en leverancier, afscherming van andermans evenement, deelnemersbehoud en afspraaklinkvalidatie zijn getest in de lokale productiebuild. De venstertekst hield bij openen en sluiten dezelfde breedte op 390, 768 en 1440 px, met terugkeer van toetsenbordfocus. Volgende actie is de specialistische modules en de bestaande categorie ceremoniemeester nalopen.
+
+## 19. Specialistische dashboards en overdracht
+
+Alle 26 configuraties en de bestaande categorie ceremoniemeester zijn met beide rollen geopend. De 199 geconfigureerde intake- en logistiekvelden over deze scenario’s zijn geschreven en teruggelezen. De ceremoniemeester krijgt de planningsconfiguratie en de ingeklapte leveranciersweergave krijgt het leverancier-ID en de verplichte intakevelden mee. In Chromium zijn een openingsdans, een galerij- en filmtoelichting, locatieruimte, noodcontact en chauffeur via de interface opgeslagen en bij het paar gecontroleerd. De profielknop verwees bij beide agendaproviders naar de ingevoerde URL. Productiebuild, TypeScript en git diff --check slaagden. De waarde per specialisme en de dekking staan in docs/leverancierscontrole.md.
+
+Eerstvolgende praktische actie vóór vrijgave is een proefbruiloft doorlopen met Sierlust en een bruidspaar, inclusief daadwerkelijke externe afspraak, bestandsopslag, mailontvangst en bediening op een fysieke telefoon.

@@ -219,12 +219,14 @@ model WeddingTeamMember {
 
 model Vendor {
   id            String   @id @default(uuid())
+  organizedEvents WeddingEvent[]
   eventAppearances WeddingEventVendor[]
   name          String
   category      String
   contactPerson String?
   email         String?
   phone         String?
+  bookingUrl    String?
   website       String?
   reviewLinkUrl String? // externe reviewlink (bijv. Google) — alleen zichtbaar als ingevuld
   notes         String?
@@ -316,7 +318,11 @@ model WeddingEvent {
   endsOn      DateTime @db.Date
   location    String
   description String?
+  organizerVendorId String?
+  organizer Vendor? @relation(fields: [organizerVendorId], references: [id], onDelete: SetNull)
   exhibits    WeddingEventVendor[]
+
+  @@index([organizerVendorId])
 
   @@index([startsOn])
   @@map("wedding_events")

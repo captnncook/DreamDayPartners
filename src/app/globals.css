@@ -961,8 +961,8 @@ a.ddp-btn-primary:hover { background: var(--primary-light); }
 }
 
 @keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to   { opacity: 1; transform: scale(1); }
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .animate-fade-in-up { animation: fadeInUp 250ms var(--ease-out) both; }
@@ -1333,7 +1333,7 @@ svg.lucide { stroke-width: 1.5; }
   opacity: 0;
   pointer-events: none;
   transform-origin: var(--popover-origin, top right);
-  transform: translateY(-4px) scale(0.94);
+  transform: translateY(-4px);
   transition:
     transform var(--spatial-duration) var(--spatial-ease),
     opacity var(--spatial-duration) var(--spatial-ease),
@@ -1349,7 +1349,7 @@ svg.lucide { stroke-width: 1.5; }
 }
 
 @keyframes anchored-open {
-  from { opacity: 0; scale: 0.96; }
+  from { opacity: 0; transform: translateY(-4px); }
 }
 .ddp-suggest-panel {
   transform-origin: top center;

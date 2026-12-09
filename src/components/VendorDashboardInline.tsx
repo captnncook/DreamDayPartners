@@ -21,6 +21,7 @@ export default function VendorDashboardInline({ weddingId, wvId, vendorName, ven
     guests: Parameters<typeof DashboardEngine>[0]["guests"];
     totalGuests: number;
     guestSummary: Parameters<typeof DashboardEngine>[0]["guestSummary"];
+    vendorId: string;
     vendorIsPremium: boolean;
     vendorDisabledModules: string[];
     vendorExtraModules: string[];
@@ -42,6 +43,7 @@ export default function VendorDashboardInline({ weddingId, wvId, vendorName, ven
             finalDue: b.finalDue ?? null,
             finalPaid: b.finalPaid ?? false,
             contractUrl: b.contractUrl ?? null,
+            requiredIntakeKeys: b.requiredIntakeKeys ?? [],
             intakeData: b.intakeData ?? null,
           },
           documents: b.documents ?? [],
@@ -50,6 +52,7 @@ export default function VendorDashboardInline({ weddingId, wvId, vendorName, ven
           guests: json.guests ?? [],
           totalGuests: json.totalGuests ?? 0,
           guestSummary: json.guestSummary ?? null,
+          vendorId: b.vendorId,
           vendorIsPremium: b.vendor?.isPremium ?? false,
           vendorDisabledModules: b.vendor?.disabledModules ?? [],
           vendorExtraModules: b.vendor?.extraModules ?? [],
@@ -76,6 +79,7 @@ export default function VendorDashboardInline({ weddingId, wvId, vendorName, ven
           <DashboardEngine
             weddingId={weddingId}
             wvId={wvId}
+            vendorId={data.vendorId}
             vendorType={vendorCategory}
             vendorName={vendorName}
             initialBooking={data.booking}

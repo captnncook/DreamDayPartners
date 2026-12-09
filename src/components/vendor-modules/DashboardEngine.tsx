@@ -27,6 +27,7 @@ import VendorAccessTimes from "./VendorAccessTimes";
 import DayOfContact from "./DayOfContact";
 import RittenPlanner from "./RittenPlanner";
 import ChauffeurInfo from "./ChauffeurInfo";
+import DeliverablesTracker from "./DeliverablesTracker";
 import PortieCalculator from "./PortieCalculator";
 import VenueInfo, { type VenueInfoData } from "./VenueInfo";
 
@@ -105,7 +106,7 @@ export default function DashboardEngine({
   const hasIntake = (config.intakeFields?.length ?? 0) > 0;
   const hasLogistics = (config.logisticsFields?.length ?? 0) > 0 && !disabled.includes("logisticsPanel");
   const hasTimeline = !isVendor;
-  const showFileVault = !modules.includes("documentUpload") && (config.modules ?? []).includes("fileVault");
+
 
   const patchBooking = useCallback(async (patch: Record<string, unknown>) => {
     const res = await fetch(`/api/weddings/${weddingId}/vendors/${wvId}`, {
@@ -226,9 +227,11 @@ export default function DashboardEngine({
         />
       )}
 
-      {(modules.includes("documentUpload") || showFileVault) && (
-        <FileVault documents={documents} weddingId={weddingId} wvId={wvId} userId={userId} isPlanner={isPlanner} isVendor={isVendor} isCouple={userRole === "couple"} />
+      {modules.includes("deliverablesTracker") && (
+        <DeliverablesTracker key={wvId} weddingId={weddingId} wvId={wvId} configs={config.deliverables} isPlanner={isPlanner} isVendor={isVendor} isCouple={userRole === "couple"} />
       )}
+
+      <FileVault documents={documents} weddingId={weddingId} wvId={wvId} userId={userId} isPlanner={isPlanner} isVendor={isVendor} isCouple={userRole === "couple"} />
 
       {hasTimeline && (
         <TimelinePlanner
