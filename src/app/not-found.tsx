@@ -18,7 +18,7 @@ export default function NotFound() {
       <Link href="/" style={{ display: "inline-flex", alignItems: "center", gap: "var(--space-3)", marginBottom: "var(--space-10)", textDecoration: "none" }}>
         <Image src="/images/logo.svg" alt="DreamDay Platform" width={28} height={28} />
         <span style={{ fontWeight: 700, fontSize: "0.9rem", letterSpacing: "-0.02em", color: "var(--ink-text)" }}>
-          DreamDay<span className="ddp-display" style={{ color: "var(--gold-deep)" }}> Platform</span>
+          DreamDay<span className="ddp-display ddp-brand-platform"> Platform</span>
         </span>
       </Link>
 

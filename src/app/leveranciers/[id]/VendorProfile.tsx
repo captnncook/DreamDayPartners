@@ -200,7 +200,7 @@ export default function VendorProfile({ initialVendor }: { initialVendor: Vendor
           <Link href="/" className="inline-flex items-center gap-1.5 text-sm" style={{ color: "var(--muted)", textDecoration: "none" }}>
             <Image src="/images/logo.svg" alt="" width={22} height={22} />
             <span style={{ fontWeight: 700, fontSize: "0.9rem", letterSpacing: "-0.02em", color: "var(--foreground)" }}>
-              DreamDay<span className="ddp-display" style={{ color: "var(--gold-deep)" }}> Platform</span>
+              DreamDay<span className="ddp-display ddp-brand-platform"> Platform</span>
             </span>
           </Link>
         </div>

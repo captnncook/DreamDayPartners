@@ -1,3 +1,4 @@
+import BrandText from "@/components/BrandText";
 import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -35,7 +36,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         block.startsWith("## ") ? (
           <h2 key={i}>{block.slice(3)}</h2>
         ) : (
-          <p key={i}>{block}</p>
+          <p key={i}><BrandText>{block}</BrandText></p>
         )
       )}
 

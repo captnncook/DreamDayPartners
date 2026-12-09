@@ -5,7 +5,7 @@ import SegmentedControl from "@/components/SegmentedControl";
 
 import SearchField from "@/components/SearchField";
 
-import { useState, useEffect, useCallback, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, useCallback, lazy, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -149,7 +149,20 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
     return () => controller.abort();
   }, [view, category, debouncedSearch, event]);
 
+  const resultsHeading = useRef<HTMLHeadingElement>(null);
+  const revealResults = useRef(false);
+  useEffect(() => {
+    if (!revealResults.current || !resultsHeading.current) return;
+    revealResults.current = false;
+    resultsHeading.current.focus({ preventScroll: true });
+    resultsHeading.current.scrollIntoView({
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      block: "start",
+    });
+  }, [category]);
+
   function chooseCategory(next: typeof category) {
+    revealResults.current = Boolean(next);
     setLoading(Boolean(next || event));
     setCategory(next);
     setPage(1);
@@ -181,7 +194,7 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
             <Link href="/" className="inline-flex items-center gap-2" style={{ minWidth: 0 }}>
               <Image src="/images/logo.svg" alt="" width={24} height={24} style={{ flexShrink: 0 }} />
               <span style={{ fontWeight: 700, fontSize: "0.9rem", letterSpacing: "-0.02em", color: "var(--ink-text)", whiteSpace: "nowrap" }}>
-                DreamDay<span style={{ color: "var(--gold-deep)" }}> Platform</span>
+                DreamDay<span className="ddp-brand-platform"> Platform</span>
               </span>
             </Link>
             <div className="flex items-center gap-3 flex-shrink-0">
@@ -231,8 +244,8 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
           </select>
         </label></>}
         <h2 className="ddp-display mb-4 text-xl">{lang === "en" ? "Choose a vendor type" : "Kies een leverancierssoort"}</h2>
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {CATEGORY_GROUPS.map(group => <section key={group.nl}><h3 className="mb-2 text-sm">{lang === "en" ? group.en : group.nl}</h3><div className="flex flex-wrap gap-2">
+        <div className="ddp-catalog-groups">
+          {CATEGORY_GROUPS.map(group => <section key={group.nl}><h3>{lang === "en" ? group.en : group.nl}</h3><div className="ddp-catalog-choices">
           {CATEGORIES.filter(c => group.types.includes(c.value)).map(c => (
             <Link key={c.value} prefetch={false} aria-current={category === c.value ? "page" : undefined}
               href={{ pathname: "/leveranciers", query: { ...(event && { evenement: event }), ...(category !== c.value && { category: c.value }) } }}
@@ -245,7 +258,7 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
                 window.history.replaceState(null, "", url);
                 chooseCategory(next);
               }}
-              className={category === c.value ? "ddp-btn-primary" : "ddp-btn-secondary"}>
+              className="ddp-catalog-choice">
               {c.label}
             </Link>
           ))}</div></section>)}
@@ -255,6 +268,9 @@ export default function Catalog({ initialResults, initialCategory, initialEvent 
       {/* ── Results ──────────────────────────────────── */}
       {(category || event) && <div className="mx-auto max-w-[1440px] px-5 pb-16 pt-7">
 
+          <h2 tabIndex={-1} ref={resultsHeading} className="ddp-catalog-result-title">
+            {category ? CATEGORY_MAP[category] : lang === "en" ? "Vendors" : "Leveranciers"}
+          </h2>
           {/* Search bar */}
           <div className="flex gap-3 mb-5 flex-wrap items-center">
             <SearchField value={search} onChange={setSearch} placeholder={vc.searchPlaceholder} className="w-full max-w-md" />

@@ -299,7 +299,7 @@ export default function MobileNav({ user, taskWeddingId }: { user: SessionUser; 
                     className={`ddp-nav-item${active ? " active" : ""}`}
                     style={{ padding: "12px 14px", marginBottom: "2px" }}
                   >
-                    <span style={{ flex: 1, fontSize: "15px" }}>{item.label}</span>
+                    <span style={{ flex: 1 }}>{item.label}</span>
                   </Link>
                 );
               })}</section>)}

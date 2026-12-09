@@ -120,3 +120,12 @@ Het evenementformulier gebruikt de gedeelde DreamDay-datumkiezer. De foto wordt 
 De productiebuild, TypeScript en git diff --check slaagden. Chromium heeft een evenementfoto en profielfoto opgeslagen en opnieuw geladen. De evenementfoto werd verkleind tot 1440 px, een andere leverancier kon die niet vervangen en een anonieme bezoeker kon de persoonlijke foto niet ophalen. De evenementkalender opende via de DreamDay-kalenderknop. Verbergen en herstellen van een soort op de Dream Team-pagina werkte. De homepage opende het bruidsformulier ook met oude voortgang van een leverancier. Taken is gemeten bij viewportbreedtes van 390, 768, 1280 en 1600 px. Dashboard, Dream Team, catalogus en instellingen zijn aanvullend op overflow gecontroleerd. De desktopscreenshot toont de groepen en inhoud over de beschikbare breedte.
 
 Eerstvolgende praktische actie is met een echt Google-testaccount verifiëren welke profielfoto de provider terugstuurt en op een fysieke telefoon een foto kiezen uit de fotobibliotheek.
+
+## 23. Gedeelde fotoupload
+Profiel en evenement gebruiken de bestaande DreamDay-sleepzone met een grens van 8 MB en gemeten uploadvoortgang. Een evenementfoto wordt samen met het formulier verzonden. Git diff --check slaagde. Volgende stap is catalogusnavigatie en merktypografie.
+
+## 24. Catalogus, navigatie en merknaam
+De soortkeuze gebruikt gegroepeerde tekstrijen. Een categoriekeuze verplaatst focus en scroll naar de resultaten, met respect voor verminderde beweging. De zijbalk heeft kleinere labels en een apart kleuraccent voor groepskoppen. Het woord Platform in het woordmerk gebruikt de centrale goudkleur. Git diff --check slaagde. Volgende stap is de productiebuild en browsercontrole.
+
+## 25. Uploads, catalogus en merkweergave gecontroleerd
+De lokale Chromium-test heeft een profielfoto en evenementfoto via slepen toegevoegd, de publicatie gecontroleerd en de voltooiingsstatus in beide uploadvelden teruggevonden. Op 390 en 1440 px kwam de resultaatkop na de categoriekeuze in beeld en kreeg deze toetsenbordfocus. De berekende goudkleur van Platform was gelijk op de homepage, login, registratie, instellingen en privacy. De gedeelde mailkop, mailvoet en draaiboek-pdf gebruiken dezelfde goudtint. TypeScript en git diff --check slaagden. Eerstvolgende praktijkcontrole is bestanden kiezen en slepen op een fysieke telefoon of tablet.

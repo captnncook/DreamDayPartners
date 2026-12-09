@@ -389,7 +389,7 @@ function AanmeldenForm({ google }: { google: GoogleSignup | null }) {
         <Link href="/" className="inline-flex items-center gap-2">
           <Image src="/images/logo.svg" alt="DreamDay Platform" width={28} height={28} />
           <span className="ddp-display" style={{ fontWeight: 700, fontSize: "0.95rem", letterSpacing: "-0.02em", color: "var(--foreground)" }}>
-            DreamDay<span style={{ color: "var(--primary)" }}> Platform</span>
+            DreamDay<span className="ddp-brand-platform"> Platform</span>
           </span>
         </Link>
         <button onClick={toggle} style={{ color: "var(--muted)", fontSize: "var(--text-base)", fontWeight: 600, background: "none", border: "none", cursor: "pointer" }}>

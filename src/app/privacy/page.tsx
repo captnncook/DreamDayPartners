@@ -1,3 +1,4 @@
+import BrandText from "@/components/BrandText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import PublicPageShell from "@/components/PublicPageShell";
@@ -17,8 +18,8 @@ export default function PrivacyPage() {
 
       <h2>1. Wie zijn wij</h2>
       <p>
-        DreamDay Platform is een online planningsomgeving voor bruidsparen, weddingplanners en leveranciers in de
-        bruiloftsbranche. DreamDay Platform is de verwerkingsverantwoordelijke voor de persoonsgegevens die je via de
+        <BrandText /> is een online planningsomgeving voor bruidsparen, weddingplanners en leveranciers in de
+        bruiloftsbranche. <BrandText /> is de verwerkingsverantwoordelijke voor de persoonsgegevens die je via de
         website en de app met ons deelt. Vragen over dit beleid kun je stellen via het contactformulier op de website of
         per e-mail aan het adres dat in je account vermeld staat als supportadres.
       </p>

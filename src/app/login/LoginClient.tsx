@@ -52,7 +52,7 @@ export default function LoginClient({ requireAdminLogin, requireGoogleLink, goog
       <Link href="/" className="fixed top-4 left-5 md:left-10 inline-flex items-center gap-2 z-20" style={{ textDecoration: "none" }}>
         <Image src="/images/logo.svg" alt="DreamDay Platform" width={26} height={26} />
         <span style={{ fontWeight: 700, fontSize: "0.9rem", letterSpacing: "-0.02em", color: "var(--ink-text)" }}>
-          DreamDay<span className="ddp-display" style={{ color: "var(--gold-deep)" }}> Platform</span>
+          DreamDay<span className="ddp-display ddp-brand-platform"> Platform</span>
         </span>
       </Link>
 

@@ -69,12 +69,13 @@ function UploadLabel({ state }: { state: UploadState }) {
   return <><Check size={18} aria-hidden="true" /><span>{total === 1 ? "Geüpload" : `${total}/${total} geüpload`}</span></>;
 }
 
-export default function UploadZone({ onFiles, accept, label, disabled, multiple = true, selection = [], state, processing, complete }: {
+export default function UploadZone({ onFiles, accept, label, disabled, multiple = true, maxMB = 50, selection = [], state, processing, complete }: {
   onFiles: (files: File[]) => void;
   accept: string;
   label: string;
   disabled?: boolean;
   multiple?: boolean;
+  maxMB?: number;
   selection?: File[];
   state?: UploadState;
   processing?: boolean;
@@ -93,8 +94,8 @@ export default function UploadZone({ onFiles, accept, label, disabled, multiple 
   });
   function select(files: File[]) {
     if (busy || !files.length) return;
-    if ((!multiple && files.length > 1) || files.length > 30 || files.some(file => !matches(file) || !file.size || file.size > 50 * 1024 * 1024)) {
-      setError(multiple ? "Kies maximaal 30 ondersteunde bestanden van maximaal 50 MB per bestand." : "Kies één ondersteund bestand van maximaal 50 MB.");
+    if ((!multiple && files.length > 1) || files.length > 30 || files.some(file => !matches(file) || !file.size || file.size > maxMB * 1024 * 1024)) {
+      setError(multiple ? `Kies maximaal 30 ondersteunde bestanden van maximaal ${maxMB} MB per bestand.` : `Kies één ondersteund bestand van maximaal ${maxMB} MB.`);
       return;
     }
     setError("");

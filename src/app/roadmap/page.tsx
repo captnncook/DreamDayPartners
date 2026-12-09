@@ -1,3 +1,4 @@
+import BrandText from "@/components/BrandText";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -16,7 +17,7 @@ export default function RoadmapPage() {
           <Link href="/" className="inline-flex items-center gap-2">
             <Image src="/images/logo.svg" alt="DreamDay Platform" width={28} height={28} />
             <span className="ddp-display" style={{ fontWeight: 700, fontSize: "0.95rem", letterSpacing: "-0.02em", color: "var(--foreground)" }}>
-              DreamDay<span style={{ color: "var(--primary)" }}> Platform</span>
+              DreamDay<span className="ddp-brand-platform"> Platform</span>
             </span>
           </Link>
           <Link href="/login" className="text-sm" style={{ color: "var(--gold-deep)", fontWeight: 600 }}>
@@ -42,7 +43,7 @@ export default function RoadmapPage() {
         <div className="flex flex-col md:flex-row items-center justify-between gap-5" style={{ maxWidth: "1040px", margin: "0 auto" }}>
           <div className="flex items-center gap-2">
             <Image src="/images/logo.svg" alt="DreamDay Platform" width={24} height={24} />
-            <span style={{ fontWeight: 600, fontSize: "var(--text-md)", color: "var(--muted)" }}>DreamDay Platform</span>
+            <span style={{ fontWeight: 600, fontSize: "var(--text-md)", color: "var(--muted)" }}><BrandText /></span>
           </div>
           <div className="flex flex-wrap justify-center gap-5">
             {[
@@ -55,7 +56,7 @@ export default function RoadmapPage() {
               <Link key={l.href} href={l.href} style={{ fontSize: "var(--text-base)", color: "var(--muted)", textDecoration: "none" }}>{l.label}</Link>
             ))}
           </div>
-          <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>© 2026 DreamDay Platform</p>
+          <p style={{ fontSize: "var(--text-sm)", color: "var(--muted)" }}>© 2026 <BrandText /></p>
         </div>
       </footer>
     </div>

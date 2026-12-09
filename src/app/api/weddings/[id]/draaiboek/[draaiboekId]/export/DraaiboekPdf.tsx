@@ -233,7 +233,7 @@ export function DraaiboekPdf({
         </View>
 
         <View style={styles.footer} fixed>
-          <Text>Gegenereerd door DreamDay Platform</Text>
+          <Text>Gegenereerd door DreamDay <Text style={{ color: "#765927" }}>Platform</Text></Text>
           <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
         </View>
       </Page>

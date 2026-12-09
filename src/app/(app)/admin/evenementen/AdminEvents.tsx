@@ -3,6 +3,7 @@
 import { useDraftUndo } from "@/components/DraftUndo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import UploadZone, { uploadForm, useFileUpload } from "@/components/UploadZone";
 import DatePicker from "@/components/DatePicker";
 import { useState } from "react";
 import { EVENT_KINDS, eventDates } from "@/lib/event-labels";
@@ -14,6 +15,7 @@ const empty: EventForm = { title: "", kind: "beurs", startsOn: "", endsOn: "", l
 export default function AdminEvents({ events, vendors, vendorMode = false }: { events: (EventForm & { id: string })[]; vendors: Vendor[]; vendorMode?: boolean }) {
   const router = useRouter();
   const [form, setForm] = useState<EventForm | null>(null);
+  const upload = useFileUpload();
   const [photo, setPhoto] = useState<File | null>(null);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -34,6 +36,7 @@ export default function AdminEvents({ events, vendors, vendorMode = false }: { e
 
   function edit(next: EventForm) {
     undo.clear();
+    upload.reset();
     setPhoto(null);
     setForm(next);
     setQuery("");
@@ -49,12 +52,21 @@ export default function AdminEvents({ events, vendors, vendorMode = false }: { e
     try {
       const payload = new FormData();
       payload.set("event", JSON.stringify(form));
-      if (photo) payload.set("photo", photo);
-      const res = await fetch(vendorMode ? "/api/vendor/evenementen" : "/api/admin/evenementen", {
-        method: "POST", body: payload,
-      });
-      if (!res.ok) throw new Error((await res.json()).error ?? "Opslaan is mislukt.");
-      setForm(null);
+      const endpoint = vendorMode ? "/api/vendor/evenementen" : "/api/admin/evenementen";
+      if (photo) {
+        const saved = await upload.run([photo], (file, progress) => {
+          payload.set("photo", file);
+          return uploadForm<{ id: string }>(endpoint, payload, progress);
+        }, ([result]) => {
+          patch({ id: result.id });
+          setPhoto(null);
+        });
+        if (!saved) return;
+      } else {
+        const res = await fetch(endpoint, { method: "POST", body: payload });
+        if (!res.ok) throw new Error((await res.json()).error ?? "Opslaan is mislukt.");
+        setForm(null);
+      }
       setMessage("Evenement gepubliceerd.");
       router.refresh();
     } catch (issue) {
@@ -85,9 +97,11 @@ export default function AdminEvents({ events, vendors, vendorMode = false }: { e
             <div className="grid min-w-0 gap-1 text-sm"><span>Begindatum</span><DatePicker label="Begindatum" value={form.startsOn} onChange={value => patch({ startsOn: value })} /></div>
             <div className="grid min-w-0 gap-1 text-sm"><span>Einddatum (optioneel)</span><DatePicker label="Einddatum (optioneel)" value={form.endsOn} min={form.startsOn} onChange={value => patch({ endsOn: value })} /></div>
           </div>
-          <label className="grid min-w-0 gap-1 text-sm">Evenementfoto (optioneel)
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setPhoto(e.target.files?.[0] ?? null)} />
-          </label>
+          <div className="grid gap-2"><span className="text-sm">Evenementfoto (optioneel)</span>
+            <UploadZone multiple={false} maxMB={8} accept="image/jpeg,image/png,image/webp" label="Evenementfoto kiezen"
+              disabled={busy} selection={photo ? [photo] : []} state={upload.state && { ...upload.state, retryFiles: [] }}
+              onFiles={([file]) => { upload.reset(); setPhoto(file); }} />
+          </div>
           <label className="grid min-w-0 gap-1 text-sm">Locatie
             <input required maxLength={160} className="ddp-input" value={form.location} onChange={event => patch({ location: event.target.value })} />
           </label>
@@ -116,7 +130,7 @@ export default function AdminEvents({ events, vendors, vendorMode = false }: { e
           {error && <p className="text-sm text-danger" role="alert">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="submit" className="ddp-btn-primary">{busy ? "Bezig…" : "Publiceren"}</button>
-            <button type="button" className="ddp-btn-secondary" onClick={() => setForm(null)}>Annuleren</button>
+            <button type="button" className="ddp-btn-secondary" onClick={() => setForm(null)}>{message ? "Sluiten" : "Annuleren"}</button>
           </div>
         </fieldset>
       </form>}
