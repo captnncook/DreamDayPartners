@@ -4,9 +4,9 @@ import BrandText from "@/components/BrandText";
 import { SkeletonBlock } from "@/components/Skeleton";
 import { useUndoRemoval } from "@/components/UndoRemoval";
 
-import RollingValue from "@/components/RollingValue";
+import { TierSlider, startCheckout } from "@/components/PremiumUpgrade";
 
-import SegmentedControl from "@/components/SegmentedControl";
+
 
 import { useDreamDayDialog } from "@/components/DreamDayDialogs";
 import { useState, useEffect, useCallback } from "react";
@@ -19,7 +19,7 @@ import ShieldPhotoCropper from "@/components/ShieldPhotoCropper";
 import { useLang } from "@/components/LangProvider";
 import { getVendorProfileSection, type ProfileField } from "@/lib/vendorProfileSections";
 import {
-  WEDDING_TIERS, HOURS_SAVED_PER_WEDDING, tierMonthlyPriceEur, tierAnnualPriceEur,
+  WEDDING_TIERS,
   tierLabel, FREE_WEDDING_LIMIT, type WeddingTier,
 } from "@/lib/pricing";
 
@@ -73,94 +73,6 @@ type Vendor = {
   venueRooms?: VenueRoom[];
   profileDetails?: Record<string, unknown>;
 };
-
-function TierSlider({
-  selectedTierIndex, setSelectedTierIndex, billingInterval, setBillingInterval, actionLabel, onAction, disabled, busy, dark = false,
-}: {
-  selectedTierIndex: number;
-  setSelectedTierIndex: (i: number) => void;
-  billingInterval: "month" | "year";
-  setBillingInterval: (i: "month" | "year") => void;
-  actionLabel: string;
-  onAction: () => void;
-  disabled: boolean;
-  busy: boolean;
-  dark?: boolean;
-}) {
-  const { t, lang } = useLang();
-  const tv = t.vendorProfile;
-  const tier = WEDDING_TIERS[selectedTierIndex];
-  const monthly = tierMonthlyPriceEur(tier);
-  const price = billingInterval === "year" ? tierAnnualPriceEur(tier) : monthly;
-  // Altijd tonen als maandequivalent — ook bij jaarlijks — zodat het bedrag
-  // per bruiloft consistent klein blijft en het jaarvoordeel (2 maanden
-  // gratis) hier ook echt in doorwerkt.
-  const perWeddingPerMonth = (price / (billingInterval === "year" ? 12 : 1)) / tier;
-  const hoursPerMonth = HOURS_SAVED_PER_WEDDING * tier;
-
-  const textColor = dark ? "var(--ink-text)" : "var(--foreground)";
-  const mutedColor = dark ? "var(--ink-muted)" : "var(--muted)";
-  const mutedLightColor = dark ? "var(--ink-muted)" : "var(--muted-light)";
-
-  return (
-    <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-        <span style={{ fontSize: "var(--text-base)", fontWeight: 600, color: textColor }}>
-          {tv.tierUpTo.replace("{n}", String(tierLabel(tier)))}
-        </span>
-        <span className="ddp-display ddp-changing-number" style={{ fontSize: "var(--text-4xl)", fontWeight: 700, color: "var(--gold-deep)" }}>
-          <RollingValue text={`€${price}`} /><span style={{ fontSize: "var(--text-sm)", fontWeight: 500, color: mutedColor }}>/{billingInterval === "year" ? tv.perYear : tv.perMonth} {tv.exVat}</span>
-        </span>
-      </div>
-      <input
-        type="range"
-        disabled={busy}
-        aria-label={lang === "en" ? "Wedding capacity" : "Aantal bruiloften"}
-        aria-valuetext={tv.tierUpTo.replace("{n}", String(tierLabel(tier)))}
-        min={0}
-        max={WEDDING_TIERS.length - 1}
-        step={1}
-        value={selectedTierIndex}
-        onChange={(e) => setSelectedTierIndex(parseInt(e.target.value, 10))}
-        className="ddp-range ddp-plan-range"
-      />
-      <div className="flex justify-between" style={{ fontSize: "var(--text-xs)", color: mutedLightColor, marginBottom: "var(--space-5)" }}>
-        <span>10</span>
-        <span>100+</span>
-      </div>
-
-      <p style={{ fontSize: "var(--text-sm)", color: mutedColor, marginBottom: "var(--space-1)" }}>
-        {tv.perWeddingPerMonth.replace("{n}", perWeddingPerMonth.toFixed(2).replace(".", ","))}
-      </p>
-      <p style={{ fontSize: "var(--text-sm)", color: mutedColor, marginBottom: "var(--space-6)" }}>
-        {tv.hoursSavedIntro.replace("{hours}", String(HOURS_SAVED_PER_WEDDING)).replace("{n}", String(tierLabel(tier)))}{" "}
-        <strong style={{ color: textColor }}>{hoursPerMonth}+ {tv.hoursUnit}</strong>{" "}
-        {tv.hoursSavedOutro}
-      </p>
-
-      <div className="flex flex-wrap items-center gap-2.5" style={{ marginBottom: "var(--space-5)" }}>
-        <SegmentedControl value={billingInterval}>
-          {(["month", "year"] as const).map(interval => (
-            <button type="button" key={interval} disabled={busy} aria-pressed={billingInterval === interval}
-              onClick={() => setBillingInterval(interval)}>{interval === "month" ? tv.monthly : tv.yearly}</button>
-          ))}
-        </SegmentedControl>
-        <span style={{ fontSize: "var(--text-xs)", fontWeight: 600, color: "var(--gold-deep)" }}>{tv.yearlyBadge}</span>
-      </div>
-
-      <button
-        data-magnetic
-        onClick={onAction}
-        disabled={disabled}
-        className="ddp-btn-gold"
-        style={{ padding: "0.65rem 1.375rem", borderRadius: "var(--radius-full)", background: "var(--gold)", color: "var(--ink)", border: "none", cursor: disabled ? "not-allowed" : "pointer", fontSize: "var(--text-md)", fontWeight: 700, whiteSpace: "nowrap", opacity: disabled ? 0.6 : 1 }}
-      >
-        {busy && <span className="ddp-action-spinner" aria-hidden="true" />}
-        {actionLabel}
-      </button>
-    </div>
-  );
-}
 
 const ACCESSIBILITY_OPTIONS = ["Rolstoeltoegankelijk", "Gratis parkeerplaatsen", "Invalidentoilet", "Oplaadpunt elektrische auto's", "Valetparking", "Shuttleservice/P&R"];
 const VENUE_FACILITIES_OPTIONS = ["(Dak)terras", "Tuin", "Zwembad", "Omkleedruimte", "Bruidssuite", "Wellness", "Overdekte buitenlocatie", "Water aanwezig", "Koeling aanwezig"];
@@ -618,16 +530,9 @@ function VendorEditPage() {
   async function handleUpgrade(interval: "month" | "year", tier: WeddingTier) {
     setBillingLoading(true);
     try {
-      const res = await fetch("/api/billing/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ interval, tier }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (data.url) { window.location.href = data.url; return; }
-      setError(data.error ?? tv.billingConnectionError);
-    } catch {
-      setError(tv.billingConnectionError);
+      await startCheckout(interval, tier, tv.billingConnectionError);
+    } catch (issue) {
+      setError(issue instanceof Error ? issue.message : tv.billingConnectionError);
     }
     setBillingLoading(false);
   }

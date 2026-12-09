@@ -219,6 +219,7 @@ model WeddingTeamMember {
 }
 
 model Vendor {
+  attendanceRequests EventAttendanceRequest[]
   id            String   @id @default(uuid())
   organizedEvents WeddingEvent[]
   eventAppearances WeddingEventVendor[]
@@ -312,6 +313,8 @@ model Vendor {
 }
 
 model WeddingEvent {
+  attendanceRequests EventAttendanceRequest[]
+  ticketUrl String?
   displayPhoto EventPhoto?
   id          String   @id @default(uuid())
   title       String
@@ -328,6 +331,16 @@ model WeddingEvent {
 
   @@index([startsOn])
   @@map("wedding_events")
+}
+
+model EventAttendanceRequest {
+  eventId String
+  vendorId String
+  event WeddingEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, vendorId])
+  @@map("event_attendance_requests")
 }
 
 model WeddingEventVendor {

@@ -25,6 +25,7 @@ export function isWeddingTier(n: number): n is WeddingTier {
 // Uren die een leverancier naar schatting minimaal per bruiloft bespaart
 // dankzij automatische taken, intake-formulieren en agenda-koppeling.
 export const HOURS_SAVED_PER_WEDDING = 3;
+export const EXAMPLE_WEDDINGS_PER_MONTH = 5;
 
 export function tierMonthlyPriceEur(tier: WeddingTier): number {
   if (tier >= TIER_MAX) return PRICE_MAX_EUR;

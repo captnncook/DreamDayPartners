@@ -8,7 +8,7 @@ import DatePicker from "@/components/DatePicker";
 import { useState } from "react";
 import { EVENT_KINDS, eventDates } from "@/lib/event-labels";
 
-type EventForm = { id?: string; title: string; kind: string; startsOn: string; endsOn: string; location: string; description: string; vendorIds: string[] };
+type EventForm = { id?: string; title: string; kind: string; startsOn: string; endsOn: string; location: string; description: string; ticketUrl?: string | null; vendorIds: string[] };
 type Vendor = { id: string; name: string; city: string | null };
 const empty: EventForm = { title: "", kind: "beurs", startsOn: "", endsOn: "", location: "", description: "", vendorIds: [] };
 
@@ -105,8 +105,11 @@ export default function AdminEvents({ events, vendors, vendorMode = false }: { e
           <label className="grid min-w-0 gap-1 text-sm">Locatie
             <input required maxLength={160} className="ddp-input" value={form.location} onChange={event => patch({ location: event.target.value })} />
           </label>
-          <label className="grid min-w-0 gap-1 text-sm">Beschrijving
+          <label className="grid min-w-0 gap-1 text-sm">Programma en beschrijving
             <textarea rows={3} maxLength={4000} className="ddp-input" value={form.description} onChange={event => patch({ description: event.target.value })} />
+          </label>
+          <label className="grid min-w-0 gap-1 text-sm">Link voor tickets of aanmelden (optioneel)
+            <input type="url" maxLength={2048} placeholder="https://" className="ddp-input" value={form.ticketUrl ?? ""} onChange={event => patch({ ticketUrl: event.target.value })} />
           </label>
           {vendorMode ? <p className="text-sm text-muted">Je bedrijf staat als deelnemer op de evenementpagina en in het beursfilter van de catalogus.</p> : <section aria-label="Deelnemende leveranciers" className="space-y-2">
             <label className="grid min-w-0 gap-1 text-sm">Leveranciers zoeken

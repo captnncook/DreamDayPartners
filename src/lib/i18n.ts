@@ -89,12 +89,12 @@ export const translations = {
       },
       heroVendor: {
         title1: "Al je bruiloften plannen,", titleHighlight: "zonder de chaos.",
-        sub: "Draaiboek, communicatie en documenten voor elke bruiloft vanuit één plek, ook als het er twintig tegelijk zijn.",
+        sub: "Draaiboek, communicatie en documenten voor elke bruiloft vanuit één plek.",
         ctaPrimary: "Word leverancier", ctaSecondary: "Bekijk de prijzen",
         imageAlt: "Een gedekte bruiloftstafel onder warm licht",
       },
       audience: {
-        coupleTitle: "Wij gaan trouwen", coupleDesc: "Stel je dream team samen, regel offertes en maak jullie draaiboek. Voor altijd gratis, echt.", coupleCta: "Begin gratis",
+        coupleTitle: "Wij gaan trouwen", coupleDesc: "Stel je dream team samen, regel offertes en maak jullie draaiboek. Zo weet je samen wat er nog op de planning staat.", coupleCta: "Begin gratis",
         vendorTitle: "Ik ben leverancier", vendorDesc: "Beheer al je bruiloften op één plek: draaiboek, communicatie en documenten. Geen losse tools meer nodig.", vendorCta: "Bekijk voor leveranciers",
       },
       brandStrip: { title: "Zo plan je een bruiloft tegenwoordig.", sub: "Alles wat je nodig hebt, op één plek." },
@@ -113,8 +113,8 @@ export const translations = {
         ],
       },
       couples: {
-        label: "Voor bruidsparen", title1: "Altijd gratis.", title2: "Voor altijd.",
-        sub: "Maak een account en begin meteen. Geen abonnement, geen proefperiode, nooit.",
+        label: "Voor bruidsparen", title1: "Samen plannen.", title2: "Weten wat er nog moet.",
+        sub: "Van de eerste gastenlijst tot het laatste nummer op de dansvloer. Houd samen bij wie wat regelt.",
         features: [
           { title: "Alles maar één keer invullen", desc: "Gastenaantal en dieetwensen vul je één keer in. De cateraar, bakker en vervoerder lezen automatisch mee." },
           { title: "Eén draaiboek, geen acht versies", desc: "Fotograaf, DJ, band en vervoerder werken allemaal met dezelfde tijdlijn. Niemand zit meer met een verouderd exportje." },
@@ -123,7 +123,7 @@ export const translations = {
           { title: "Nooit meer twijfelen over de laatste versie", desc: "Je ziet precies welk moodboard of menu je hebt goedgekeurd. Geen mailthread meer uitpluizen." },
           { title: "Geen doorgeefluik meer", desc: "Leveranciers stemmen praktische zaken rechtstreeks met elkaar af. Jij hoeft niet elk bericht door te sturen." },
           { title: "Taken en deadlines op één plek", desc: "Van verloving tot de grote dag zie je in één dashboard hoe ver je bent, niet in drie losse apps." },
-          { title: "Gratis. Ja, echt.", desc: "Geen abonnement, geen creditcard, geen addertje onder het gras. Voor bruidsparen blijft dit voor altijd gratis." },
+          { title: "De gastenlijst groeit met jullie mee", desc: "Bekijk aanmeldingen en dieetwensen samen terwijl de reacties binnenkomen." },
         ],
         cta: "Begin gratis", imageAlt: "Bruiloftsoverzicht in DreamDay met planning en recente taken", imageCaption: "Jullie draaiboek en taken in het bruiloftsoverzicht.",
       },
@@ -138,12 +138,12 @@ export const translations = {
       },
       vendorsSection: {
         label: "Voor leveranciers", title1: "Beheer al je bruiloften", title2: "op één plek.",
-        sub: "Als bloemist, DJ of fotograaf heb je altijd meerdere bruiloften tegelijk lopen. DreamDay Platform geeft je daar één helder overzicht van.",
+        sub: "Welke bloemen zijn afgesproken? Hoe laat begint de openingsdans? Vind voor elke bruiloft het antwoord in het dossier van het bruidspaar.",
         features: [
           { title: "Draaiboek & planning", desc: "Je schema staat direct in het portaal. Altijd de laatste versie, nooit gedoe over welke telt." },
           { title: "Direct communiceren", desc: "Chat met de planner en het bruidspaar vanuit dezelfde plek als je bruiloftgegevens." },
           { title: "Afspraken terugvinden", desc: "Bewaar ontvangen documenten en gemaakte afspraken in het dossier van de bruiloft." },
-          { title: "Meerdere bruiloften", desc: "Beheer al je klantbruiloften vanuit één overzicht, ook als het er twintig tegelijk zijn." },
+          { title: "Meerdere bruiloften", desc: "Beheer al je klantbruiloften vanuit één overzicht." },
           { title: "Premium profiel", desc: "Laat zien wie je bent en wat je doet in onze catalogus, zodat bruidsparen jou vinden." },
           { title: "Analytisch dashboard", desc: "Zie zwart op wit hoe je ervoor staat en waar winst te halen valt." },
         ],
@@ -172,11 +172,11 @@ export const translations = {
         ],
       },
       pricing: {
-        label: "Transparante prijzen", title: "Eerlijk geprijsd.", sub: "Bruidsparen betalen nooit iets. Leveranciers kiezen zelf wat bij hen past.",
+        label: "Transparante prijzen", title: "Kies wat past bij je praktijk.", sub: "Vergelijk de functies en kies hoeveel bruiloften je wilt beheren.",
         popularBadge: "POPULAIRST",
-        couple: { badge: "Bruidspaar", price: "Gratis", subtext: "Voor altijd, geen creditcard nodig", features: ["Leveranciersdatabase", "Contact via de app", "Offertes & facturen", "Draaiboek", "Gastenlijst & RSVP", "Budgetbeheer"], cta: "Begin gratis" },
+        couple: { badge: "Bruidspaar", price: "Samen plannen", subtext: "Jullie gedeelde werkplek is gratis", features: ["Leveranciersdatabase", "Contact via de app", "Offertes & facturen", "Draaiboek", "Gastenlijst & RSVP", "Budgetbeheer"], cta: "Begin gratis" },
         vendorFree: { badge: "Leverancier · Free", price: "€0", subtext: "Per maand", features: ["Portaaltoegang (2 bruiloften)", "Draaiboek inzien", "Bestanden ontvangen", "Chatten met planner", "Basisprofiel"], cta: "Word leverancier" },
-        premium: { badge: "Dream Day Premium", price: "Vanaf €15", subtext: "Per maand ex btw · 10 t/m 100+ bruiloften, zelf te kiezen · maandelijks opzegbaar", features: ["10 tot 100+ bruiloften tegelijk", "Draaiboek bewerken", "Volledig bestandsbeheer", "Geavanceerde chat", "Premium profiel", "Analytisch dashboard", "Prioriteit support"], cta: "Premium starten" },
+        premium: { badge: "Dream Day Premium", price: "Vanaf €15", subtext: "Per maand ex btw · 10 t/m 100+ bruiloften, zelf te kiezen · op elk moment opzegbaar", features: ["10 tot 100+ bruiloften tegelijk", "Draaiboek bewerken", "Volledig bestandsbeheer", "Geavanceerde chat", "Premium profiel", "Analytisch dashboard", "Prioriteit support"], cta: "Premium starten" },
       },
       faqSection: {
         label: "Vragen", title: "Veelgestelde vragen",
@@ -193,7 +193,7 @@ export const translations = {
         ],
         vendor: [
           { q: "Hoeveel bruiloften kan ik beheren met een gratis account?", a: "Je kunt maximaal twee gekoppelde bruiloften tegelijk beheren met een gratis account. Met Premium kies je het aantal dat bij je werk past." },
-          { q: "Wat kost Premium en hoe zeg ik het op?", a: "De prijs hangt af van het aantal bruiloften en of je per maand of per jaar betaalt. Bekijk Prijzen voor de actuele tarieven. Je kunt opzeggen tegen het einde van je betaalperiode." },
+          { q: "Wat kost Premium en hoe zeg ik het op?", a: "De prijs hangt af van het aantal bruiloften en of je per maand of per jaar betaalt. Bekijk Prijzen voor de actuele tarieven. Je kunt op elk moment opzeggen. Je houdt toegang tot Premium tot het einde van de betaalde periode." },
           { q: "Hoe kom ik in de leverancierscatalogus?", a: "Maak een leveranciersaccount aan en vul je bedrijfsprofiel in. Staat je bedrijf al in de catalogus, dan kun je tijdens het aanmelden het bestaande profiel claimen. Premium-profielen met een bekende locatie kunnen ook op de kaart verschijnen." },
           { q: "Hoe koppel ik mijn account aan een bruiloft?", a: "Een bruidspaar kan je via het Dream Team uitnodigen. Zodra je het verzoek accepteert en toegang hebt, vind je de bruiloft bij Mijn bruiloften." },
           { q: "Hoe haal ik informatie op bij het bruidspaar?", a: "Maak bij de bruiloft een taak aan. Die verschijnt automatisch bij het bruidspaar. Terugkerende vragen kun je als standaardtaak opslaan in Instellingen." },
@@ -1649,7 +1649,7 @@ export const translations = {
       },
       heroVendor: {
         title1: "Plan every wedding,", titleHighlight: "not a second job.",
-        sub: "Run sheet, communication and documents for every wedding from one place, even if there are twenty running at once.",
+        sub: "Run sheet, communication and documents for every wedding from one place.",
         ctaPrimary: "Become a vendor", ctaSecondary: "See pricing",
         imageAlt: "A wedding reception table set under warm lighting",
       },
@@ -1673,8 +1673,8 @@ export const translations = {
         ],
       },
       couples: {
-        label: "For couples", title1: "Always free.", title2: "For good.",
-        sub: "Create an account and start right away. No subscription, no trial period, ever.",
+        label: "For couples", title1: "Plan together.", title2: "Know what comes next.",
+        sub: "Keep track of your guests, your team and who is taking care of each detail.",
         features: [
           { title: "Fill it in once, not eight times", desc: "Enter guest count and dietary needs once. The caterer, baker and driver read along automatically." },
           { title: "One run sheet, not eight versions", desc: "Photographer, DJ, band and driver all work off the same timeline. Nobody's stuck with an outdated export." },
@@ -1683,7 +1683,7 @@ export const translations = {
           { title: "Never wonder which version is final", desc: "You see exactly which moodboard or menu you approved. No more digging through email threads." },
           { title: "No more middleman duty", desc: "Vendors sort out logistics directly with each other. You don't have to forward every message." },
           { title: "Tasks and deadlines in one place", desc: "From engagement to the big day, see your progress in one dashboard, not three separate apps." },
-          { title: "Free. Yes, really.", desc: "No subscription, no credit card, no catch. For couples, this stays free forever." },
+          { title: "A guest list that grows with you", desc: "See RSVPs and dietary requirements together as replies come in." },
         ],
         cta: "Start for free", imageAlt: "DreamDay wedding overview with the schedule and recent tasks", imageCaption: "Your schedule and tasks in the wedding overview.",
       },
@@ -1698,12 +1698,12 @@ export const translations = {
       },
       vendorsSection: {
         label: "For vendors", title1: "Manage every wedding", title2: "in one place.",
-        sub: "As a florist, DJ or photographer you always have several weddings running at once. DreamDay Platform gives you one clear overview of all of them.",
+        sub: "Which flowers did you agree on? When does the first dance start? Find the details for each couple in their wedding workspace.",
         features: [
           { title: "Run sheet & planning", desc: "Your schedule lands straight in the portal. Always the latest version, never a fight over which one counts." },
           { title: "Direct communication", desc: "Chat with the planner and the couple from the same place as the wedding details." },
           { title: "Find your agreements", desc: "Keep documents and agreed details in the wedding file for easy reference." },
-          { title: "Multiple weddings", desc: "Manage every client wedding from one overview, even if there are twenty running at once." },
+          { title: "Multiple weddings", desc: "Manage every client wedding from one overview." },
           { title: "Premium profile", desc: "Show who you are and what you do in our directory, so couples can find you." },
           { title: "Analytics dashboard", desc: "See in black and white how you're doing and where there's room to grow." },
         ],
@@ -1732,11 +1732,11 @@ export const translations = {
         ],
       },
       pricing: {
-        label: "Transparent pricing", title: "Fairly priced.", sub: "Couples never pay a thing. Vendors pick what suits them.",
+        label: "Transparent pricing", title: "Choose what fits your business.", sub: "Compare features and choose how many weddings you want to manage.",
         popularBadge: "MOST POPULAR",
-        couple: { badge: "Couple", price: "Free", subtext: "Forever, no credit card needed", features: ["Vendor database", "Contact via the app", "Quotes & invoices", "Run sheet", "Guest list & RSVP", "Budget management"], cta: "Start for free" },
+        couple: { badge: "Couple", price: "Plan together", subtext: "Your shared workspace is free", features: ["Vendor database", "Contact via the app", "Quotes & invoices", "Run sheet", "Guest list & RSVP", "Budget management"], cta: "Start for free" },
         vendorFree: { badge: "Vendor · Free", price: "€0", subtext: "Per month", features: ["Portal access (2 weddings)", "View run sheet", "Receive files", "Chat with planner", "Basic profile"], cta: "Become a vendor" },
-        premium: { badge: "Dream Day Premium", price: "From €15", subtext: "Per month excl. VAT · 10 to 100+ weddings, you choose · cancel monthly", features: ["10 to 100+ weddings at once", "Edit run sheet", "Full file management", "Advanced chat", "Premium profile", "Analytics dashboard", "Priority support"], cta: "Start Premium" },
+        premium: { badge: "Dream Day Premium", price: "From €15", subtext: "Per month excl. VAT · 10 to 100+ weddings, you choose · cancel anytime", features: ["10 to 100+ weddings at once", "Edit run sheet", "Full file management", "Advanced chat", "Premium profile", "Analytics dashboard", "Priority support"], cta: "Start Premium" },
       },
       faqSection: {
         label: "Questions", title: "Frequently asked questions",
@@ -1753,7 +1753,7 @@ export const translations = {
         ],
         vendor: [
           { q: "How many weddings can I manage on a free account?", a: "You can manage up to two connected weddings at a time for free. With Premium, choose the limit that works for you." },
-          { q: "What does Premium cost and how do I cancel?", a: "The price depends on the number of weddings and whether you pay monthly or annually. See Pricing for current rates. You can cancel at the end of your billing period." },
+          { q: "What does Premium cost and how do I cancel?", a: "The price depends on the number of weddings and whether you pay monthly or annually. See Pricing for current rates. You can cancel anytime and keep Premium until the end of the paid period." },
           { q: "How do I get listed in the vendor directory?", a: "Create a vendor account and complete your business profile. If your business is already listed, you can claim the existing profile during signup. Premium profiles with a known location can also appear on the map." },
           { q: "How do I connect to a wedding?", a: "A couple can invite you through their Dream Team. After accepting the request and receiving access, find the wedding under My weddings." },
           { q: "How do I request information from the couple?", a: "Create a task in the wedding workspace. It appears automatically on the couple’s task list. Save recurring requests as task templates in Settings." },

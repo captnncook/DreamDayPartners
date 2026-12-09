@@ -30,6 +30,10 @@ export function eventPost(role: "admin" | "vendor") {
     const title = typeof body?.title === "string" ? body.title.trim() : "";
     const location = typeof body?.location === "string" ? body.location.trim() : "";
     const description = typeof body?.description === "string" ? body.description.trim() : "";
+    const ticketUrl = typeof body?.ticketUrl === "string" ? body.ticketUrl.trim() : "";
+    if (ticketUrl && (ticketUrl.length > 2048 || !URL.canParse(ticketUrl) || new URL(ticketUrl).protocol !== "https:")) {
+      return Response.json({ error: "Gebruik een geldig https-adres voor tickets." }, { status: 400 });
+    }
     const kind = body?.kind;
     const id = body?.id;
     const startsOn = parseDate(body?.startsOn);
@@ -44,7 +48,7 @@ export function eventPost(role: "admin" | "vendor") {
     const result = await prisma.$transaction(async tx => {
       const vendors = await tx.vendor.findMany({ where: { id: { in: vendorIds }, archivedAt: null }, select: { id: true } });
       if (vendors.length !== vendorIds.length) return null;
-      const data = { title, kind, location, startsOn, endsOn, description: description || null };
+      const data = { ...(body.ticketUrl !== undefined && { ticketUrl: ticketUrl || null }), title, kind, location, startsOn, endsOn, description: description || null };
       if (!id) {
         return tx.weddingEvent.create({ data: { ...data, ...(photo && { displayPhoto: { create: photo } }), organizerVendorId: ownVendor?.id, exhibits: { createMany: { data: vendorIds.map(vendorId => ({ vendorId })) } } }, select: { id: true } });
       }
