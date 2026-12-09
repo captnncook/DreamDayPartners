@@ -42,15 +42,29 @@ export default function DashboardClient({ user, greeting, statsCards, weddings, 
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskWedding, setNewTaskWedding] = useState(weddings[0]?.id ?? "");
   const [savingTask, setSavingTask] = useState(false);
+  const [taskFeedback, setTaskFeedback] = useState<string | null>(null);
+  const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
 
-  async function deleteTask(taskId: string, weddingId: string) {
-    await fetch(`/api/weddings/${weddingId}/tasks/${taskId}`, { method: "DELETE" });
-    setTasks((prev) => prev.filter((t) => t.id !== taskId));
+  async function deleteTask(taskId: string, weddingId: string, taskTitle: string) {
+    const confirmed = window.confirm(`Weet je zeker dat je "${taskTitle}" wilt verwijderen?`);
+    if (!confirmed) return;
+
+    setTaskFeedback(null);
+    setDeletingTaskId(taskId);
+    const res = await fetch(`/api/weddings/${weddingId}/tasks/${taskId}`, { method: "DELETE" });
+    if (res.ok) {
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+      setTaskFeedback("Taak verwijderd.");
+    } else {
+      setTaskFeedback("Verwijderen is niet gelukt. Probeer het opnieuw.");
+    }
+    setDeletingTaskId(null);
   }
 
   async function addTask(e: React.FormEvent) {
     e.preventDefault();
     if (!newTaskTitle.trim() || !newTaskWedding) return;
+    setTaskFeedback(null);
     setSavingTask(true);
     const res = await fetch(`/api/weddings/${newTaskWedding}/tasks`, {
       method: "POST",
@@ -63,6 +77,9 @@ export default function DashboardClient({ user, greeting, statsCards, weddings, 
       setTasks((prev) => [...prev, { ...data.task, weddingTitle: wedding?.title ?? "" }]);
       setNewTaskTitle("");
       setShowNewTask(false);
+      setTaskFeedback("Taak toegevoegd.");
+    } else {
+      setTaskFeedback("Opslaan is niet gelukt. Controleer je invoer en probeer opnieuw.");
     }
     setSavingTask(false);
   }
@@ -163,7 +180,7 @@ export default function DashboardClient({ user, greeting, statsCards, weddings, 
             <h2 style={{ fontSize: "0.9375rem", fontWeight: 700, letterSpacing: "-0.02em" }}>Mijn taken</h2>
             {weddings.length > 0 && (
               <button
-                onClick={() => setShowNewTask(true)}
+                onClick={() => { setShowNewTask(true); setTaskFeedback(null); }}
                 className="ddp-btn-primary"
                 style={{ fontSize: "0.8125rem", padding: "0.35rem 0.875rem", display: "inline-flex", alignItems: "center", gap: "0.25rem" }}
               >
@@ -209,7 +226,7 @@ export default function DashboardClient({ user, greeting, statsCards, weddings, 
                 </select>
               )}
               <div className="flex gap-2">
-                <button type="submit" disabled={savingTask || !newTaskTitle.trim()} className="ddp-btn-primary" style={{ fontSize: "0.8125rem", padding: "0.4rem 1rem" }}>
+                <button type="submit" disabled={savingTask || !newTaskTitle.trim()} aria-busy={savingTask} className="ddp-btn-primary" style={{ fontSize: "0.8125rem", padding: "0.4rem 1rem" }}>
                   {savingTask ? "Opslaan…" : "Toevoegen"}
                 </button>
                 <button type="button" onClick={() => { setShowNewTask(false); setNewTaskTitle(""); }} className="ddp-btn-ghost" style={{ fontSize: "0.8125rem", padding: "0.4rem 0.875rem" }}>
@@ -217,6 +234,12 @@ export default function DashboardClient({ user, greeting, statsCards, weddings, 
                 </button>
               </div>
             </form>
+          )}
+
+          {taskFeedback && (
+            <p role="status" className="mb-3 text-sm" style={{ color: taskFeedback.includes("niet gelukt") ? "var(--danger)" : "var(--success)" }}>
+              {taskFeedback}
+            </p>
           )}
 
           {tasks.length === 0 && !showNewTask ? (
@@ -245,13 +268,17 @@ export default function DashboardClient({ user, greeting, statsCards, weddings, 
                   <div className="flex items-center gap-1.5 flex-shrink-0">
                     <Link
                       href={`/weddings/${task.weddingId}/tasks`}
+                      aria-label={`Bekijk taak ${task.title}`}
                       style={{ padding: "5px", borderRadius: "6px", color: "var(--muted)", display: "flex" }}
                     >
                       <ChevronRight className="w-4 h-4" />
                     </Link>
                     <button
-                      onClick={() => deleteTask(task.id, task.weddingId)}
-                      style={{ padding: "5px", borderRadius: "6px", color: "var(--muted)", background: "none", border: "none", cursor: "pointer", display: "flex" }}
+                      onClick={() => deleteTask(task.id, task.weddingId, task.title)}
+                      disabled={deletingTaskId === task.id}
+                      aria-label={`Verwijder taak ${task.title}`}
+                      aria-busy={deletingTaskId === task.id}
+                      style={{ padding: "5px", borderRadius: "6px", color: "var(--muted)", background: "none", border: "none", cursor: deletingTaskId === task.id ? "not-allowed" : "pointer", display: "flex", opacity: deletingTaskId === task.id ? 0.5 : 1 }}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

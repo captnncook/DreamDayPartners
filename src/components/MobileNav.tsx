@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -40,6 +40,20 @@ export default function MobileNav({ user }: { user: User }) {
   const visibleItems = NAV_ITEMS.filter((i) => i.roles.includes(user.role));
   const initials = user.name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   const roleLabel = ROLE_LABELS[user.role] ?? user.vendorType ?? "Leverancier";
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
 
   async function handleLogout() {
     setOpen(false);
@@ -100,6 +114,8 @@ export default function MobileNav({ user }: { user: User }) {
             justifyContent: "center",
           }}
           aria-label="Open menu"
+          aria-expanded={open}
+          aria-controls="mobile-navigation-menu"
         >
           <Menu style={{ width: "20px", height: "20px", color: "var(--foreground)" }} />
         </button>
@@ -108,6 +124,10 @@ export default function MobileNav({ user }: { user: User }) {
       {/* ── Full-screen overlay ── */}
       {open && (
         <div
+          id="mobile-navigation-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigatiemenu"
           style={{
             position: "fixed",
             inset: 0,
@@ -142,6 +162,7 @@ export default function MobileNav({ user }: { user: User }) {
             </span>
             <button
               onClick={() => setOpen(false)}
+              aria-label="Sluit menu"
               style={{
                 width: "32px",
                 height: "32px",
@@ -280,7 +301,7 @@ export default function MobileNav({ user }: { user: User }) {
               }}
             >
               <button
-                onClick={() => { toggle(); }}
+                onClick={() => { toggle(); setOpen(false); }}
                 style={{
                   display: "flex",
                   alignItems: "center",
