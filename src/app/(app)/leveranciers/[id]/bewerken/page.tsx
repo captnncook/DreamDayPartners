@@ -5,6 +5,7 @@ import { SkeletonBlock } from "@/components/Skeleton";
 import { useUndoRemoval } from "@/components/UndoRemoval";
 
 import { TierSlider, startCheckout } from "@/components/PremiumUpgrade";
+import { useIsNativeApp } from "@/lib/useIsNativeApp";
 
 
 
@@ -246,6 +247,7 @@ export default function VendorEditPageWrapper() {
 }
 
 function VendorEditPage() {
+  const isNativeApp = useIsNativeApp();
   const dreamDayDialog = useDreamDayDialog();
   const { t } = useLang();
   const tv = t.vendorProfile;
@@ -1133,6 +1135,8 @@ function VendorEditPage() {
           <BusyCalendar busyDates={busyDates} onToggle={toggleBusyDate} />
         </section>
 
+        {/* Premium afsluiten en beheren kan alleen via de website, niet in de app. */}
+        {!isNativeApp && (
         <section className={isUserPremium ? "" : "dash-hero"} style={isUserPremium ? { background: "var(--sand)", borderLeft: "3px solid var(--gold)", borderRadius: "0 var(--radius-md) var(--radius-md) 0", padding: "1.25rem 1.5rem", marginBottom: "var(--space-9)" } : { padding: "1.5rem", marginBottom: "var(--space-9)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", marginBottom: "var(--space-2)" }}>
             <Star className="w-4 h-4" style={{ color: "var(--gold-deep)", flexShrink: 0 }} />
@@ -1219,6 +1223,7 @@ function VendorEditPage() {
             </>
           )}
         </section>
+        )}
 
         <div className="flex gap-3 justify-end">
           <Link href={`/leveranciers/${id}`} className="ddp-btn-secondary">

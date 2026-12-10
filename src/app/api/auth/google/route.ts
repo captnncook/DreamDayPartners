@@ -5,9 +5,14 @@ import { getOAuthSessionContext, isSessionRequestAllowed } from "@/lib/session";
 import { beginGoogleOAuth } from "@/lib/google-oauth";
 
 import { withErrorLogging } from "@/lib/apiErrorLogging";
+import { isNativeAppUserAgent } from "@/lib/native-app";
 async function GETImpl(req: NextRequest) {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const appUrl = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "");
+  // Google blokkeert inloggen in een webview, dus ook in de app.
+  if (isNativeAppUserAgent(req.headers.get("user-agent"))) {
+    return NextResponse.redirect(new URL("/login", appUrl || req.nextUrl.origin), 303);
+  }
   if (!clientId || !process.env.GOOGLE_CLIENT_SECRET || !appUrl) {
     return NextResponse.redirect(new URL("/login?error=google_configuration", appUrl || req.nextUrl.origin), 303);
   }

@@ -13,6 +13,7 @@ import CoupleDeleteSection from "@/components/CoupleDeleteSection";
 import { useLang } from "@/components/LangProvider";
 
 import ProfilePhotoInput from "@/components/ProfilePhotoInput";
+import { useIsNativeApp } from "@/lib/useIsNativeApp";
 
 type UserInfo = { avatar?: string | null; id: string; name: string; email: string; role: string; vendorType?: string | null };
 
@@ -24,6 +25,7 @@ const NOTIF_DEFAULTS = {
 };
 
 export default function SettingsClient() {
+  const isNativeApp = useIsNativeApp();
   const { t, lang } = useLang();
   const ts = t.settings;
   const ROLE_LABELS: Record<string, string> = ts.roleLabels;
@@ -142,7 +144,7 @@ export default function SettingsClient() {
             {saving ? ts.saving : ts.saveName}
           </button>
         </form>
-        {user && user.role !== "admin" && (
+        {user && user.role !== "admin" && !isNativeApp && (
           <form className="mt-4 space-y-2" method="post" action="/api/auth/google?link=1">
             <label className="block text-sm">
               Wachtwoord om Google te koppelen
