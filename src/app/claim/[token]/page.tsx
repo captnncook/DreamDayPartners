@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { APPLE_LOGIN_ENABLED } from "@/lib/featureFlags";
+import GoogleLoginLink from "@/components/GoogleLoginLink";
 
 export default function ClaimVerifyPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
@@ -71,9 +72,9 @@ export default function ClaimVerifyPage({ params }: { params: Promise<{ token: s
               </p>
 
               <div className="space-y-2 mb-4">
-                <a href={`/api/auth/google?claim=${token}`} className="ddp-btn-secondary w-full text-center block">
+                <GoogleLoginLink href={`/api/auth/google?claim=${token}`} className="ddp-btn-secondary w-full text-center block">
                   Doorgaan met Google
-                </a>
+                </GoogleLoginLink>
                 {APPLE_LOGIN_ENABLED && (
                   <a href={`/api/auth/apple?claim=${token}`} className="ddp-btn-secondary w-full text-center block">
                     Doorgaan met Apple

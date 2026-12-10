@@ -1,6 +1,7 @@
 "use client";
 
 import PremiumUpgrade from "@/components/PremiumUpgrade";
+import { useIsNativeApp } from "@/lib/useIsNativeApp";
 
 import SpatialOverlay from "@/components/SpatialOverlay";
 import { useState, useEffect } from "react";
@@ -39,6 +40,7 @@ interface Props {
 }
 
 export default function DashboardClient({ user, greeting, stats, weddings, vendorRequests = [], paymentDeadlines = [], pastWeddingVendors = [], vendorWeddingLimitInfo = null, showWeddingOverview = false }: Props) {
+  const isNativeApp = useIsNativeApp();
   const { t, lang } = useLang();
   const router = useRouter();
   const [requests, setRequests] = useState(vendorRequests);
@@ -109,9 +111,11 @@ export default function DashboardClient({ user, greeting, stats, weddings, vendo
               <div className="ddp-display" style={{ fontSize: "var(--text-xl)", fontWeight: 700, color: "var(--foreground)" }}>
                 {t.dashboardPage.vendorLimitTitle.replace("{n}", String(vendorWeddingLimitInfo.limit))}
               </div>
-              <p style={{ fontSize: "var(--text-base)", color: "var(--muted)", marginTop: "2px" }}>
-                {t.dashboardPage.vendorLimitSub}
-              </p>
+              {!isNativeApp && (
+                <p style={{ fontSize: "var(--text-base)", color: "var(--muted)", marginTop: "2px" }}>
+                  {t.dashboardPage.vendorLimitSub}
+                </p>
+              )}
             </div>
             <PremiumUpgrade />
           </div>

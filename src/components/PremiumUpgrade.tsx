@@ -6,6 +6,7 @@ import { useLang } from "./LangProvider";
 import RollingValue from "./RollingValue";
 import SegmentedControl from "./SegmentedControl";
 import SpatialOverlay from "./SpatialOverlay";
+import { useIsNativeApp } from "@/lib/useIsNativeApp";
 import { WEDDING_TIERS, EXAMPLE_WEDDINGS_PER_MONTH, HOURS_SAVED_PER_WEDDING, tierMonthlyPriceEur, tierAnnualPriceEur, tierLabel, type WeddingTier, type BillingInterval } from "@/lib/pricing";
 
 export async function startCheckout(interval: BillingInterval, tier: WeddingTier, fallback: string) {
@@ -113,6 +114,8 @@ export default function PremiumUpgrade() {
   const [interval, setInterval] = useState<BillingInterval>("month");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const isNativeApp = useIsNativeApp();
+  if (isNativeApp) return null;
   async function purchase() {
     setBusy(true);
     setError("");

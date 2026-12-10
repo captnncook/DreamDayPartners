@@ -1,6 +1,7 @@
 "use client";
 
 import PremiumUpgrade from "@/components/PremiumUpgrade";
+import { useIsNativeApp } from "@/lib/useIsNativeApp";
 
 import PreferenceSwitch from "@/components/PreferenceSwitch";
 
@@ -31,6 +32,7 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default function VendorDashboardModulesSection() {
+  const isNativeApp = useIsNativeApp();
   const [data, setData] = useState<ModulesData | null>(null);
   const [requests, setRequests] = useState<FeatureRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -130,7 +132,7 @@ export default function VendorDashboardModulesSection() {
         </div>
       )}
 
-      {!data.isPremium && (
+      {!data.isPremium && !isNativeApp && (
         <div className="text-xs mt-4" style={{ color: "var(--muted)" }}>
           Je ziet hierboven de standaard functies voor jouw categorie. Wil je zelf functies aan- of uitzetten en extra
           functies aanvragen?{" "}

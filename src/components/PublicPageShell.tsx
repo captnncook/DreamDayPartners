@@ -55,6 +55,7 @@ export default function PublicPageShell({
               { href: "/roadmap", label: "Roadmap" },
               { href: "/privacy", label: "Privacybeleid" },
               { href: "/voorwaarden", label: "Algemene voorwaarden" },
+              { href: "/support", label: "Support" },
               { href: "/leveranciers", label: "Vind leveranciers" },
             ].map((l) => (
               <Link key={l.href} href={l.href} style={{ fontSize: "var(--text-base)", color: "var(--muted)", textDecoration: "none" }}>{l.label}</Link>

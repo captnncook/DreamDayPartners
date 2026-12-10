@@ -3,8 +3,13 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { getStripe, tierPriceData, isWeddingTier, tierToWeddingLimit, type BillingInterval, type WeddingTier } from "@/lib/stripe";
 import { withErrorLogging } from "@/lib/apiErrorLogging";
+import { isNativeAppUserAgent } from "@/lib/native-app";
 
 async function POSTImpl(req: NextRequest) {
+  // Abonnementen afsluiten kan niet vanuit de app (App Store-richtlijn 3.1.1).
+  if (isNativeAppUserAgent(req.headers.get("user-agent"))) {
+    return NextResponse.json({ error: "Niet beschikbaar in de app" }, { status: 403 });
+  }
   const user = await getSession();
   if (!user) return NextResponse.json({ error: "Niet ingelogd" }, { status: 401 });
   if (user.role !== "vendor") return NextResponse.json({ error: "Alleen voor leveranciers" }, { status: 403 });

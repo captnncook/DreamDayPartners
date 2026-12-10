@@ -12,10 +12,14 @@ const config: CapacitorConfig = {
   appId: "com.dreamdayplatform.app",
   appName: "DreamDay Platform",
   webDir: "www",
+  // Markering waarmee site en server de app herkennen, zie src/lib/native-app.ts.
+  appendUserAgent: "DreamDayApp",
   server: {
     url: PRODUCTION_URL,
     androidScheme: "https",
     cleartext: false,
+    // Getoond als de site niet laadt, bijvoorbeeld zonder internet.
+    errorPath: "offline.html",
   },
 };
 

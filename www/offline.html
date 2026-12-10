@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>DreamDay Platform</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+        font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; background: #faf7f2; color: #2b2620; text-align: center; }
+      h1 { font-size: 22px; margin: 0 0 8px; }
+      p { font-size: 15px; color: #6f665c; margin: 0 0 24px; max-width: 320px; }
+      button { font: inherit; font-weight: 600; padding: 12px 24px; border-radius: 999px; border: none; background: #c9a96e; color: #2b2620; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Geen verbinding</h1>
+      <p>DreamDay kan nu niet laden. Controleer je internetverbinding en probeer het opnieuw.</p>
+      <!-- Zelfde adres als PRODUCTION_URL in capacitor.config.ts. -->
+      <button type="button" onclick="location.replace('https://dreamdaypartners-production.up.railway.app')">Opnieuw proberen</button>
+    </main>
+  </body>
+</html>
